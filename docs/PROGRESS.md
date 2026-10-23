@@ -84,3 +84,47 @@ Commands and results:
   200 TL/unit, peak-inexperience gap 300 TL/occurrence.
 - OR-Tools 9.15 installs cleanly on Python 3.14 → CP-SAT will run locally
   (plan §8.1 allowed skipping it; not needed).
+
+### F3 — Simulator + today practice (2026-10-24)
+
+Done:
+
+- `simulator.py`: `generate_week` (calendar, event nights, approved leaves
+  Poisson(0.7), previous-week tail from the baseline rotation, season-OT
+  initial state proportional to season position), `generate_disruptions`
+  (sickness λ=1.0, personal λ=1.5, swaps λ=3.0 within role groups, hot-day
+  shocks 20% per weekend day) — every disruption carries a Turkish
+  WhatsApp-style message from template pools; `baseline_excel_plan` (fixed
+  S/A rotation balanced within roles, fixed weekday OFF days with
+  cashier/dishwasher-bartender separation, event-night teams with forced
+  next-day OFF, seasons boundary respected); `run_today_practice` (gap
+  closing 45% double shift / 30% off-day call / 25% uncovered, key-person
+  ×3 call weight, 85% blind swap acceptance; realized week encoded as a
+  pseudo-plan whose extra hours are float overtime, scored by the same
+  evaluator).
+
+Bug found and fixed during testing: the fixed rotation originally assigned
+work to out-of-season days of the partial final week → bogus H3 floods;
+out-of-season days are now forced OFF.
+
+Commands and results:
+
+- `pytest` → **59 passed** (determinism, message generation, paper-plan
+  properties, calibration gate `n_over_55 >= 5` over 50 seeded weeks)
+- 50-week today-practice calibration run (`generate_week(seed=1..50)`):
+
+| Metric | Mean per week |
+|---|---|
+| legal violations | 9.7 (H4 8.4, H5 ~1.0, H3 0.3) |
+| overtime hours (= unrecorded) | 6.06 h ≈ 1,617 TRY |
+| understaffed hours | 270.5 (of which PEAK 71.2) |
+| owner cash hours | 21.5 |
+| employee-weeks > 45 h | 44 of 1,200 |
+| employee-weeks > 55 h | 14 (max weekly hours: mean 50.0, p90 60.0, max 65.5) |
+
+**KN2 report — baseline numbers (for Özcan):** the §4.7 calibration target
+("55-60 h weeks must appear") is met with the plan's default parameters —
+no tuning was needed. H4 (lost rolling rest day) dominates the baseline's
+legal violations, which matches the scenario narrative. The Excel rotation
+leaves ~270 understaffed slot-hours/week because it ignores the demand mix
+— that gap is the algorithmic headroom.
