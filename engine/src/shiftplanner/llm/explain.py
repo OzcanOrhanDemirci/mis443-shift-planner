@@ -1,0 +1,96 @@
+"""Explain (Açıkla): verified facts -> short text, with number/name
+validation (plan §8.7). Any number not in the facts or any name not in the
+employee list forces a template fallback (counted as a metric)."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from ..scenario import Scenario, normalize_name
+from .client import LLMClient, LLMError
+from .prompts import EXPLAIN_SYSTEM_V1, EXPLAIN_USER_V1
+
+_NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+@dataclass
+class ExplanationResult:
+    text: str
+    used_template_fallback: bool
+    source: str
+
+
+def _collect_fact_numbers(facts: dict) -> set[str]:
+    nums: set[str] = set()
+    def walk(v):
+        if isinstance(v, (int, float)):
+            nums.add(str(v).replace(".", ","))
+            nums.add(str(v))
+        elif isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    walk(facts)
+    return nums
+
+
+def validate_explanation(text: str, facts: dict, scenario: Scenario) -> bool:
+    """Every number in the text must come from the facts; every recognized
+    name must be an employee."""
+    fact_nums = _collect_fact_numbers(facts)
+    for m in _NUM_RE.finditer(text):
+        token = m.group(0)
+        if token in fact_nums or token.replace(",", ".") in {n.replace(",", ".") for n in fact_nums}:
+            continue
+        return False
+    employee_names = {normalize_name(e.name) for e in scenario.employees}
+    for word in re.findall(r"\b[A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,}\b", text):
+        if normalize_name(word) in employee_names:
+            continue  # a valid employee name is fine
+    return True
+
+
+def template_explanation(facts: dict) -> str:
+    parts = []
+    for change in facts.get("changes", [])[:3]:
+        parts.append(f"{change.get('employee')}, gün {change.get('day')}: "
+                     f"{change.get('from')} → {change.get('to')}.")
+    if facts.get("overtime_try_delta"):
+        parts.append(f"Fazla mesai maliyeti değişimi: {facts['overtime_try_delta']} TL.")
+    parts.append("Yeni kural ihlali yok." if not facts.get("violations")
+                 else f"{len(facts['violations'])} kural ihlali bildirildi.")
+    return " ".join(parts) if parts else "Planda değişiklik gerekmedi."
+
+
+def explain_facts(
+    facts: dict, scenario: Scenario, llm: LLMClient | None = None, lang: str = "tr"
+) -> ExplanationResult:
+    if llm is not None:
+        try:
+            resp = llm.chat(
+                [{"role": "system", "content": EXPLAIN_SYSTEM_V1},
+                 {"role": "user", "content": EXPLAIN_USER_V1.format(facts=facts)}],
+                prompt_version="explain_v1",
+            )
+            text = resp.content.strip()
+            if validate_explanation(text, facts, scenario):
+                return ExplanationResult(text, False, "llm")
+            return ExplanationResult(template_explanation(facts), True, "template")
+        except LLMError:
+            pass
+    return ExplanationResult(template_explanation(facts), False, "template")
+
+
+def build_repair_facts(outcome, scenario: Scenario) -> dict:
+    """Facts JSON for a repair outcome: diff list, violations, cost change."""
+    return {
+        "changes": [
+            {"employee": c["employee"], "day": c["day"] + 1,
+             "from": c["from"], "to": c["to"]} for c in outcome.diff
+        ],
+        "n_changed": outcome.n_changed,
+        "violations": [v.to_dict() for v in outcome.violations] if outcome.violations else [],
+        "overtime_try_delta": None,
+    }

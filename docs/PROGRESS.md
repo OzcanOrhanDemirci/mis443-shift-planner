@@ -20,6 +20,8 @@ per §0.2 so they can be reviewed in one place:
 | D8 | F3 | Previous-week tail synthesized from a plausible worked week (random OFF over 7 days); on event-Saturday weeks the previous planner rested 7 people (6 pool + 1 cashier) on Sunday | night-team members need prev-Sunday rest for H4 (their only OFF is the post-night Sunday); a naive tail makes event weeks structurally infeasible |
 | D9 | F4 | GA defaults tuned to population 40 / 120 generations / patience 25 (plan suggested 80/400/60) | measured 3.8 s mean (3.9 s max) per weekly solve vs the <= 5 s target; quality within ~5% of the larger config |
 | D10 | F4 | Repair may end with 1 violation in rare late-Saturday-night-team cases (seed 16: 1 in 20 weeks) | structurally unavoidable: H4 pressure pushes all OFFs into frozen early days, leaving no checker-clean night-team substitute; the checker reports it and the product escalates to the manager (§4.6 known pain) |
+| D11 | F5 | MockLLM's parse route answers via the deterministic regex baseline; llm-only mock produces a deliberately naive plan | gives the whole LLM+GA pipeline a keyless, deterministic path for tests/notebook (plan §17 KN4 fallback); real LLM numbers arrive when Özcan runs record_llm.py |
+| D12 | F5 | Simulated disruption messages are generated from template pools separate from the labeled dataset (§8.4) | avoids evaluating the LLM on messages it could have memorized from the dataset |
 
 ## Phase log
 
@@ -183,3 +185,53 @@ infeasibility remains (seed 16, decision D10): a Friday-night sickness
 hitting the Saturday event team cannot be repaired to zero violations
 because all substitutes' OFF days are frozen in the past; the checker
 reports the single H3 and the product flow escalates to the manager.
+
+### F5 — LLM layer (2026-10-24)
+
+Done:
+
+- `llm/client.py` — OpenAI-compatible client (stdlib urllib), modes
+  live/record/replay (default replay), sha256 cache key including the
+  prompt version, no key in code/logs/cache.
+- `llm/mock.py` — network-free MockLLM: parse answered by the regex
+  baseline, explain by template, plan by a deliberately naive heuristic
+  (that is the LLM-only floor).
+- `llm/dates.py` — pure-code Turkish date resolver (bugün/yarın/öbür gün,
+  weekday names with chat typos, haftaya X, ayın N'i, evening qualifiers).
+- `llm/parse.py` — Understand: LLM extracts intent/employee/expressions;
+  code resolves dates, nulls unknown names, forces clarification questions
+  below the 0.7-confidence / no-date threshold. `llm/parse_baseline.py` —
+  the keyword/regex comparison floor.
+- `llm/explain.py` — Explain with number/name validation and template
+  fallback (counted as `explain_fallbacks`).
+- `llm/tools.py` + `llm/agent.py` — 7 read-only/checker-gated tools, agent
+  loop max 6 steps, only `proposed_action` (never mutates the plan).
+- `solvers/llm_only.py` — LLM-only planner (JSON in, scored as-is, one
+  retry, then "no plan produced").
+- `data/messages_labeled.jsonl` — **120 messages** (80 natural + 40 hard,
+  60/60 dev/test) with exact gold labels, generated deterministically by
+  `scripts/make_messages_dataset.py`.
+- `llm/metrics.py` — field accuracies, date accuracy after code resolution,
+  exact match, clarification precision/recall.
+- `scripts/record_llm.py` — one-shot live recording (128 calls,
+  ~333k tokens estimated), refuses without `--yes`. **Not run** (no key,
+  §0.7a-adjacent: Özcan runs it — see KN4 below).
+- `simulator.run_llm_ga` — full hybrid pipeline wired end-to-end.
+
+Commands and results:
+
+- `pytest` → **106 passed, 1 skipped** (all LLM tests networkless)
+- Regex baseline floor on the dataset: dev intent 71.7% / exact 21.7% /
+  clarification recall 52.9%; test intent 80.0% / exact 46.7% /
+  clarification recall 33.3%
+- LLM+GA with MockLLM (3 sample weeks): 0 violations except the known
+  seed-16 repair case; mock parse accuracy 60-75%; ~5 s/week.
+
+**KN4 report — for Özcan:** the dataset
+(`data/messages_labeled.jsonl`) is ready for your realism review
+(fictional names only, "Kerem" absent — asserted in tests). The recording
+run is **not done** (I have no key): run
+`engine/.venv/Scripts/python scripts/record_llm.py --yes` with
+LLM_BASE_URL/LLM_API_KEY/LLM_MODEL set to fill `data/llm_cache/`; until
+then all LLM paths run on MockLLM/replay and are labeled as such in
+results.

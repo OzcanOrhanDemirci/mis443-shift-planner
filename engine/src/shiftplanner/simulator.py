@@ -6,7 +6,7 @@ All randomness flows through ``numpy.random.Generator(PCG64(seed))``.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 import numpy as np
 
@@ -423,6 +423,90 @@ def run_method(
         final_demand=cur_ctx.demand, runtime_s=_time.perf_counter() - t0,
         changes=changes,
         extra={"solver_status": info.status, "solve_runtime_s": info.runtime_s},
+    )
+
+
+
+def run_llm_ga(
+    state: WeekState, scenario: Scenario, llm=None, method: str = "ga", **solver_params
+) -> MethodResult:
+    """LLM+GA hybrid (plan SS8.5-7): the LLM reads each disruption message,
+    code validates the structured request, GA repairs with minimum change,
+    the checker gates, and the LLM explains the diff. Low-confidence parses
+    ask the manager (simulated with the gold label) and are counted."""
+    import time as _time
+
+    from .llm.explain import build_repair_facts, explain_facts
+    from .llm.parse import parse_message
+    from .repair import repair_for_event, try_swap
+    from .solvers import get_solver
+
+    t0 = _time.perf_counter()
+    ctx = state.ctx
+    solver = get_solver(method)
+    plan, info = solver.solve(ctx, scenario, seed=state.seed, **solver_params)
+    changes = 0
+    n_events = n_correct = n_clarify = n_fallbacks = 0
+    cur_ctx = ctx
+
+    for ev in state.disruptions:
+        if ev.kind == "hot_day":
+            outcome = repair_for_event(plan, cur_ctx, scenario, ev,
+                                       seed=state.seed * 31 + ev.day,
+                                       hot_days=state.hot_days)
+            plan = outcome.plan
+            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            changes += outcome.n_changed
+            continue
+        sent_at = datetime.combine(
+            ctx.week_start + timedelta(days=ev.arrive_day),
+            time(ev.arrive_hour, 0),
+        )
+        sender = ev.employee or "Yonetici"
+        n_events += 1
+        pr = parse_message(ev.message, sender, sent_at, scenario, llm)
+        expected_intent = {"sickness": "absence", "personal": "absence",
+                           "swap": "swap", "hot_day": "other"}.get(ev.kind, "other")
+        day_ok = bool(pr.resolved_dates) and pr.resolved_dates[0] == (
+            ctx.week_start + timedelta(days=ev.day)).isoformat()
+        if pr.intent == expected_intent and (ev.kind == "swap" or day_ok):
+            n_correct += 1
+        if pr.needs_clarification:
+            n_clarify += 1  # manager answers with the gold label; pipeline continues
+
+        if ev.kind == "swap":
+            outcome = try_swap(plan, cur_ctx, scenario, ev)
+            if outcome.accepted and outcome.n_changed:
+                plan = outcome.plan
+                changes += outcome.n_changed
+        else:
+            outcome = repair_for_event(
+                plan, cur_ctx, scenario, ev, seed=state.seed * 31 + ev.day,
+                hot_days=state.hot_days)
+            plan = outcome.plan
+            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            changes += outcome.n_changed
+            expl = explain_facts(build_repair_facts(outcome, scenario), scenario, llm)
+            n_fallbacks += int(expl.used_template_fallback)
+
+    final_ctx = WeekContext(
+        week_start=ctx.week_start, days=ctx.days, demand=cur_ctx.demand,
+        event_nights=ctx.event_nights, approved_leaves=cur_ctx.approved_leaves,
+        prev_tail=ctx.prev_tail, season_ot_so_far=ctx.season_ot_so_far,
+        frozen=None, reference_plan=None, preferences=ctx.preferences,
+    )
+    evaluation = evaluate(plan, final_ctx, scenario, collect_violations=True)
+    return MethodResult(
+        method="llm_ga", realized=plan, evaluation=evaluation,
+        final_demand=cur_ctx.demand, runtime_s=_time.perf_counter() - t0,
+        changes=changes,
+        extra={
+            "solver_status": info.status, "solve_runtime_s": info.runtime_s,
+            "parse_accuracy": n_correct / max(1, n_events),
+            "clarifications": n_clarify,
+            "explain_fallbacks": n_fallbacks,
+            "llm": "mock" if llm is None or type(llm).__name__ == "MockLLM" else "llm",
+        },
     )
 
 
