@@ -16,6 +16,10 @@ per §0.2 so they can be reviewed in one place:
 | D4 | F1 | PEAK-block "experienced person per floor" soft gap weighted 300 TRY/occurrence | listed in §5.4 soft goals but missing from the §5.5 weight table |
 | D5 | F1 | Night premium stored as 1333.33 TRY (7.5 x 177.78) | plan rounds to ~1333; exact value avoids penny drift in season sums |
 | D6 | F1 | Capacity verdict logic: raw demand 149 > supply 144 is reported as deficit, then structurally adjusted (owner backfills 3, 3 knowingly open) -> margin +1 "TIGHT BUT SOLVABLE" | §4.5 designs the table with known gaps (grounds/security open, owner cash >= 2); raw aggregate would misleadingly read INFEASIBLE |
+| D7 | F3 | Approved leaves generated at Poisson(0.7)/week as week-state input (not in plan's disruption table) | §5.1 lists approved leaves as a planning input; needed for H10 to be exercised |
+| D8 | F3 | Previous-week tail synthesized from a plausible worked week (random OFF over 7 days); on event-Saturday weeks the previous planner rested 7 people (6 pool + 1 cashier) on Sunday | night-team members need prev-Sunday rest for H4 (their only OFF is the post-night Sunday); a naive tail makes event weeks structurally infeasible |
+| D9 | F4 | GA defaults tuned to population 40 / 120 generations / patience 25 (plan suggested 80/400/60) | measured 3.8 s mean (3.9 s max) per weekly solve vs the <= 5 s target; quality within ~5% of the larger config |
+| D10 | F4 | Repair may end with 1 violation in rare late-Saturday-night-team cases (seed 16: 1 in 20 weeks) | structurally unavoidable: H4 pressure pushes all OFFs into frozen early days, leaving no checker-clean night-team substitute; the checker reports it and the product escalates to the manager (§4.6 known pain) |
 
 ## Phase log
 
@@ -128,3 +132,54 @@ no tuning was needed. H4 (lost rolling rest day) dominates the baseline's
 legal violations, which matches the scenario narrative. The Excel rotation
 leaves ~270 understaffed slot-hours/week because it ignores the demand mix
 — that gap is the algorithmic headroom.
+
+### F4 — Solvers + repair (2026-10-24)
+
+Done:
+
+- `solvers/common.py` — structural repair operator (owner/out-of-season/
+  leaves/HR, event-night teams with cashier + protected post-night OFF,
+  exactly-one-OFF with special-day/H12/H13 resolution, OT caps, rolling-rest
+  fixing) and the shared neighborhood moves; greedy
+  (`solvers/greedy.py`, importance-order filling), hill climbing,
+  simulated annealing (T0 calibrated to accept ~80% of early worsening
+  moves), **GA** (`solvers/ga.py`: memoized fitness, greedy+variants+random
+  init, tournament k=3, 2 elites, row-uniform/day-column crossover 0.8,
+  mutation 0.3 + repair, generation-count stopping, convergence history,
+  seedable for repair mode with hard-frozen days), CP-SAT
+  (`solvers/cpsat.py`, x[e,d,k,p] model with all hard rules, linear
+  objective incl. OT-extension coverage and owner backfill).
+- `repair.py` — `repair_for_event` (freeze past days, absence→leave,
+  hot-day demand, minimum-change GA seeded from the current plan),
+  `try_swap` (checker-gated swap acceptance).
+- `simulator.run_method` — solve at week start, then repair per disruption.
+
+Bugs found while validating (all fixed): tail-index off-by-one in CP-SAT's
+H4 windows; `OnlyEnforceIf` list semantics (night-next-day constraint never
+fired); night-team selection vs frozen OFFs; leave-day collisions in OFF
+re-selection; H10 on out-of-season days.
+
+Commands and results:
+
+- `pytest` → **75 passed, 1 skipped** (2 slow: GA ≤ 5 s and GA 0 violations
+  over 20 weekly solves — both pass)
+- 20-week quick benchmark (objective TRY incl. repairs, same weeks for all):
+
+| Method | mean objective | total violations | changes/week | runtime |
+|---|---|---|---|---|
+| greedy | 203,304 ± 243,870 | 1 | 18.1 | 1.1 s |
+| hill climbing | 191,114 ± 306,294 | 2 | 6.4 | 1.8 s |
+| annealing | 149,760 ± 239,085 | 1 | 6.2 | 1.9 s |
+| **GA** | **145,710 ± 234,710** | 1 | 6.4 | 4.7 s (solve ≤ 3.9 s) |
+
+- CP-SAT on 5 sample weeks: **OPTIMAL in 1.3-1.8 s**, 0 violations,
+  evaluator objective 28.6k-64.3k vs GA 59.9k-97.7k (GA optimality gap
+  ~50-110% on weekly solves — the exact reference is markedly better on
+  understaffing-heavy weeks).
+
+**KN3 report — first comparison (for Özcan):** ordering is
+greedy < HC < SA < GA < CP-SAT as expected. One structural repair
+infeasibility remains (seed 16, decision D10): a Friday-night sickness
+hitting the Saturday event team cannot be repaired to zero violations
+because all substitutes' OFF days are frozen in the past; the checker
+reports the single H3 and the product flow escalates to the manager.

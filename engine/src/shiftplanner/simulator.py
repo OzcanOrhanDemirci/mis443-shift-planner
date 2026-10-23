@@ -119,11 +119,12 @@ def generate_week(
         leaves.setdefault(eid, set()).add(d)
     base.approved_leaves = leaves
 
-    # previous-week tail: everyone's fixed rotation last week (rest days present)
+    # previous-week tail: a realistic worked week (each employee one OFF day
+    # spread over all 7 days; cashiers and dishwasher/bartender kept apart)
     prev_ws = ws - timedelta(days=7)
     if prev_ws >= scenario.season_start - timedelta(days=7) and prev_ws <= scenario.season_end:
-        prev = baseline_excel_plan(scenario, make_context(scenario, prev_ws, rng, event_nights={}), seed=seed)
-        base.prev_tail = prev.shift[:, 1:7].copy()  # Tue..Sun of previous week
+        tail = _synthetic_prev_tail(scenario, rng, bool(event_nights))
+        base.prev_tail = tail
     else:
         base.prev_tail = np.full((n, 6), OFF, dtype=np.int8)
 
@@ -137,6 +138,48 @@ def generate_week(
 
     disruptions, hot_days = generate_disruptions(scenario, base, rng)
     return WeekState(ctx=base, disruptions=disruptions, hot_days=hot_days, seed=seed)
+
+
+def _synthetic_prev_tail(
+    scenario: Scenario, rng: np.random.Generator, event_saturday: bool
+) -> np.ndarray:
+    """Last 6 days (Tue..Sun) of a plausible previous week: everyone works a
+    fixed S/A shift with one OFF day spread over all 7 days. When this week
+    has an event Saturday, the previous planner rested enough people on
+    Sunday (night-team candidates need prev-Sunday rest for H4)."""
+    n = scenario.n_employees
+    shift = np.zeros((n, 7), dtype=np.int8)
+    planned = [e for e in scenario.employees if e.planned]
+    role_count: dict[str, int] = {}
+    taken: dict[int, set[str]] = {}
+    forced_sunday: set[str] = set()
+    if event_saturday:
+        pool = [e.name for e in planned if e.role not in ("CASHIER", "DISHWASHER", "BARTENDER")]
+        rng.shuffle(pool)
+        forced_sunday.update(pool[:6])
+        cashiers = [e.name for e in planned if e.role == "CASHIER"]
+        forced_sunday.add(cashiers[int(rng.integers(0, len(cashiers)))])
+    for e in planned:
+        s = MORNING if e.has_tag("morning_only") else (
+            MORNING if role_count.get(e.role, 0) % 2 == 0 else EVENING)
+        role_count[e.role] = role_count.get(e.role, 0) + 1
+        # pair-constrained roles never rest on Monday: a Monday OFF is outside
+        # the Tue..Sun tail and would set up an unavoidable H4/H12/H13 clash
+        days = list(range(7) if e.role not in ("CASHIER", "DISHWASHER", "BARTENDER") else range(1, 7))
+        rng.shuffle(days)
+        if e.name in forced_sunday:
+            days = [6] + [d for d in days if d != 6]
+        day = next((d for d in days if e.role != "CASHIER" or not any(
+            scenario.employee_by_name(x).role == "CASHIER" for x in taken.get(d, []))), days[0])
+        if e.role in ("DISHWASHER", "BARTENDER"):
+            day = next((d for d in days if not any(
+                scenario.employee_by_name(x).role in ("DISHWASHER", "BARTENDER")
+                for x in taken.get(d, []))), day)
+        taken.setdefault(day, []).append(e.name)
+        i = scenario.emp_index[e.id]
+        shift[i, :] = s
+        shift[i, day] = OFF
+    return shift[:, 1:7].copy()
 
 
 def generate_disruptions(
@@ -332,6 +375,63 @@ def baseline_excel_plan(scenario: Scenario, ctx: WeekContext, seed: int = 0) -> 
 
 
 # ------------------------------------------------------------- today practice
+def run_method(
+    state: WeekState, scenario: Scenario, method: str = "ga", **solver_params
+) -> MethodResult:
+    """Plan at week start with `method`, then repair as disruptions arrive.
+
+    Algorithmic methods share the repair machinery: absences become approved
+    leaves and trigger minimum-change GA re-solves (frozen past); swaps are
+    accepted only when the rule checker reports no new violation; hot days
+    raise FLOOR_LOW demand before the repair.
+    """
+    import time as _time
+
+    from .repair import repair_for_event, try_swap
+    from .solvers import get_solver
+
+    t0 = _time.perf_counter()
+    ctx = state.ctx
+    solver = get_solver(method)
+    plan, info = solver.solve(ctx, scenario, seed=state.seed, **solver_params)
+    changes = 0
+
+    cur_ctx = ctx
+    for ev in state.disruptions:
+        if ev.kind == "swap":
+            outcome = try_swap(plan, cur_ctx, scenario, ev)
+            if outcome.accepted and outcome.n_changed:
+                plan = outcome.plan
+                changes += outcome.n_changed
+        elif ev.kind in ("sickness", "personal", "hot_day"):
+            outcome = repair_for_event(
+                plan, cur_ctx, scenario, ev, seed=state.seed * 31 + ev.day,
+                hot_days=state.hot_days)
+            plan = outcome.plan
+            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            changes += outcome.n_changed
+
+    final_ctx = WeekContext(
+        week_start=ctx.week_start, days=ctx.days, demand=cur_ctx.demand,
+        event_nights=ctx.event_nights, approved_leaves=cur_ctx.approved_leaves,
+        prev_tail=ctx.prev_tail, season_ot_so_far=ctx.season_ot_so_far,
+        frozen=None, reference_plan=None, preferences=ctx.preferences,
+    )
+    evaluation = evaluate(plan, final_ctx, scenario, collect_violations=True)
+    return MethodResult(
+        method=method, realized=plan, evaluation=evaluation,
+        final_demand=cur_ctx.demand, runtime_s=_time.perf_counter() - t0,
+        changes=changes,
+        extra={"solver_status": info.status, "solve_runtime_s": info.runtime_s},
+    )
+
+
+def _accumulate(ctx: WeekContext, scenario: Scenario, ev, hot_days: set[int]) -> WeekContext:
+    from .repair import apply_disruption_to_context
+
+    return apply_disruption_to_context(ctx, scenario, ev, hot_days)
+
+
 def run_today_practice(state: WeekState, scenario: Scenario) -> MethodResult:
     """Excel plan + WhatsApp reality (§4.7b): gaps closed by 'who is available?'
     with double shifts / off-day calls / uncovered slots, key people called

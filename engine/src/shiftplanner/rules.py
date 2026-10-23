@@ -147,14 +147,16 @@ def _checks(plan: Plan, ctx: WeekContext, scenario: Scenario) -> dict[str, Any]:
     out["_h9_days"] = h9_days
     out["_night"] = night
 
-    # H10: approved leave days must be LEAVE
+    # H10: approved leave days must be LEAVE (in-season days only; outside
+    # the season there is no assignment to conflict with)
     h10 = np.zeros((n, 7), dtype=bool)
     for eid, days in ctx.approved_leaves.items():
         i = scenario.emp_index.get(eid)
         if i is None:
             continue
         for d in days:
-            h10[i, d] = shift[i, d] != LEAVE
+            if in_season[d]:
+                h10[i, d] = shift[i, d] != LEAVE
     out["H10"] = h10
 
     # H11: no weekly OFF on special days (planned employees; owner is unplanned)
