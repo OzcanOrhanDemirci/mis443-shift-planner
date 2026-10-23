@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Environment / secrets
+.env
+.env.*
+
+# PocketBase
+pb_data/
+pocketbase/pocketbase.exe
+pocketbase.exe
+
+# Experiment raw outputs (regeneratable, large)
+results/raw/
+
+# LLM cache is committed under data/llm_cache (needed for keyless replay)
+
+# Flutter / Dart
+app/.dart_tool/
+app/.packages
+app/.flutter-plugins*
+app/.idea/
+app/build/
+app/ios/Pods/
+app/*.iml
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Tools
+.vscode/
+.idea/
