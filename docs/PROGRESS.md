@@ -10,7 +10,12 @@ per §0.2 so they can be reviewed in one place:
 
 | # | Phase | Decision | Rationale |
 |---|---|---|---|
-| D1 | F0 | none yet | |
+| D1 | F1 | CASH understaffed weight 2000 TL/h (not in plan §5.5 table; CASH is "very high" importance) | normally the owner backfills cash so the term almost never fires; needs a deterrent value above the 1000 TL/h tier |
+| D2 | F1 | OFFICE demand added to the table as 1/0 (all day types), weight 100 TL/h; owner covers accounting when HR is off | §4.5 table has no OFFICE row but Selin's role needs a demand entry; §4.4 says owner covers accounting in her absence |
+| D3 | F1 | Fairness weights for overtime and low-floor distribution set to 200 TRY/unit (same as weekend-off fairness) | §5.5 lists only weekend-off fairness explicitly; metrics §9.3 requires the other two |
+| D4 | F1 | PEAK-block "experienced person per floor" soft gap weighted 300 TRY/occurrence | listed in §5.4 soft goals but missing from the §5.5 weight table |
+| D5 | F1 | Night premium stored as 1333.33 TRY (7.5 x 177.78) | plan rounds to ~1333; exact value avoids penny drift in season sums |
+| D6 | F1 | Capacity verdict logic: raw demand 149 > supply 144 is reported as deficit, then structurally adjusted (owner backfills 3, 3 knowingly open) -> margin +1 "TIGHT BUT SOLVABLE" | §4.5 designs the table with known gaps (grounds/security open, owner cash >= 2); raw aggregate would misleadingly read INFEASIBLE |
 
 ## Phase log
 
@@ -38,3 +43,44 @@ Done:
 Commands and results:
 
 - `.venv/Scripts/python -m pytest` → 1 passed (smoke test) — see commit
+
+### F1 — Scenario, calendar, problem definition (2026-10-23)
+
+Done:
+
+- `engine/src/shiftplanner/data/beach_club.json` — full §4 scenario: 25 named
+  (fictional) employees, 12 positions, demand table (weekday/weekend/special +
+  peak adds), wage/overtime costs, §5.5 weights, disruption and
+  today-practice parameters, 2026 season calendar with special days.
+- `scenario.py` — `Employee`/`Scenario` dataclasses, eager validation
+  (unknown positions, duplicate names, missing weights, special days outside
+  season, slot blocks tiling), Turkish-insensitive name lookup.
+- `calendar.py` — day types, 18 season week starts (17 full + 1 partial
+  Mon-Wed), peak months, Saturday event-night generation (never before a
+  special day), demand matrices with AM/PEAK/PM block semantics
+  (PEAK = S+A), weekly demand/supply totals.
+- `docs/problem.md` — English problem definition with formulas (sets,
+  variables, H1-H15, soft objectives, objective function, repair problem).
+- `scripts/capacity_check.py` — per-day-type table, weekly balances for
+  representative weeks, staffing-group lower bounds.
+
+Commands and results:
+
+- `engine/.venv/Scripts/python -m pytest` → **20 passed**
+- `engine/.venv/Scripts/python scripts/capacity_check.py` → exit 0.
+  Key output: CASH cashier supply 12 < demand 14 → **owner covers ≥ 2
+  shifts/week**; GROUNDS ≥ 2 and SECURITY ≥ 1 unavoidably open; kitchen
+  group 24 supply vs 23 load (slack 1); pool 60 vs 60 in the tightest week
+  ("all 10 must work weekends"); effective margin +1 → TIGHT BUT SOLVABLE.
+
+**KN1 report — demand table, weights, names (for Özcan's review):**
+
+- Demand table committed as §4.5 specifies (S/A): no changes were needed;
+  the capacity check confirmed solvability, so no demand values were tuned.
+- Fictional names exactly the §4.4 list (Hakan…Tolga). "Kerem" unused;
+  venue name absent everywhere; test asserts `employee_by_name("Kerem") is None`.
+- Assumption-based weights I had to add beyond §5.5 (see decisions D1-D5):
+  CASH understaffed 2000 TL/h, OFFICE 100 TL/h, overtime/low-floor fairness
+  200 TL/unit, peak-inexperience gap 300 TL/occurrence.
+- OR-Tools 9.15 installs cleanly on Python 3.14 → CP-SAT will run locally
+  (plan §8.1 allowed skipping it; not needed).
