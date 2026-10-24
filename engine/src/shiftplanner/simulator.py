@@ -427,6 +427,57 @@ def run_method(
 
 
 
+
+def run_season(scenario: Scenario, seed: int = 0, method: str = "ga", llm=None,
+               n_weeks: int | None = None) -> dict:
+    """Full-season run (plan SS8.4): 18 consecutive weeks with cumulative
+    overtime and a carried previous-week tail. Returns weekly metrics and
+    per-employee season aggregates."""
+    import time as _t
+
+    weeks = cal.season_week_starts(scenario)
+    if n_weeks:
+        weeks = weeks[:n_weeks]
+    n = scenario.n_employees
+    season_ot = np.zeros(n)
+    weekly = []
+    prev_realized = None
+
+    for w_idx, ws in enumerate(weeks):
+        state = generate_week(scenario, seed=seed * 100 + w_idx, week_start=ws)
+        if prev_realized is not None:
+            state.ctx.prev_tail = prev_realized[:, 1:7].copy()
+        state.ctx.season_ot_so_far = season_ot.copy()
+
+        if method == "today":
+            res = run_today_practice(state, scenario)
+        elif method == "llm_ga":
+            res = run_llm_ga(state, scenario, llm=llm)
+        else:
+            res = run_method(state, scenario, method=method)
+        m = dict(res.evaluation.metrics)
+        m["week_start"] = ws.isoformat()
+        m["week_index"] = w_idx
+        weekly.append(m)
+
+        realized = res.realized
+        season_ot = season_ot + realized.ot.sum(axis=1).astype(float)
+        # today practice carries unrecorded double-shift hours as float ot
+        prev_realized = realized.shift.astype(np.int8)
+        # keep tail codes valid for the next week's checks
+        prev_realized[prev_realized > 4] = 4
+
+    hours = {}
+    for e in scenario.planned_employees:
+        i = scenario.emp_index[e.id]
+        hours[e.name] = {
+            "season_overtime_h": float(season_ot[i]),
+            "season_ot_cap": scenario.overtime["season_cap_h"],
+        }
+    return {"weekly": weekly, "season_overtime": hours,
+            "method": method, "seed": seed}
+
+
 def run_llm_ga(
     state: WeekState, scenario: Scenario, llm=None, method: str = "ga", **solver_params
 ) -> MethodResult:

@@ -67,7 +67,8 @@ class Plan:
     def from_dict(cls, data: dict, scenario: Scenario) -> "Plan":
         from datetime import timedelta
 
-        week_start = date.fromisoformat(data["week_start"])
+        ws = data["week_start"]
+        week_start = ws if isinstance(ws, date) else date.fromisoformat(str(ws))
         n = scenario.n_employees
         shift = np.full((n, 7), OFF, dtype=np.int8)
         pos = np.full((n, 7), -1, dtype=np.int8)
@@ -75,7 +76,9 @@ class Plan:
         code_to_shift = {c: i for i, c in enumerate(SHIFT_CODES)}
         for a in data["assignments"]:
             i = scenario.emp_index[a["employee_id"]]
-            d = (date.fromisoformat(a["date"]) - week_start).days
+            a_date = a["date"]
+            a_date = a_date if isinstance(a_date, date) else date.fromisoformat(str(a_date))
+            d = (a_date - week_start).days
             if not 0 <= d <= 6:
                 raise ValueError(f"assignment outside week: {a['date']}")
             shift[i, d] = code_to_shift[a["shift"]]
