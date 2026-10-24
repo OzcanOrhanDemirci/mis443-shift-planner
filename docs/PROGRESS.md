@@ -25,6 +25,8 @@ per §0.2 so they can be reviewed in one place:
 | D13 | F6 | Notebook committed with execution outputs from the local fast run (FULL_RUN=False reads the committed 200-week CSV) | proves "Run all" works end-to-end while showing the full-run numbers; ~51 s local runtime, no API key |
 | D14 | F6 | SA/HC edge out GA on the repaired-week objective (233k vs 247k TRY); CP-SAT has the best coverage but a worse full-evaluator score (372k) | measured honestly, not tuned away: GA params were sized for the ≤5 s weekly-solve target; CP-SAT's internal objective linearizes away fairness/fatigue terms that the shared evaluator then charges it — the GA optimizes the full evaluator |
 | D15 | F6 | With MockLLM, llm_ga rows equal ga rows by construction | the mock parse layer extracts ground truth from the same templates, so the pipeline converges to identical repairs; parse accuracy/clarifications are reported as separate metrics; divergence appears with a live LLM cache |
+| D16 | F9 | Manual Riverpod 3 Notifier providers instead of riverpod_generator; Turkish strings inline with gen-l10n (TR+EN arb) deferred to polish | same riverpod package without a build_runner step; see docs/decisions.md |
+| D17 | F9 | Android share-intent wiring deferred (platform channel / receive_sharing_intent) | needs a live build/device; the request screen's text box already receives shared text |
 
 ## Phase log
 
@@ -289,3 +291,32 @@ GA on repaired weeks; CP-SAT wins pure coverage but pays for its
 linearised objective on the shared evaluator; the LLM-only floor breaks
 dozens of rules that the checker catches. With a live LLM cache the
 llm_* rows and the parse table get real numbers.
+
+### F9 — Flutter application (2026-10-24)
+
+Done (`app/`, Android + Windows platforms, no web):
+
+- Feature-based structure (`lib/features/*`), Riverpod 3 manual
+  Notifier providers (D16), go_router-less shell with
+  NavigationDrawer (manager/employee destination sets).
+- Screens: login/register (PocketBase email auth, no OAuth2), weekly
+  plan grid (S/A/G/İzin/Rapor + position, GA-generate button for
+  managers), 3-floor "kim nerede" with an hour slider, 45 h + 270 h
+  hours counters, requests (free text → `/parse-request`), manager
+  assistant chat (proposed-action approval button), reports (§9.3
+  subset), settings, employee home.
+- Core: Material 3 light/dark themes, Okabe-Ito shift/floor colors,
+  engine client + repository abstraction with `FakePlanRepository`,
+  offline hint path, endpoints via `--dart-define` (no secrets in APK).
+
+Commands and results:
+
+- `flutter pub get` → ok (flutter_riverpod, go_router, pocketbase, intl, http)
+- `flutter analyze` → **No issues found**
+- `flutter test` → **All 7 tests passed** (login form, plan grid,
+  hours counters, offline hint, manager shell destinations, model
+  parsing)
+
+Deferred (D16/D17): gen-l10n TR+EN arb files, Android share-intent
+wiring, end-to-end run against a live server (installation with Özcan,
+plan §17 F9).
