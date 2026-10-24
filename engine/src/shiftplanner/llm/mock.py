@@ -79,8 +79,8 @@ class MockLLM(LLMClient):
         parts = []
         for change in facts.get("changes", [])[:3]:
             parts.append(
-                f"{change.get('employee')} {change.get('day')}: "
-                f"{change.get('from')} -> {change.get('to')}.")
+                f"{change.get('employee')}, gün {change.get('day')}: "
+                f"{change.get('from')} → {change.get('to')}.")
         if parts:
             parts.append("Denetçi raporunda yeni kural ihlali yok."
                          if not facts.get("violations") else

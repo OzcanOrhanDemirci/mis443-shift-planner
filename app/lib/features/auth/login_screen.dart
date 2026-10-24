@@ -33,6 +33,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  void _demoMode() {
+    // Serverless tour: a manager session over the built-in sample data
+    // (real PocketBase login is required for live data).
+    ref.read(sessionProvider.notifier).set(Session('demo', 'manager', null));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -71,6 +77,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextButton(
                     onPressed: () => setState(() => _register = !_register),
                     child: Text(_register ? 'Hesabım var, giriş yapayım' : 'Hesabım yok, kayıt ol'),
+                  ),
+                  const Divider(),
+                  OutlinedButton.icon(
+                    onPressed: _demoMode,
+                    icon: const Icon(Icons.play_arrow_outlined),
+                    label: const Text('Demo modunda gez (sunucusuz, örnek veri)'),
                   ),
                 ],
               ),

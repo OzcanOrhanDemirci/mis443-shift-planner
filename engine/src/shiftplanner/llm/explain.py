@@ -3,6 +3,7 @@ validation (plan §8.7). Any number not in the facts or any name not in the
 employee list forces a template fallback (counted as a metric)."""
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 
@@ -71,7 +72,8 @@ def explain_facts(
         try:
             resp = llm.chat(
                 [{"role": "system", "content": EXPLAIN_SYSTEM_V1},
-                 {"role": "user", "content": EXPLAIN_USER_V1.format(facts=facts)}],
+                 {"role": "user", "content": EXPLAIN_USER_V1.format(
+                     facts=json.dumps(facts, ensure_ascii=False))}],
                 prompt_version="explain_v1",
             )
             text = resp.content.strip()

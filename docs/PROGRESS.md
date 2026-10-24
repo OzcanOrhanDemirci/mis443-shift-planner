@@ -27,6 +27,8 @@ per §0.2 so they can be reviewed in one place:
 | D15 | F6 | With MockLLM, llm_ga rows equal ga rows by construction | the mock parse layer extracts ground truth from the same templates, so the pipeline converges to identical repairs; parse accuracy/clarifications are reported as separate metrics; divergence appears with a live LLM cache |
 | D16 | F9 | Manual Riverpod 3 Notifier providers instead of riverpod_generator; Turkish strings inline with gen-l10n (TR+EN arb) deferred to polish | same riverpod package without a build_runner step; see docs/decisions.md |
 | D17 | F9 | Android share-intent wiring deferred (platform channel / receive_sharing_intent) | needs a live build/device; the request screen's text box already receives shared text |
+| D18 | test pkg | Login screen gained a "demo modunda gez" button (manager session over built-in sample data) | Özcan explicitly asked for testable artifacts (APK/exe) before the server exists; demo mode makes the UI walkable serverless and is clearly labeled |
+| D19 | test pkg | Desktop folder `C:\Users\<user>\Desktop\vardiya-test` created **outside the repo** (exe copy, APK, demo bat, notebook HTML export, shortcuts, TEST_REHBERI.md) | §0.6 exception — explicit user request (2026-10-24); the repo itself never leaves C:\dev\vardiya |
 
 ## Phase log
 
@@ -354,3 +356,32 @@ honest reading (D14); Colab badge placeholder pending the public repo
 PROGRESS.md) and the installation session (docs/deploy.md steps 1-7,
 access-rule tests, backup restore drill, `record_llm.py --yes` with your
 key) remain as planned — both are outside the agent's boundary.
+
+### Manual test package (2026-10-24, explicit user request)
+
+Built and placed in `C:\Users\<user>\Desktop\vardiya-test\` (D18/D19):
+
+- `app-windows/vardiya.exe` — `flutter build windows --release`
+  (smoke-launched once and killed: process starts, no missing DLLs)
+- `vardiya.apk` — `flutter build apk --release` (47.6 MB; Android SDK
+  36 already on the machine, nothing new installed)
+- `demo_engine.bat` → `scripts/demo_engine.py` — keyless console demo:
+  week + Turkish disruption messages → today's practice vs greedy vs GA
+  → LLM(mock) parse → minimum-change repair → checker verdict → Turkish
+  explanation. Verified by running it (parse regex and explain-prompt
+  fixes came out of this: "geleemicem"-type typos now parse as absence;
+  the explain prompt now sends proper JSON)
+- `vardiya-notebook.html` — nbconvert export of the executed notebook
+  (viewable without any tooling; nbconvert installed into the project
+  venv only)
+- Shortcuts to the repo and PROGRESS.md; `TEST_REHBERI.md` documents
+  what works, what deliberately doesn't (server-dependent paths), and
+  step-by-step test walkthroughs.
+
+Login screen gained a labeled "Demo modunda gez" button (manager session
+on built-in sample data) so the UI is walkable without PocketBase.
+
+Commands and results:
+
+- `flutter analyze` → no issues; `flutter test` → all 7 passed
+- `pytest` → 106 passed, 1 skipped (after the parse/explain fixes)

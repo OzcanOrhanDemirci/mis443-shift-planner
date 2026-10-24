@@ -13,7 +13,7 @@ _INTENT_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("overtime_offer", re.compile(r"kalabilirim|kalırım|extra|ekstra|fazla mesai|fazladan|yazarım", re.I)),
     ("late", re.compile(r"ge[çc] kal|ge[çc]ik|biraz sonra", re.I)),
     ("leave_request", re.compile(r"izin (?:al|ver|olabilir)|iznimi|izinli olabilirmiyim|izin alabilir", re.I)),
-    ("absence", re.compile(r"gelem|gelmi|gelmez|gelmedi|gelmiyor|[çc]ıkama|rapor|hasta|gelmice?m", re.I)),
+    ("absence", re.compile(r"gelem|gelmi|gelmez|gelmedi|gelmiyor|emicem|emiyorum|emiyce?m|[çc]ıkama|rapor|hasta|gelmice?m", re.I)),
     ("availability", re.compile(r"m[üu]sait|boştayım|girebilirim|varım ben", re.I)),
 ]
 
