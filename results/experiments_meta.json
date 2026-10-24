@@ -1,0 +1,13 @@
+{
+  "commit": "cca692aa063a14d3066296ee58ed999b7197aaa6",
+  "n_weeks": 200,
+  "first_seed": 10000,
+  "cpsat_time_limit_s": 20.0,
+  "llm": "MockLLM (regex baseline under the hood; no live key used)",
+  "python": "3.14.5",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "numpy": "2.5.4",
+  "duration_s": 3537.9,
+  "generated_at": "2026-10-24T03:53:33",
+  "ortools": "9.15.6755"
+}

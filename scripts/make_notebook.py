@@ -333,7 +333,7 @@ plt.tight_layout(); plt.show()"""))
 cells.append(code("""\
 fig, ax = plt.subplots(figsize=(7.5, 3.2))
 data = [exp.loc[exp.method == m, "max_weekly_hours"] for m in order]
-bp = ax.boxplot(data, labels=[m.replace("_", "\\n") for m in order], patch_artist=True,
+bp = ax.boxplot(data, tick_labels=[m.replace("_", "\\n") for m in order], patch_artist=True,
                 showfliers=False, medianprops=dict(color=C["black"]))
 for patch, c in zip(bp["boxes"], colors):
     patch.set_facecolor(c); patch.set_alpha(.7)
@@ -356,11 +356,12 @@ approves every published version; the LLM never writes the plan; legal ceilings 
 spend and call-rate limits guard the LLM budget."""))
 
 cells.append(code("""\
-real_cols = ["overtime_try", "night_premium_try", "understaffed_try", "owner_cash_hours"]
-tbl = means[real_cols].copy()
-tbl["season_real_try"] = (tbl["overtime_try"] + tbl["night_premium_try"]) * 17
-tbl["season_understaffed_hours"] = tbl["understaffed_try"] / 1000 * 0  # placeholder replaced below
-tbl = tbl.drop(columns=["season_understaffed_hours"])
+tbl = pd.DataFrame(index=means.index)
+tbl["overtime_try_wk"] = means["overtime_hours"] * 266.67
+tbl["night_premium_try_wk"] = means["night_premium_try"]
+tbl["understaffed_try_wk"] = means["understaffed_try"]
+tbl["owner_cash_h_wk"] = means["owner_cash_hours"]
+tbl["season_real_try"] = (tbl["overtime_try_wk"] + tbl["night_premium_try_wk"]) * 17
 base_row = tbl.loc["today_practice"]
 tbl["delta_real_vs_today_try"] = tbl["season_real_try"] - base_row["season_real_try"]
 tbl.round(0)"""))
