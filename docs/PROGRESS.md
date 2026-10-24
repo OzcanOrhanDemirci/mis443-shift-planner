@@ -320,3 +320,37 @@ Commands and results:
 Deferred (D16/D17): gen-l10n TR+EN arb files, Android share-intent
 wiring, end-to-end run against a live server (installation with Özcan,
 plan §17 F9).
+
+### F10 — Deployment preparation (2026-10-24)
+
+Done (documents and scripts only — **nothing executed**, plan §0.7a):
+
+- `scripts/windows/install-services.ps1` — Task Scheduler autostart for
+  PocketBase + engine under distinct `vardiya-*` task names (netstat port
+  check, -WhatIf supported, every step annotated).
+- `scripts/windows/uninstall-services.ps1`, `install-tunnel.ps1`
+  (separate `~/.cloudflared-vardiya` config + `vardiya-tunnel` task;
+  never touches existing cloudflared services), `backup-pocketbase.ps1`
+  (zip snapshot, 7-copy retention, restore recipe).
+- `docs/deploy.md` — step-by-step install/update/restore/uninstall incl.
+  smoke tests, app build commands with `--dart-define`, LAN/emulator
+  addressing, LLM key handling.
+- `.env.example` — PB_URL/engine port/LLM env template (real .env
+  gitignored).
+
+### F12 (partial, README) — 2026-10-24
+
+README results table filled from the committed 200-week CSV with the
+honest reading (D14); Colab badge placeholder pending the public repo
+(§20 #10).
+
+### Final validation (2026-10-24)
+
+- engine: `pytest` → **106 passed, 1 skipped** (incl. 2 slow)
+- service: `pytest ../service/tests` → **13 passed**
+- app: `flutter analyze` → no issues; `flutter test` → **all 7 passed**
+
+**KN6/KN7 — for Özcan:** code review checkpoint (this repo +
+PROGRESS.md) and the installation session (docs/deploy.md steps 1-7,
+access-rule tests, backup restore drill, `record_llm.py --yes` with your
+key) remain as planned — both are outside the agent's boundary.
