@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/config.dart';
 import 'models.dart';
+import '../core/mock_data.dart';
 
 /// Thrown when the engine or PocketBase is unreachable — the UI shows the
 /// offline hint (cached read-only plan) instead of a crash.
@@ -144,45 +145,24 @@ class RemotePlanRepository implements PlanRepository {
   }
 }
 
-/// Fake used by widget tests: the §4.4 roster with a tiny fixed plan.
+/// Demo/fake repository: the full §4.4 roster with a rich deterministic
+/// plan (core/mock_data.dart) — powers demo mode and widget tests.
 class FakePlanRepository implements PlanRepository {
   bool failNext = false;
 
-  final employeesList = [
-    EmployeeInfo(id: 'e09', name: 'Elif', role: 'CASHIER', positions: ['CASH'], experience: 3),
-    EmployeeInfo(id: 'e16', name: 'Ali', role: 'POOL', positions: ['FLOOR_MID', 'FLOOR_LOW', 'RUNNER'], experience: 3),
-    EmployeeInfo(id: 'e12', name: 'Emre', role: 'RESTAURANT_WAITER', positions: ['RESTAURANT'], experience: 3),
-  ];
-
-  WeeklyPlan _week(DateTime start) {
-    final a = <Assignment>[];
-    for (var d = 0; d < 7; d++) {
-      for (final e in employeesList) {
-        final off = (e.id == 'e16' && d == 2) || (e.id == 'e09' && d == 4);
-        a.add(Assignment(
-          employeeId: e.id,
-          date: start.add(Duration(days: d)),
-          shift: off ? 'OFF' : (d % 2 == 0 ? 'MORNING' : 'EVENING'),
-          position: off ? null : e.positions.first,
-        ));
-      }
-    }
-    return WeeklyPlan(weekStart: start, assignments: a, status: 'published');
-  }
-
   @override
-  Future<List<EmployeeInfo>> employees() async => employeesList;
+  Future<List<EmployeeInfo>> employees() async => MockOrg.employees;
 
   @override
   Future<WeeklyPlan?> currentWeek() async {
     if (failNext) throw ServerUnavailableException('offline');
     final now = DateTime.now();
     final monday = now.subtract(Duration(days: now.weekday - 1));
-    return _week(monday);
+    return MockOrg.week(monday);
   }
 
   @override
-  Future<WeeklyPlan> generateWeek(DateTime weekStart) async => _week(weekStart);
+  Future<WeeklyPlan> generateWeek(DateTime weekStart) async => MockOrg.week(weekStart);
 
   @override
   Future<List<ViolationInfo>> validate(WeeklyPlan plan) async => [];
@@ -211,6 +191,15 @@ final repositoryProvider = Provider<PlanRepository>((ref) {
   if (session == null) return FakePlanRepository();
   return RemotePlanRepository(
       EngineClient(token: session.token));
+});
+
+final employeesProvider = FutureProvider<List<EmployeeInfo>>((ref) async {
+  final repo = ref.watch(repositoryProvider);
+  try {
+    return await repo.employees();
+  } on ServerUnavailableException {
+    return MockOrg.employees;
+  }
 });
 
 /// Current published plan (offline: last cached, read-only).

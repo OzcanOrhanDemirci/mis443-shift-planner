@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/config.dart';
+import 'core/design.dart';
 import 'data/repositories.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell.dart';
@@ -18,8 +18,10 @@ class VardiyaApp extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     return MaterialApp(
       title: 'Vardiya',
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      debugShowCheckedModeBanner: false,
+      theme: V.light(),
+      darkTheme: V.dark(),
+      themeMode: ThemeMode.dark,
       home: session == null ? const LoginScreen() : const HomeShell(),
     );
   }

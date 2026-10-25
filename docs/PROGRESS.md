@@ -29,6 +29,8 @@ per §0.2 so they can be reviewed in one place:
 | D17 | F9 | Android share-intent wiring deferred (platform channel / receive_sharing_intent) | needs a live build/device; the request screen's text box already receives shared text |
 | D18 | test pkg | Login screen gained a "demo modunda gez" button (manager session over built-in sample data) | Özcan explicitly asked for testable artifacts (APK/exe) before the server exists; demo mode makes the UI walkable serverless and is clearly labeled |
 | D19 | test pkg | Desktop folder `C:\Users\<user>\Desktop\vardiya-test` created **outside the repo** (exe copy, APK, demo bat, notebook HTML export, shortcuts, TEST_REHBERI.md) | §0.6 exception — explicit user request (2026-10-24); the repo itself never leaves C:\dev\vardiya |
+| D20 | UI v2 | Full UI/UX redesign requested by Özcan (2026-10-25, "modern, kurumsal, estetik, sınırları zorla"). Direction: dark-first "operations console" — deep navy surfaces, sea-teal→sky brand gradient, sunset-amber secondary; GlassCard surfaces, Okabe-Ito shift colors, hand-painted charts (zero new dependencies), adaptive shell (NavigationRail desktop / bottom bar + "Diğer" sheet on narrow), animated sea hero on login, live-clock header. Mock layer expanded to the full 25-person roster with a realistic deterministic week (core/mock_data.dart) so demo mode looks production-like | explicit user brief; engine/service architecture untouched; same rules (no push/server/system changes) |
+| D21 | UI v2 | Ambient animations (hero waves, header clock) are disabled under the FLUTTER_TEST define; tests use bounded pumping instead of pumpAndSettle | infinite animations make pumpAndSettle non-deterministic; FLUTTER_TEST is the documented test-time define |
 
 ## Phase log
 
@@ -385,3 +387,56 @@ Commands and results:
 
 - `flutter analyze` → no issues; `flutter test` → all 7 passed
 - `pytest` → 106 passed, 1 skipped (after the parse/explain fixes)
+
+### UI/UX redesign v2 (2026-10-25, explicit user brief)
+
+First-pass UI was judged too plain by Özcan; the whole presentation layer
+was redesigned while keeping the provider/repository architecture, the
+engine and all product rules untouched.
+
+Done:
+
+- `core/design.dart` — design system: token palette (deep navy, brand
+  teal→sky gradient, sunset amber/rose, Okabe-Ito shift colors), light and
+  dark Material 3 themes with custom card/input/button/rail/navbar themes,
+  `GlassCard` (gradient glass surfaces with glow), `InitialAvatar`
+  (deterministic tint), `StatusPill`, `SectionLabel`, `VardiyaMark`
+  (custom wave logotype), `Sparkline` + `AnimatedNumber` (custom painters,
+  zero chart dependencies).
+- `core/mock_data.dart` — full 25-person roster with a realistic
+  deterministic weekly plan (role patterns, Saturday night team with
+  post-night OFF, overtime badges), KPI histories mirroring the measured
+  engine run, alert feed, request inbox, season-overtime map.
+- Adaptive shell: NavigationRail + live status header (0 İHLAL /
+  YAYIMLANDI / ticking clock) on desktop; bottom NavigationBar on phones
+  with a "Diğer" bottom sheet beyond five destinations; animated screen
+  transitions.
+- New **Genel Bakış** dashboard: four KPI hero cards with sparklines and
+  delta chips, week strip with day-type highlights, live alerts, quick
+  actions.
+- Redesigned Plan grid (avatar rows, gradient shift cells with OT badges,
+  per-person hour totals and micro bars, weekend/event highlighting,
+  legend), Floor view (three glass floor cards with position chips,
+  missing-position alerts, PEAK highlight, morning-register nuance,
+  hour slider), Hours (summary stats, 45 h bars, 270 h season rings),
+  Requests (sample chips, parsed-fields grid, 5-step pipeline visual,
+  inbox with status pills), Assistant (chat bubbles, typing indicator,
+  tool cards, gradient proposal bar), Reports (hand-painted log-scale
+  method bars, season OT line, real-vs-assumed money), Settings (grouped
+  cards), Employee home (my-week strip, stat tiles), and a split-screen
+  login with an animated sea/sunset hero (CustomPainter waves + stars).
+- Demo-mode session enters the full manager console.
+
+Commands and results:
+
+- `flutter analyze` → **No issues found**
+- `flutter test` → **all 8 passed** (login/demo tour, wide rail shell +
+  dashboard KPIs, plan grid roster, hours screen, offline hint, narrow
+  "Diğer" folding, model parsing ×2)
+- `flutter build windows --release` + `flutter build apk --release` → OK
+  (exe smoke-launched); Desktop test folder refreshed, TEST_REHBERI
+  updated for the new walkthrough.
+
+Notes: ambient animations are disabled under FLUTTER_TEST (D21); tests
+pump bounded frames instead of pumpAndSettle. No new package
+dependencies (all charts/logos hand-painted with CustomPainter).
