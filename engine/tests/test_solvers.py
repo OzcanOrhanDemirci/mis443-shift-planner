@@ -123,3 +123,19 @@ def test_cpsat_reference(scenario):
     ga_plan, _ = ga.solve(st.ctx, scenario, seed=3, population=20, max_generations=30)
     ga_obj = evaluate(ga_plan, st.ctx, scenario, collect_violations=False).objective_try
     assert ev.objective_try <= ga_obj  # exact reference at least as good as small GA
+
+
+def test_cpsat_night_team_skips_next_day_leave(scenario):
+    # five pool members are on leave the Sunday after an event Saturday: a
+    # night shift costs them no Sunday cover, but H9 needs an OFF, not a
+    # LEAVE, after the night, so none of them may join the team
+    pytest.importorskip("ortools")
+    from shiftplanner.rules import violation_counts
+    from shiftplanner.solvers import cpsat
+    st = generate_week(scenario, seed=0)
+    assert st.ctx.event_nights == {5: 5}
+    pool = [e.id for e in scenario.employees if e.role == "POOL"][:5]
+    st.ctx.approved_leaves = {eid: {6} for eid in pool}
+    plan, info = cpsat.solve(st.ctx, scenario, seed=0, time_limit_s=5)
+    assert info.status in ("optimal", "feasible")
+    assert violation_counts(plan, st.ctx, scenario)["H9"] == 0

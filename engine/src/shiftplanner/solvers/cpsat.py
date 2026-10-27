@@ -108,8 +108,12 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
         m.Add(sum(night_bool[i, d] for i in planned) == required)
         m.Add(sum(night_bool[i, d] for i in cashiers) >= 1)
         for i in planned:
-            if d + 1 <= 6 and in_season[d + 1] and (d + 1) not in leave_days[i]:
-                m.Add(work(i, d + 1) == 0).OnlyEnforceIf(night_bool[i, d])
+            if d + 1 <= 6 and in_season[d + 1]:
+                if (d + 1) in leave_days[i]:
+                    # the checker wants an OFF after the night, a LEAVE is not one
+                    m.Add(night_bool[i, d] == 0)
+                else:
+                    m.Add(work(i, d + 1) == 0).OnlyEnforceIf(night_bool[i, d])
             # night only on event days
             if d not in night_days:
                 m.Add(night_bool[i, d] == 0)
