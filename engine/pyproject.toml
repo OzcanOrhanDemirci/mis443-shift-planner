@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "shiftplanner"
 version = "0.1.0"
-description = "Hybrid LLM + Genetic Algorithm shift planner engine for a beach club scenario"
+description = "Hybrid LLM + Genetic Algorithm shift planner engine for a beach club scenario (MIS443 course project)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

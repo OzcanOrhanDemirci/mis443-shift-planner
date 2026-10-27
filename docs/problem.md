@@ -1,8 +1,9 @@
 # Problem Definition
 
-Notation for the weekly shift planning problem of a three-floor beach club
-(scenario-based; see `engine/src/shiftplanner/data/beach_club.json` for the
-numeric instance). This document mirrors the implementation in
+Notation for the weekly shift planning problem of a three-floor beach club,
+the fictional scenario of the MIS443 course project (see
+`engine/src/shiftplanner/data/beach_club.json` for the numeric instance).
+This document mirrors the implementation in
 `engine/src/shiftplanner` — the rule checker (`rules.py`) and the evaluator
 (`evaluate.py`) are the executable form of what is written here.
 

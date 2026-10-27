@@ -1,9 +1,11 @@
 # Design concept: Hasır
 
-A visual concept for the planner's interface, made for the MIS443 course
-project: a desktop page for the manager's weekly plan and a phone screen for
-"who is where" on the floors. These are static pages, not the app; the app's
-UI is built on this concept later.
+A visual concept for the planner's interface, made for the MIS443 Applied AI
+in Business course assignment (İzmir Bakırçay University, Fall 2026): a
+desktop page for the manager's weekly plan and a phone screen for "who is
+where" on the floors. It is a concept for a course project, not a product
+design. These are static pages, not the app; the app's UI is built on this
+concept later.
 
 ![Desktop weekly plan and phone "Kim nerede" screen](preview/overview.jpg)
 
