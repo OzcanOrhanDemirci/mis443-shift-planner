@@ -155,8 +155,17 @@ class Decoded:
     night_team: list[list[int]]  # day -> employee indices
 
 
-def decode(plan: Plan, ctx: WeekContext, scenario: Scenario) -> Decoded:
-    """Derive coverage, owner backfill and night teams from a plan (§4.2/§5.4)."""
+def decode(
+    plan: Plan,
+    ctx: WeekContext,
+    scenario: Scenario,
+    extra_coverage: np.ndarray | None = None,
+) -> Decoded:
+    """Derive coverage, owner backfill and night teams from a plan (§4.2/§5.4).
+
+    `extra_coverage` [7, P, 13] adds staff the plan arrays cannot express
+    (the today practice's double shifts) before the owner backfill.
+    """
     n_e, n_p, n_t = scenario.n_employees, scenario.n_positions, scenario.slot_count
     slots = np.arange(n_t)
     hi = 7 + plan.ot            # MORNING covers slots <= 7 + ot
@@ -174,6 +183,8 @@ def decode(plan: Plan, ctx: WeekContext, scenario: Scenario) -> Decoded:
         valid = plan.pos[:, d] >= 0
         onehot[rows[valid], plan.pos[rows[valid], d]] = 1
         coverage[d] = onehot.T @ cov_person[:, d, :].astype(np.int16)
+    if extra_coverage is not None:
+        coverage += extra_coverage.astype(np.int16)
 
     cash_i = scenario.pos_index["CASH"]
     office_i = scenario.pos_index["OFFICE"]

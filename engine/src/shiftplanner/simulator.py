@@ -12,7 +12,7 @@ import numpy as np
 
 from . import calendar as cal
 from .evaluate import Evaluation, evaluate
-from .plan import Plan, WeekContext, make_context
+from .plan import Plan, WeekContext, decode, make_context
 from .scenario import EVENING, LEAVE, MORNING, NIGHT, OFF, Scenario
 
 DAY_NAMES_TR = ("pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar")
@@ -651,6 +651,8 @@ def run_today_practice(
         prev_tail = excel_prev_tail(scenario, base)
     shift, pos = base.shift.copy(), base.pos.copy()
     extra_hours = np.zeros((scenario.n_employees, 7), dtype=float)  # unrecorded OT
+    double_hours = np.zeros((scenario.n_employees, 7), dtype=float)  # beyond 7.5 h
+    double_cover = np.zeros(ctx.demand.shape, dtype=np.int16)  # [7, P, T]
     dem = apply_hot_day(ctx.demand, scenario, state.hot_days)
 
     elig = {
@@ -660,11 +662,8 @@ def run_today_practice(
     }
     key_ids = [scenario.employee_by_name(nm).id for nm in tp["key_call_employees"]]
 
-    def filler_candidates(day: int, position: int, mode: str) -> list[int]:
-        want_shift = (
-            {MORNING} if shift_of_gap == MORNING else
-            {EVENING} if shift_of_gap == EVENING else {MORNING, EVENING}
-        )
+    def filler_candidates(day: int, position: int, gap_shift: int, mode: str) -> list[int]:
+        other = EVENING if gap_shift == MORNING else MORNING
         out = []
         for i in range(1, scenario.n_employees):
             e = scenario.employees[i]
@@ -674,7 +673,9 @@ def run_today_practice(
                 continue
             if scenario.employees[i].id in ctx.approved_leaves and day in ctx.approved_leaves[scenario.employees[i].id]:
                 continue
-            if mode == "double" and shift[i, day] in want_shift and shift[i, day] in (MORNING, EVENING):
+            if gap_shift == EVENING and e.has_tag("morning_only"):
+                continue
+            if mode == "double" and shift[i, day] == other and double_hours[i, day] == 0:
                 out.append(i)  # works the other shift already
             elif mode == "offday" and shift[i, day] == OFF:
                 out.append(i)
@@ -690,33 +691,29 @@ def run_today_practice(
         return int(rng.choice(cands, p=weights / weights.sum()))
 
     def close_gap(day: int, position: int, gap_shift: int) -> str:
-        nonlocal shift_of_gap
-        shift_of_gap = gap_shift
         roll = rng.random()
         if roll < tp["double_shift_prob"]:
-            i = pick(filler_candidates(day, position, "double"))
+            i = pick(filler_candidates(day, position, gap_shift, "double"))
             if i is not None:
-                # works both shifts: 13 h day encoded as own shift + 5.5 h extra
+                # works both shifts: a 13 h day, own shift + 5.5 h. Before (or
+                # after) the own shift the filler holds the gap position; in
+                # the overlap they stay at their own position.
+                double_hours[i, day] = 5.5
                 extra_hours[i, day] += 5.5
-                if pos[i, day] == -1:
-                    pos[i, day] = position
+                b0, b1 = scenario.blocks["AM" if gap_shift == MORNING else "PM"]
+                double_cover[day, position, b0:b1] += 1
                 return "double"
-            mode = "offday"
-        elif roll < tp["double_shift_prob"] + tp["work_on_off_day_prob"]:
-            mode = "offday"
-        else:
+        elif roll >= tp["double_shift_prob"] + tp["work_on_off_day_prob"]:
             return "uncovered"
-        i = pick(filler_candidates(day, position, mode))
+        # an off-day call: a normal 7.5 h day, paid as overtime on top of 45 h
+        i = pick(filler_candidates(day, position, gap_shift, "offday"))
         if i is None:
             return "uncovered"
-        if mode == "offday":
-            shift[i, day] = shift_of_gap if shift_of_gap in (MORNING, EVENING) else MORNING
-            pos[i, day] = position
-            extra_hours[i, day] += 7.5
-            return "offday"
-        return "uncovered"
+        shift[i, day] = gap_shift
+        pos[i, day] = position
+        extra_hours[i, day] += 7.5
+        return "offday"
 
-    shift_of_gap = MORNING
     owner_cash_gap: list[tuple[int, int]] = []
 
     # process disruptions in arrival order; the paper plan stays frozen, only
@@ -753,20 +750,26 @@ def run_today_practice(
                     shift[i1, d1], shift[i2, d2] = shift[i2, d2], shift[i1, d1]
                     pos[i1, d1], pos[i2, d2] = pos[i2, d2], pos[i1, d1]
 
-    # realized pseudo-plan: extra (double-shift) hours live as float overtime
-    ot = extra_hours.astype(np.float64)
+    # realized pseudo-plan: double-shift hours live as float daily overtime,
+    # so H5 and the weekly hours see the 13 h day. Coverage is decoded from
+    # the shifts alone plus each double's hours at its gap position.
     realized = Plan.__new__(Plan)
-    realized.shift, realized.pos, realized.ot = shift, pos, ot
+    realized.shift, realized.pos, realized.ot = shift, pos, double_hours
+    on_shift = Plan.__new__(Plan)
+    on_shift.shift, on_shift.pos, on_shift.ot = shift, pos, np.zeros_like(double_hours)
     final_ctx = WeekContext(
         week_start=ctx.week_start, days=ctx.days, demand=dem,
         event_nights=ctx.event_nights, approved_leaves=ctx.approved_leaves,
         prev_tail=prev_tail, season_ot_so_far=ctx.season_ot_so_far,
         frozen=None, reference_plan=None, preferences=ctx.preferences,
     )
-    ev_ = evaluate(realized, final_ctx, scenario, collect_violations=True)
+    dec = decode(on_shift, final_ctx, scenario, extra_coverage=double_cover)
+    ev_ = evaluate(realized, final_ctx, scenario, collect_violations=True, decoded=dec)
+    # every extra hour, double or off-day call, is costed as overtime
     ev_.metrics["unrecorded_overtime_hours"] = float(extra_hours.sum())
-    ev_.metrics["overtime_hours"] = float(ot.sum())
-    ev_.metrics["overtime_try"] = float(ot.sum() * scenario.weights["overtime_per_hour_try"])
+    ev_.metrics["overtime_hours"] = float(extra_hours.sum())
+    ev_.metrics["overtime_try"] = float(
+        extra_hours.sum() * scenario.weights["overtime_per_hour_try"])
     ev_.breakdown["overtime"] = ev_.metrics["overtime_try"]
     ev_.objective_try = float(sum(ev_.breakdown.values()))
     ev_.metrics["objective_try"] = ev_.objective_try
