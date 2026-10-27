@@ -44,11 +44,14 @@ Readings that no longer hold:
 - **D16-D21, F9, F10, the test package and UI v2** describe the
   removed app.
 
-Still open: the plan's calibration (§4.7, 55-60 h weeks must show) is
-not met with correct hours. On seeds 1-50, one employee-week goes over
-55 h (at most 56); 49 go over 50 h, in 32 of the 50 weeks. The gate
-is a strict xfail until Özcan decides. The memetic GA and a fresh
-200-week run come later.
+Calibration, revised with Özcan on 2026-10-27: the plan's target
+(§4.7, 55-60 h weeks must show) is not met with correct hours. On
+seeds 1-50, one employee-week goes over 55 h (at most 56); 49 go over
+50 h, in 32 of the 50 weeks. The gate now checks that someone works
+over 50 h in most weeks. The KN2 report's 14 weeks over 55 h came from
+the 15 h day fixed in `5beb3a8`.
+
+The memetic GA and a fresh 200-week run come later.
 
 ## Decisions for Özcan to review
 
@@ -184,7 +187,7 @@ Commands and results:
 | employee-weeks > 45 h | 44 of 1,200 |
 | employee-weeks > 55 h | 14 (max weekly hours: mean 50.0, p90 60.0, max 65.5) |
 
-**KN2 report — baseline numbers (for Özcan):** the §4.7 calibration target
+**[invalid, see Audit]** **KN2 report — baseline numbers (for Özcan):** the §4.7 calibration target
 ("55-60 h weeks must appear") is met with the plan's default parameters —
 no tuning was needed. H4 (lost rolling rest day) dominates the baseline's
 legal violations, which matches the scenario narrative. The Excel rotation

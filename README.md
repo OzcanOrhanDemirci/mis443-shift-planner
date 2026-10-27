@@ -49,7 +49,7 @@ python -m venv .venv
 ## Notes
 
 - The service checks PocketBase tokens; PocketBase comes back with the new app, so today the service runs only under its tests.
-- One calibration target is open: with correct hours, the simulated WhatsApp week rarely reaches 55-60 hour weeks (the plan's §4.7). Its test is a strict xfail until that is decided.
+- Calibration: the simulated WhatsApp week is checked to put someone over 50 hours in most weeks (32 of 50 seeded weeks). The plan's first target, 55-60 hour weeks, appears only once in 50 weeks with correct hours, so it was revised.
 - This project is a simplified scenario with synthetic data and assumption-based penalty weights; it is **not legal advice**.
 
 ## Credits

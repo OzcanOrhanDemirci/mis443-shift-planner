@@ -118,16 +118,16 @@ def test_today_practice_reproducible(scenario):
         assert key in m
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "calibration open: with 7.5 h off-day calls and 13 h doubles the default "
-    "odds give ~1.4 employee-weeks over 55 h per 50 weeks (plan §4.7)"))
 def test_today_practice_calibrated(scenario):
-    # 50-week calibration: 55-60 h weeks must be visible (plan §4.7)
-    over_55 = 0
+    # 50-week calibration (plan §4.7, target revised with Özcan 2026-10-27):
+    # someone works over 50 h in most weeks. The plan's 55-60 h weeks need a
+    # 13 h double and a 7.5 h off-day call on the same person, which the
+    # default odds give about once in 50 weeks.
+    weeks_over_50 = 0
     for seed in range(1, 51):
         res = run_today_practice(generate_week(scenario, seed=seed), scenario)
-        over_55 += res.evaluation.metrics["n_over_55"]
-    assert over_55 >= 5, f"calibration target missed: only {over_55} employee-weeks over 55 h"
+        weeks_over_50 += res.evaluation.metrics["n_over_50"] > 0
+    assert weeks_over_50 > 25, f"calibration target missed: only {weeks_over_50}/50 weeks over 50 h"
 
 
 def test_today_practice_basics(scenario):
