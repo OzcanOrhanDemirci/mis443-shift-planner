@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Vardiya · Haftalık plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ink:#14212F; --ink-2:#3A4250; --muted:#6B6253; --line:#E7DCCB; --line-2:#F1E9DC;
+  --paper:#FFFDF9; --plaster:#F4ECDF; --sand:#EADBC2;
+  --navy:#173E63; --navy-deep:#0F2539; --sea:#2A7FA8;
+  --sun:#E3A72B; --sun-tint:#F9E7B4; --sun-ink:#4A3305;
+  --eve-tint:#DFE8F3; --eve-ink:#16395C;
+  --terra:#B4521C; --terra-tint:#F6DCCB;
+  --ok:#2F5E3A; --ok-tint:#DDEBD9;
+  --serif:'Fraunces',Georgia,serif; --sans:'Bricolage Grotesque',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans);color:var(--ink);background:var(--plaster);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.page{position:relative;min-height:1900px;overflow:hidden;
+  background:
+    linear-gradient(180deg,rgba(244,236,223,.80),rgba(244,236,223,.90) 40%,rgba(239,229,212,.94)),
+    url(tex/Plaster001/color.jpg) 0 0/820px auto;}
+.grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.38;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{position:relative;max-width:1376px;margin:0 auto;padding:0 40px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:28px;padding:26px 0 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand-mark{width:44px;height:44px;border-radius:14px;background:var(--navy-deep);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.brand-name{font-family:var(--serif);font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1}
+.brand-sub{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.nav{display:flex;gap:2px;padding:5px;border-radius:999px;background:rgba(255,253,249,.72);box-shadow:inset 0 0 0 1px rgba(20,33,47,.07),0 8px 24px -16px rgba(60,40,10,.35);backdrop-filter:blur(10px);margin-left:18px}
+.nav a{height:40px;padding:0 18px;border-radius:999px;display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:550;color:var(--ink-2);text-decoration:none}
+.nav a.on{background:var(--ink);color:#FBF6EE}
+.nav .count{min-width:20px;height:20px;border-radius:10px;background:var(--terra);color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.live{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;background:rgba(255,253,249,.72);box-shadow:inset 0 0 0 1px rgba(20,33,47,.07);font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.live i{width:8px;height:8px;border-radius:4px;background:#3E9B6A;box-shadow:0 0 0 4px rgba(62,155,106,.16)}
+.icon-btn{width:42px;height:42px;border-radius:21px;border:0;background:rgba(255,253,249,.72);box-shadow:inset 0 0 0 1px rgba(20,33,47,.07);display:grid;place-items:center;color:var(--ink)}
+.avatar{width:42px;height:42px;border-radius:21px;background:linear-gradient(145deg,#C8692F,#9D4416);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px;box-shadow:0 0 0 3px rgba(255,253,249,.9)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 660px;gap:36px;align-items:end;padding:44px 0 0}
+.kicker{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.kicker b{font-weight:600;color:var(--terra)}
+.kicker .rule{width:44px;height:1px;background:var(--muted);opacity:.5}
+h1{font-family:var(--serif);font-weight:380;font-size:118px;line-height:.9;letter-spacing:-.035em;margin:22px 0 0;font-variation-settings:'opsz' 144}
+h1 em{font-style:italic;font-weight:340;color:var(--navy)}
+h1 .dash{font-weight:300;color:var(--muted)}
+.lede{font-size:19px;line-height:1.5;color:var(--ink-2);max-width:520px;margin:26px 0 0}
+.lede strong{font-weight:650;color:var(--ink)}
+.cta{display:flex;gap:10px;margin-top:30px}
+.btn{height:52px;padding:0 24px;border-radius:999px;border:0;font:inherit;font-size:15.5px;font-weight:650;display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+.btn.primary{background:var(--navy-deep);color:#FBF6EE;box-shadow:0 14px 30px -14px rgba(15,37,57,.7)}
+.btn.primary span{width:28px;height:28px;border-radius:14px;background:var(--sun);display:grid;place-items:center;color:var(--navy-deep);margin-right:-12px}
+.btn.ghost{background:rgba(255,253,249,.7);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(20,33,47,.14)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:46px;border-top:1px solid rgba(20,33,47,.14)}
+.stat{padding:20px 22px 4px 0}
+.stat + .stat{padding-left:22px;border-left:1px solid rgba(20,33,47,.10)}
+.stat .v{font-family:var(--serif);font-size:54px;line-height:1;font-weight:420;letter-spacing:-.02em;font-variation-settings:'opsz' 144}
+.stat .l{font-size:14.5px;font-weight:650;margin-top:10px}
+.stat .n{font-size:13px;color:var(--muted);margin-top:3px}
+
+/* the arch with the club model */
+.arch{position:relative;height:640px;border-radius:330px 330px 34px 34px;overflow:visible}
+.arch-bg{position:absolute;inset:0;border-radius:330px 330px 34px 34px;overflow:hidden;
+  background:
+    radial-gradient(120% 70% at 30% 18%,rgba(255,226,170,.55),rgba(255,226,170,0) 60%),
+    linear-gradient(180deg,rgba(60,32,8,.10),rgba(60,32,8,.42)),
+    url(tex/Wicker008A/color.jpg) center/300px auto;
+  box-shadow:inset 0 0 0 10px rgba(255,250,240,.55),inset 0 30px 80px -20px rgba(40,20,0,.45),0 40px 80px -40px rgba(70,40,10,.55)}
+.arch-bg::after{content:"";position:absolute;inset:10px;border-radius:320px 320px 26px 26px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.arch img.model{position:absolute;left:-18px;bottom:-112px;width:700px;filter:drop-shadow(0 40px 34px rgba(50,28,6,.38))}
+.arch .tag{position:absolute;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;background:rgba(255,253,249,.92);box-shadow:0 10px 24px -12px rgba(30,20,5,.5),inset 0 0 0 1px rgba(20,33,47,.06);backdrop-filter:blur(6px);white-space:nowrap}
+.tag .num{min-width:30px;height:30px;border-radius:15px;background:var(--ink);color:#FBF6EE;font-weight:700;font-size:14px;display:grid;place-items:center;padding:0 8px}
+.tag .t{font-size:13.5px;font-weight:650;line-height:1.1}
+.tag .s{font-size:11.5px;color:var(--muted)}
+.arch svg.leaders{position:absolute;inset:-100px;width:calc(100% + 200px);height:calc(100% + 200px);pointer-events:none;overflow:visible}
+.arch .caption{position:absolute;left:50%;top:44px;transform:translateX(-50%);text-align:center;color:#FFF8EC}
+.caption .c1{font-family:var(--mono);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.9}
+.caption .c2{font-family:var(--serif);font-style:italic;font-size:30px;font-weight:380;margin-top:6px;text-shadow:0 2px 14px rgba(40,20,0,.45)}
+.legend-dots{position:absolute;right:26px;bottom:24px;display:flex;gap:12px;padding:8px 14px;border-radius:999px;background:rgba(20,33,47,.72);color:#F5EFE4;font-size:12px;backdrop-filter:blur(6px)}
+.legend-dots span{display:flex;align-items:center;gap:6px}
+.legend-dots i{width:10px;height:10px;border-radius:5px}
+
+/* weave band */
+.weave{height:18px;margin:62px 0 0;border-radius:9px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.18)),url(tex/Wicker013/color.jpg) center/420px auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 20px -14px rgba(60,35,10,.6)}
+
+/* main */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:28px;margin-top:40px;align-items:start}
+.card{background:var(--paper);border-radius:30px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 1px rgba(80,60,30,.08),0 30px 60px -40px rgba(70,45,15,.45)}
+.table-card{overflow:hidden}
+.tc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:26px 28px 16px}
+.tc-legend{display:flex;align-items:center;gap:8px;padding:0 28px 18px}
+.tc-legend .hint{margin-left:auto;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.tc-title{font-family:var(--serif);font-size:32px;font-weight:450;letter-spacing:-.015em;line-height:1}
+.tc-title em{font-style:italic;color:var(--muted);font-weight:350}
+.tc-sub{font-size:13.5px;color:var(--muted);margin-top:8px}
+.legend{display:flex;gap:8px;align-items:center}
+.chip-l{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 10px;border-radius:16px;font-size:13px;font-weight:650}
+.seg{display:flex;padding:4px;border-radius:999px;background:#F4EDE1;margin-left:10px}
+.seg button{height:30px;padding:0 13px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:13px;color:var(--ink-2)}
+.seg button.on{background:var(--paper);color:var(--ink);font-weight:650;box-shadow:0 2px 6px -2px rgba(40,25,5,.25)}
+.grid{display:grid;grid-template-columns:214px repeat(7,minmax(0,1fr)) 78px}
+.days{border-top:1px solid var(--line-2);border-bottom:1px solid var(--line)}
+.days .h{padding:14px 4px 12px;text-align:center}
+.days .h .d{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.days .h .n{font-family:var(--serif);font-size:30px;font-weight:420;line-height:1.05;margin-top:2px;font-variation-settings:'opsz' 144}
+.days .h .t{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);height:13px}
+.days .h.today .pill{display:inline-block;padding:8px 14px 7px;border-radius:18px;background:var(--navy-deep);color:#FBF6EE}
+.days .h.today .d,.days .h.today .t{color:#E9C27A}
+.days .lab{padding:0 0 12px 28px;align-self:end;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.days .lab.r{padding:0 28px 12px 0;text-align:right}
+.group{display:flex;align-items:center;gap:12px;padding:16px 28px 8px}
+.group b{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.group span{font-size:12.5px;color:var(--muted)}
+.group i{flex:1;height:1px;background:var(--line)}
+.row{height:44px;align-items:center;border-bottom:1px solid var(--line-2)}
+.who{display:flex;align-items:center;gap:11px;padding:0 8px 0 28px;min-width:0}
+.ini{flex:0 0 30px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:12.5px;font-weight:700;color:var(--ink);background:#EFE5D4;box-shadow:inset 0 0 0 1px rgba(80,60,30,.08)}
+.nm{font-size:15px;font-weight:620;white-space:nowrap}
+.rl{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.star{color:var(--sun);font-size:13px}
+.new{font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--terra);background:var(--terra-tint);border-radius:6px;padding:2px 6px}
+.cell{height:44px;padding:7px 4px;display:flex;align-items:center}
+.cell.today{background:linear-gradient(180deg,rgba(227,167,43,.10),rgba(227,167,43,.04))}
+.cell.we{background:rgba(234,219,194,.22)}
+.sh{flex:1;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:650;letter-spacing:.005em}
+.sh.s{background:linear-gradient(180deg,#FBEDC6,#F6E0A6);color:var(--sun-ink);box-shadow:inset 0 0 0 1px rgba(160,110,10,.10)}
+.sh.a{background:linear-gradient(180deg,#E7EEF6,#D8E3F0);color:var(--eve-ink);box-shadow:inset 0 0 0 1px rgba(23,62,99,.08)}
+.sh.o{color:#8B7F6C;font-weight:550;background:repeating-linear-gradient(135deg,rgba(150,125,90,.13) 0 1.5px,transparent 1.5px 6px);box-shadow:inset 0 0 0 1px rgba(150,125,90,.16)}
+.hrs{padding:0 28px 0 4px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.hrs b{font-size:15px;font-weight:700}
+.hrs i{width:44px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--navy),var(--sea))}
+.tot{height:50px;align-items:center;background:#FBF6EE}
+.tot .lb{padding-left:28px;font-size:14px;font-weight:700}
+.tot .lb span{font-weight:400;color:var(--muted)}
+.tot .x{text-align:center}
+.tot .x span{display:inline-block;min-width:60px;padding:5px 10px;border-radius:13px;font-size:13.5px;font-weight:700}
+
+/* side */
+.side{display:flex;flex-direction:column;gap:20px}
+.req{position:relative;overflow:hidden;border-radius:30px;background:var(--navy-deep);color:#F5EFE4;box-shadow:0 34px 60px -34px rgba(15,37,57,.8)}
+.req-weave{height:74px;background:linear-gradient(180deg,rgba(15,37,57,.15),rgba(15,37,57,.85)),url(tex/Wicker008A/color.jpg) center/260px auto;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 12px}
+.req-weave .k{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#F3C877}
+.req-weave .k i{width:8px;height:8px;border-radius:4px;background:#F08A4B;box-shadow:0 0 0 4px rgba(240,138,75,.22)}
+.req-weave .tm{font-family:var(--mono);font-size:11.5px;color:#C9D3DE}
+.req-body{padding:16px 24px 24px}
+.req h3{font-family:var(--serif);font-weight:420;font-size:38px;line-height:1;letter-spacing:-.02em;margin:0}
+.req h3 em{font-style:italic;color:#F3C877;font-weight:340}
+.req .meta{font-size:13.5px;color:#C9D3DE;margin-top:8px}
+.quote{margin:16px 0 0;padding:12px 14px;border-radius:4px 16px 16px 16px;background:rgba(255,255,255,.07);font-family:var(--serif);font-style:italic;font-size:15.5px;line-height:1.45;color:#EDE6DA}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px;position:relative}
+.steps::before{content:"";position:absolute;left:12%;right:12%;top:13px;height:2px;background:linear-gradient(90deg,#E3A72B,#F3C877)}
+.step{display:flex;flex-direction:column;align-items:center;gap:7px;position:relative}
+.step i{width:28px;height:28px;border-radius:14px;background:#E3A72B;display:grid;place-items:center;color:var(--navy-deep);box-shadow:0 0 0 5px var(--navy-deep)}
+.step span{font-size:12.5px;font-weight:650}
+.ok-line{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);font-size:13.5px;color:#D7E0E8}
+.req .acts{display:flex;gap:10px;margin-top:16px}
+.req .acts button{flex:1;height:48px;border-radius:24px;font:inherit;font-size:15px;font-weight:700;border:0;cursor:pointer}
+.req .acts .g{background:transparent;color:#F5EFE4;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.req .acts .y{background:linear-gradient(180deg,#F0BC4E,#E3A72B);color:var(--navy-deep)}
+.mini{padding:22px 24px}
+.mini h4{margin:0;font-family:var(--serif);font-weight:480;font-size:22px;letter-spacing:-.01em}
+.kv{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0;padding-bottom:0}
+.kv b{font-weight:650}
+.kv span{color:var(--muted);display:flex;align-items:center;gap:8px}
+.kv span i{width:8px;height:8px;border-radius:4px;background:var(--terra)}
+.note{padding:24px 26px;border-radius:30px;background:linear-gradient(180deg,rgba(255,253,249,.55),rgba(255,253,249,.35));box-shadow:inset 0 0 0 1px rgba(120,95,60,.22)}
+.note .q{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.3;font-weight:380;letter-spacing:-.005em}
+.note p{font-size:14px;line-height:1.6;color:var(--ink-2);margin:12px 0 0}
+.note .tags{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.note .tags span{font-family:var(--mono);font-size:11px;letter-spacing:.06em;padding:5px 9px;border-radius:8px;background:rgba(20,33,47,.06);color:var(--ink-2)}
+.cov{padding:22px 24px 20px}
+.cov .hd{display:flex;align-items:baseline;justify-content:space-between}
+.cov .hd span{font-size:12.5px;color:var(--muted)}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:18px;align-items:end;height:150px}
+.bars .col{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%}
+.bars .pair{flex:1;width:100%;display:flex;gap:4px;align-items:flex-end;justify-content:center}
+.bars .b{width:13px;border-radius:7px;position:relative}
+.bars .b.gap{box-shadow:inset 0 0 0 1.5px var(--terra);background:repeating-linear-gradient(135deg,rgba(180,82,28,.18) 0 2px,transparent 2px 5px)}
+.bars .d{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--muted)}
+.bars .d.on{color:var(--ink);font-weight:600}
+.cov .key{display:flex;gap:14px;margin-top:14px;font-size:12px;color:var(--muted)}
+.cov .key span{display:flex;align-items:center;gap:6px}
+.cov .key i{width:10px;height:10px;border-radius:5px}
+.foot{display:flex;justify-content:space-between;align-items:center;padding:34px 0 40px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="#">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.5L14 5l11 7.5z" fill="#E3A72B" stroke="#F3C877" stroke-width="1.2"/><path d="M5.5 12.5l-.6 2.6M9 12.5l-.3 3M12.5 12.5v2.6M15.5 12.5v3M19 12.5l.3 2.6M22.5 12.5l.6 3" stroke="#F3C877" stroke-width="1.1"/><path d="M14 12.5v11" stroke="#FBF6EE" stroke-width="1.6"/><path d="M8 23.5h12" stroke="#5FA8C9" stroke-width="1.6"/></svg>
+        </span>
+        <span><div class="brand-name">Vardiya</div><div class="brand-sub">Beach Club · Ege</div></span>
+      </a>
+      <nav class="nav" aria-label="Ana menü">
+        <a class="on" href="#">Haftalık plan</a>
+        <a href="#">Kim nerede</a>
+        <a href="#">Talepler <span class="count">1</span></a>
+        <a href="#">Ekip</a>
+        <a href="#">Raporlar</a>
+      </nav>
+      <div class="top-right">
+        <span class="live"><i></i>CANLI · 14:00</span>
+        <button class="icon-btn" aria-label="Bildirimler"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/></svg></button>
+        <span class="avatar" aria-label="Hakan, işletme sahibi">H</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="kicker"><b>Hafta 30</b><span class="rule"></span>Sezonun zirvesi<span class="rule"></span>2026</div>
+        <h1>20<span class="dash">–</span>26<br><em>Temmuz</em></h1>
+        <p class="lede"><strong>Plan hazır, hiçbir kural çiğnenmiyor.</strong> Hafta içi akşamlar birer kişi eksik; iki vardiyada kasaya patron geçiyor.</p>
+        <div class="cta">
+          <button class="btn primary">Ekibe yayınla <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+          <button class="btn ghost"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg>Planı yeniden kur</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="v" style="color:var(--ok)">0</div><div class="l">Kural ihlali</div><div class="n">15 kuralın hepsi sağlandı</div></div>
+          <div class="stat"><div class="v" style="color:var(--navy)">45</div><div class="l">Saat, herkes</div><div class="n">24 kişi, fazla mesai yok</div></div>
+          <div class="stat"><div class="v" style="color:var(--terra)">5</div><div class="l">Eksik vardiya</div><div class="n">Hafta içi akşamlar</div></div>
+          <div class="stat"><div class="v" style="color:#8A5A0E">2</div><div class="l">Patron kasada</div><div class="n">Salı akşam, Cuma sabah</div></div>
+        </div>
+      </div>
+
+      <div class="arch" id="arch">
+        <div class="arch-bg"></div>
+        <div class="caption"><div class="c1">Şu an sahada · Cuma 14:00</div><div class="c2">21 kişi, üç katta</div></div>
+        <img class="model" src="img/diorama-web.png" alt="Kulübün üç katlı maketi; çalışanlar bulundukları katta gösteriliyor">
+        <svg class="leaders" id="leaders" aria-hidden="true"></svg>
+        <div id="tags"></div>
+        <div class="legend-dots"><span><i style="background:#E3A72B"></i>sabah</span><span><i style="background:#2B5F8E"></i>akşam</span><span><i style="background:#C2602A"></i>patron</span></div>
+      </div>
+    </section>
+
+    <div class="weave" aria-hidden="true"></div>
+
+    <section class="main">
+      <div class="card table-card">
+        <div class="tc-head">
+          <div>
+            <div class="tc-title">Vardiya <em>tablosu</em></div>
+            <div class="tc-sub">24 kişi · patron planın dışında</div>
+          </div>
+          <div class="seg"><button class="on">Tüm ekip</button><button>Mutfak</button><button>Salon</button><button>Destek</button></div>
+        </div>
+        <div class="tc-legend">
+          <span class="chip-l" style="background:#FBEDC6;color:var(--sun-ink)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>Sabah 08:30–16:30</span>
+          <span class="chip-l" style="background:#E3EBF5;color:var(--eve-ink)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>Akşam 13:30–21:30</span>
+          <span class="chip-l" style="color:#8B7F6C;background:repeating-linear-gradient(135deg,rgba(150,125,90,.13) 0 1.5px,transparent 1.5px 6px);box-shadow:inset 0 0 0 1px rgba(150,125,90,.16)">İzin</span>
+          <span class="hint"><span class="star">★</span>anahtar kişi · yoğun saat 13:30–16:30, iki vardiya birlikte</span>
+        </div>
+        <div class="grid days" id="days"></div>
+        <div id="rows"></div>
+        <div id="totals"></div>
+      </div>
+
+      <aside class="side">
+        <section class="req">
+          <div class="req-weave"><span class="k"><i></i>Bekleyen talep</span><span class="tm">WhatsApp · 10:42</span></div>
+          <div class="req-body">
+            <h3>Kaan <em>&amp;</em> Tolga</h3>
+            <div class="meta">İzin günü takası · Cmt 25 ↔ Paz 26 · akşam vardiyası</div>
+            <div class="quote">“Cumartesi kuzenimin düğünü var. Tolga'yla izin günümü değişebilir miyiz?”</div>
+            <div class="steps">
+              <div class="step"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>Anla</span></div>
+              <div class="step"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>Çöz</span></div>
+              <div class="step"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>Doğrula</span></div>
+              <div class="step"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>Açıkla</span></div>
+            </div>
+            <div class="ok-line"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9FD3A6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>15 kuralın hepsi sağlandı · ikisi de 45 saat</div>
+            <div class="acts"><button class="g">İncele</button><button class="y">Onayla</button></div>
+          </div>
+        </section>
+
+        <section class="card mini">
+          <h4>Patron kasada</h4>
+          <div class="kv"><b>Salı 21 · akşam</b><span><i></i>Zeynep izinli</span></div>
+          <div class="kv"><b>Cuma 24 · sabah</b><span><i></i>Elif izinli</span></div>
+        </section>
+
+        <section class="card cov">
+          <div class="hd"><h4 style="margin:0;font-family:var(--serif);font-weight:480;font-size:22px">Haftanın kapsaması</h4><span>kişi / ihtiyaç</span></div>
+          <div class="bars" id="bars"></div>
+          <div class="key"><span><i style="background:#E3A72B"></i>sabah</span><span><i style="background:#24557F"></i>akşam</span><span><i style="box-shadow:inset 0 0 0 1.5px #B4521C"></i>eksik</span></div>
+        </section>
+
+        <section class="note">
+          <div class="q">“Hafta içi akşam açığı kadrodan geliyor, plandan değil.”</div>
+          <p>Hafta sonu izin az verildiği için hafta içi her gün 4 kişi izinli; kalan 20 kişi 21 kişilik akşam ihtiyacını karşılamıyor. Genetik algoritma ve yerel arama birlikte çalıştı, kural denetçisi her vardiyayı ayrı ayrı kontrol etti.</p>
+          <div class="tags"><span>GENETİK ALGORİTMA</span><span>YEREL ARAMA</span><span>15 KURAL</span></div>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="foot"><span>Vardiya · Beach Club Ege</span><span>Plan v3 · son kurulum 10:44</span></footer>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+</div>
+
+<script>
+const P = {
+  'Mehmet':'SSSİSSS','Ayşe':'AAİAAAS','Burak':'İAASAAA','Gökhan':'ASAASİA','Hüseyin':'AİAAAAA','Deniz':'İAAAAAA',
+  'Elif':'SSSSİSA','Zeynep':'AİAAAAS','Merve':'SSİSSSS',
+  'Emre':'İSSASSA','Ali':'SSSİSSS','Buse':'AAAİAAS','Can':'SİAAASA','Ece':'AASASSİ','Mert':'İASSASA',
+  'Oğuz':'AAİSAAA','İrem':'ASSAİAS','Kaan':'SAASSAİ','Sinem':'AİSASAS','Tolga':'SAASAİA',
+  'Selin':'SSİSSSS','Ramazan':'SSSSİSS','İsmail':'SASİSSA','Yusuf':'ASASİAS'
+};
+const groups = [
+  ['Mutfak ve bar', [['Mehmet','Şef'],['Ayşe','Mutfak'],['Burak','Mutfak'],['Gökhan','Mutfak'],['Hüseyin','Bulaşık'],['Deniz','Bar']]],
+  ['Kasa ve karşılama', [['Elif','Kasa'],['Zeynep','Kasa'],['Merve','Karşılama']]],
+  ['Salon ve garson-runner havuzu', [['Emre','Restoran'],['Ali','Runner'],['Buse','Havuz'],['Can','Havuz'],['Ece','Havuz'],['Mert','Havuz'],['Oğuz','Havuz'],['İrem','Havuz'],['Kaan','Havuz'],['Sinem','Havuz'],['Tolga','Havuz']]],
+  ['Destek', [['Selin','İK · muhasebe'],['Ramazan','Güvenlik · depo'],['İsmail','Meydancı'],['Yusuf','Meydancı']]]
+];
+const T = 4, D = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+const sun = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21"/></svg>';
+const moon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>';
+let h = '<div class="lab">Ekip</div>';
+D.forEach((d, i) => {
+  const today = i === T, we = i >= 5;
+  const inner = `<div class="d">${d}</div><div class="n">${20 + i}</div><div class="t">${today ? 'Bugün' : (we ? 'Hafta sonu' : '')}</div>`;
+  h += `<div class="h ${today ? 'today' : ''}">${today ? `<span class="pill">${inner}</span>` : inner}</div>`;
+});
+h += '<div class="lab r">Saat</div>';
+document.getElementById('days').innerHTML = h;
+let r = '';
+for (const [g, people] of groups) {
+  r += `<div class="group"><b>${g}</b><span>${people.length} kişi</span><i></i></div>`;
+  for (const [n, role] of people) {
+    const key = n === 'Emre' || n === 'Ali', nb = n === 'Tolga';
+    r += `<div class="grid row"><div class="who"><span class="ini">${n[0]}</span><span class="nm">${n}</span><span class="rl">${role}</span>${key ? '<span class="star" title="Anahtar kişi">★</span>' : ''}${nb ? '<span class="new">Yeni</span>' : ''}</div>`;
+    P[n].split('').forEach((c, i) => {
+      const cls = i === T ? 'today' : (i >= 5 ? 'we' : '');
+      const chip = c === 'S' ? `<span class="sh s">${sun}Sabah</span>` : c === 'A' ? `<span class="sh a">${moon}Akşam</span>` : '<span class="sh o">İzin</span>';
+      r += `<div class="cell ${cls}">${chip}</div>`;
+    });
+    r += '<div class="hrs"><b>45</b><i></i></div></div>';
+  }
+}
+document.getElementById('rows').innerHTML = r;
+const cnt = (i, ch) => Object.values(P).filter(s => s[i] === ch).length;
+let t = '';
+for (const [lab, ch] of [['Sabah','S'],['Akşam','A']]) {
+  t += `<div class="grid tot"><div class="lb">${lab} <span>kişi / ihtiyaç</span></div>`;
+  D.forEach((d, i) => {
+    const need = ch === 'S' ? (i >= 5 ? 11 : 10) : 11, have = cnt(i, ch), ok = have >= need;
+    t += `<div class="x"><span style="background:${ok ? 'var(--ok-tint)' : 'var(--terra-tint)'};color:${ok ? 'var(--ok)' : '#8A3A10'}">${have} / ${need}</span></div>`;
+  });
+  t += '<div></div></div>';
+}
+document.getElementById('totals').innerHTML = t;
+const unit = 10.5;
+document.getElementById('bars').innerHTML = D.map((d, i) => {
+  const bar = (ch, color) => {
+    const need = ch === 'S' ? (i >= 5 ? 11 : 10) : 11, have = cnt(i, ch);
+    const gap = need - have;
+    return `<div style="display:flex;flex-direction:column;gap:3px;align-items:center">${gap > 0 ? `<div class="b gap" style="height:${gap * unit}px"></div>` : ''}<div class="b" style="height:${have * unit}px;background:${color}"></div></div>`;
+  };
+  return `<div class="col"><div class="pair">${bar('S', 'linear-gradient(180deg,#F0BC4E,#E3A72B)')}${bar('A', 'linear-gradient(180deg,#2E6A9C,#1E4A73)')}</div><div class="d ${i === T ? 'on' : ''}">${d.toUpperCase()}</div></div>`;
+}).join('');
+
+// floor call-outs from the model's projected anchors
+fetch('img/diorama-web.json').then(x => x.json()).then(a => {
+  const img = document.querySelector('.arch img.model');
+  const place = () => {
+    const k = img.clientWidth / img.naturalWidth;
+    const ox = img.offsetLeft, oy = img.offsetTop;
+    const tags = [
+      ['up', 'Üst kat', 3, [96, -6]],
+      ['mid', 'Orta kat', 12, [64, -40]],
+      ['low', 'Alt kat', 4, [14, 52]]
+    ];
+    let svg = '', html = '';
+    for (const [id, t1, n, [dx, dy]] of tags) {
+      const x = ox + a[id][0] * k, y = oy + a[id][1] * k;
+      const lx = x + dx, ly = y + dy;
+      svg += `<circle cx="${x + 100}" cy="${y + 100}" r="5" fill="#FFF8EC" stroke="#14212F" stroke-width="2"/><path d="M${x + 100} ${y + 100} L${lx + 100} ${ly + 100}" stroke="#FFF8EC" stroke-width="3"/><path d="M${x + 100} ${y + 100} L${lx + 100} ${ly + 100}" stroke="#14212F" stroke-width="1.4"/>`;
+      html += `<div class="tag" style="left:${lx}px;top:${ly - 23}px"><span class="num">${n}</span><span class="t">${t1}</span></div>`;
+    }
+    document.getElementById('leaders').innerHTML = svg;
+    document.getElementById('tags').innerHTML = html;
+    window.__ready = true;
+  };
+  if (img.complete) place(); else img.onload = place;
+});
+</script>
+</body>
+</html>

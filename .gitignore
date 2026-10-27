@@ -25,3 +25,6 @@ Thumbs.db
 # Tools
 .vscode/
 .idea/
+
+# Design textures (CC0, fetched by design/tools/fetch_textures.py)
+design/site/tex/
