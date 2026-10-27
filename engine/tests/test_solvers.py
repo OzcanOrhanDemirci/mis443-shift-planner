@@ -42,6 +42,27 @@ def test_ga_determinism_small(scenario):
     assert i1.extra["best"] == i2.extra["best"]
 
 
+def test_ga_row_crossover_keeps_whole_weeks(scenario):
+    from shiftplanner.scenario import OFF
+    from shiftplanner.solvers.common import eligible_matrix
+    st = generate_week(scenario, seed=3)
+    rng = np.random.default_rng(0)
+    pa, _ = greedy.solve(st.ctx, scenario, seed=3)
+    pb = ga._random_individual(st.ctx, scenario, rng, eligible_matrix(scenario))
+    planned = np.array([e.planned for e in scenario.employees])
+    child = pa.copy()
+    ga._row_crossover(child, pb, np.random.default_rng(5), planned)
+    same = lambda x, y, i: all(  # noqa: E731
+        np.array_equal(getattr(x, k)[i], getattr(y, k)[i]) for k in ("shift", "pos", "ot"))
+    from_a = [same(child, pa, i) for i in np.where(planned)[0]]
+    from_b = [same(child, pb, i) for i in np.where(planned)[0]]
+    # every planned row is one parent's whole week, and both parents give rows
+    assert all(a or b for a, b in zip(from_a, from_b))
+    assert any(a and not b for a, b in zip(from_a, from_b))
+    assert any(b and not a for a, b in zip(from_a, from_b))
+    assert (child.shift[~planned] == OFF).all()
+
+
 def test_ga_improves_over_greedy(scenario):
     st = generate_week(scenario, seed=3)
     g, _ = greedy.solve(st.ctx, scenario, seed=3)

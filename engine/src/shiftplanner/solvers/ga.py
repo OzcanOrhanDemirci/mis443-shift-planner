@@ -71,6 +71,19 @@ class _Fitness:
         return val
 
 
+def _row_crossover(pa: Plan, pb: Plan, rng: np.random.Generator, planned: np.ndarray) -> None:
+    """Row-uniform crossover in place: each planned employee's whole week
+    comes from pa or pb; unplanned rows (the owner) stay OFF."""
+    # a boolean mask, not row indices: ~ on an int index array flips bits
+    # (~1 == -2) and used to blank almost every row of the child
+    rows = np.where(planned & (rng.random(len(planned)) < 0.5))[0]
+    for arr in ("shift", "pos", "ot"):
+        getattr(pa, arr)[rows, :] = getattr(pb, arr)[rows, :]
+    pa.shift[~planned, :] = OFF
+    pa.pos[~planned, :] = -1
+    pa.ot[~planned, :] = 0
+
+
 def _enforce_frozen(plan: Plan, ctx: WeekContext) -> None:
     """Frozen days keep the reference plan's assignments verbatim."""
     if ctx.frozen is None or ctx.reference_plan is None:
@@ -116,8 +129,7 @@ def solve(
     history.append((best_score, float(np.mean(scores))))
     no_improve = 0
 
-    n = scenario.n_employees
-    planned_rows = np.array([i for i, e in enumerate(scenario.employees) if e.planned])
+    planned = np.array([e.planned for e in scenario.employees])
 
     for gen in range(cfg["max_generations"]):
         order = np.argsort(scores)
@@ -132,19 +144,7 @@ def solve(
             pa, pb = parents[0].copy(), parents[1].copy()
             if rng.random() < cfg["crossover_rate"]:
                 if rng.random() < 0.5:  # row-uniform: whole weeks from one parent
-                    take_from_b = rng.random(n) < 0.5
-                    take_from_b[planned_rows] = rng.random(len(planned_rows)) < 0.5
-                    for arr in ("shift", "pos", "ot"):
-                        a, b = getattr(pa, arr), getattr(pb, arr)
-                        rows = np.where(take_from_b)[0]
-                        a[rows, :] = b[rows, :]
-                        # keep non-planned rows canonical (owner OFF)
-                        if arr == "shift":
-                            a[~planned_rows, :] = 0
-                        elif arr == "pos":
-                            a[~planned_rows, :] = -1
-                        else:
-                            a[~planned_rows, :] = 0
+                    _row_crossover(pa, pb, rng, planned)
                 else:  # day-column: whole days from one parent
                     cols = rng.random(7) < 0.5
                     for arr in ("shift", "pos", "ot"):
