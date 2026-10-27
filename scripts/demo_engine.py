@@ -90,7 +90,7 @@ def main() -> None:
 
     print("\n" + LINE)
     print("Bitti. Sunucu kullanan parçalar (giriş, canlı veri, gerçek LLM)")
-    print("kurulumdan sonra çalışır — bkz. docs/deploy.md")
+    print("sunucu kurulduktan sonra çalışır (kurulum henüz yapılmadı).")
     print(LINE)
 
 

@@ -3,6 +3,10 @@
 Package and approach choices with rationale (maintenance status checked on
 pub.dev at selection time, 2026-10-24).
 
+> **2026-10-27:** rows 1-5 and the deferred list belonged to the Flutter app,
+> which was removed after the build audit; the UI is rebuilt from scratch on
+> the concept in `design/`. Rows 6-8 still apply to the engine.
+
 | # | Choice | Rationale |
 |---|---|---|
 | 1 | `flutter_riverpod` 3.x with **manual Notifier providers** (no riverpod_generator) | same package as the planned stack; avoids a build_runner codegen step in the initial build; migrating to generated annotations later is mechanical |
