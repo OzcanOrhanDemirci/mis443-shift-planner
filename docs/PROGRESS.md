@@ -3,6 +3,53 @@
 This file is the audit trail of the build. One entry per phase: what was done,
 which commands were run and what they printed, deviations from the plan and why.
 
+## Audit (2026-10-27)
+
+Claude Code audited this build on 2026-10-27: the code was read
+against the plan and the numbers were measured again. The engine was
+kept and fixed; the Flutter app, the PocketBase migration and the
+results made before the fixes were removed. The entries below stay as
+written; those the audit found wrong carry an **[invalid]** note that
+points here.
+
+Engine fixes (each commit body has its measurement):
+
+- `2e96004` GA row crossover: `~planned_rows` on an int index array
+  blanked 24 of the 25 rows, so children came back as empty weeks.
+- `b67abfc` the Excel paper plan was checked against the random
+  synthetic previous week and scored 13.3 violations a week; against
+  its own previous week it scores 0.13 (all H11).
+- `5beb3a8` today-practice gap fills: a double came from the gap's own
+  shift and covered nothing, and an off-day call made a 15 h day.
+- `727482a` CP-SAT put people whose next day is a leave on the night
+  team (H9).
+- `b95a77e` the CP-SAT owner variable was always zero, so an empty
+  register was priced at 2,000 TRY an hour instead of the owner's 500.
+
+Readings that no longer hold:
+
+- **D13:** the notebook and the 200-week CSV were removed: they came
+  from the engine before the fixes.
+- **D14:** the mean objective was dominated by the penalty of
+  1,000,000 TRY per hard violation. Without it, CP-SAT beat annealing
+  in 195 of the 200 weeks, and the GA rows came from the broken
+  crossover.
+- **D15:** still true by construction (MockLLM's parse is the regex
+  baseline), so `llm_ga = ga` says nothing about an LLM; no live LLM
+  has run.
+- **F6 table and the KN5 "~99%":** the 99% drop came from the penalty
+  weight; without it the drop was about 66%, measured before the
+  fixes. Today practice has changed since (16.16 to 3.33 violations a
+  week), so the table holds no valid number until a fresh run.
+- **D16-D21, F9, F10, the test package and UI v2** describe the
+  removed app.
+
+Still open: the plan's calibration (§4.7, 55-60 h weeks must show) is
+not met with correct hours. On seeds 1-50, one employee-week goes over
+55 h (at most 56); 49 go over 50 h, in 32 of the 50 weeks. The gate
+is a strict xfail until Özcan decides. The memetic GA and a fresh
+200-week run come later.
+
 ## Decisions for Özcan to review
 
 Autonomous-run decisions that deviate from (or refine) the plan, collected here
@@ -22,9 +69,9 @@ per §0.2 so they can be reviewed in one place:
 | D10 | F4 | Repair may end with 1 violation in rare late-Saturday-night-team cases (seed 16: 1 in 20 weeks) | structurally unavoidable: H4 pressure pushes all OFFs into frozen early days, leaving no checker-clean night-team substitute; the checker reports it and the product escalates to the manager (§4.6 known pain) |
 | D11 | F5 | MockLLM's parse route answers via the deterministic regex baseline; llm-only mock produces a deliberately naive plan | gives the whole LLM+GA pipeline a keyless, deterministic path for tests/notebook (plan §17 KN4 fallback); real LLM numbers arrive when Özcan runs record_llm.py |
 | D12 | F5 | Simulated disruption messages are generated from template pools separate from the labeled dataset (§8.4) | avoids evaluating the LLM on messages it could have memorized from the dataset |
-| D13 | F6 | Notebook committed with execution outputs from the local fast run (FULL_RUN=False reads the committed 200-week CSV) | proves "Run all" works end-to-end while showing the full-run numbers; ~51 s local runtime, no API key |
-| D14 | F6 | SA/HC edge out GA on the repaired-week objective (233k vs 247k TRY); CP-SAT has the best coverage but a worse full-evaluator score (372k) | measured honestly, not tuned away: GA params were sized for the ≤5 s weekly-solve target; CP-SAT's internal objective linearizes away fairness/fatigue terms that the shared evaluator then charges it — the GA optimizes the full evaluator |
-| D15 | F6 | With MockLLM, llm_ga rows equal ga rows by construction | the mock parse layer extracts ground truth from the same templates, so the pipeline converges to identical repairs; parse accuracy/clarifications are reported as separate metrics; divergence appears with a live LLM cache |
+| D13 | F6 | **[invalid, see Audit]** Notebook committed with execution outputs from the local fast run (FULL_RUN=False reads the committed 200-week CSV) | proves "Run all" works end-to-end while showing the full-run numbers; ~51 s local runtime, no API key |
+| D14 | F6 | **[invalid, see Audit]** SA/HC edge out GA on the repaired-week objective (233k vs 247k TRY); CP-SAT has the best coverage but a worse full-evaluator score (372k) | measured honestly, not tuned away: GA params were sized for the ≤5 s weekly-solve target; CP-SAT's internal objective linearizes away fairness/fatigue terms that the shared evaluator then charges it — the GA optimizes the full evaluator |
+| D15 | F6 | **[see Audit]** With MockLLM, llm_ga rows equal ga rows by construction | the mock parse layer extracts ground truth from the same templates, so the pipeline converges to identical repairs; parse accuracy/clarifications are reported as separate metrics; divergence appears with a live LLM cache |
 | D16 | F9 | Manual Riverpod 3 Notifier providers instead of riverpod_generator; Turkish strings inline with gen-l10n (TR+EN arb) deferred to polish | same riverpod package without a build_runner step; see docs/decisions.md |
 | D17 | F9 | Android share-intent wiring deferred (platform channel / receive_sharing_intent) | needs a live build/device; the request screen's text box already receives shared text |
 | D18 | test pkg | Login screen gained a "demo modunda gez" button (manager session over built-in sample data) | Özcan explicitly asked for testable artifacts (APK/exe) before the server exists; demo mode makes the UI walkable serverless and is clearly labeled |
@@ -271,7 +318,7 @@ Commands and results:
 - Notebook executed locally (nbclient) end-to-end: **51 s**, 5 figures,
   no API key.
 
-Key 200-week means (details in the notebook table):
+**[invalid, see Audit]** Key 200-week means (details in the notebook table):
 
 | method | objective TRY | legal viol. | understaffed h | unrecorded OT h | max weekly h |
 |---|---|---|---|---|---|
@@ -287,7 +334,7 @@ Key 200-week means (details in the notebook table):
 *llm_only's naive mock plan puts everyone on mornings/OFF — the score is
 the point (40 hard violations), not a working plan.
 
-**KN5 report — notebook ready for review (for Özcan):** the honest
+**[invalid, see Audit]** **KN5 report — notebook ready for review (for Özcan):** the honest
 headlines (decisions D14/D15): every algorithmic method publishes
 essentially violation-free weeks; versus today's practice the TRY
 objective drops ~99% (understaffing-dominated); SA/HC slightly edge the
