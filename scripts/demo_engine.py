@@ -1,7 +1,6 @@
 """Sunucusuz motor demosu: bir hafta planla, aksaklık gel, onar, açıkla.
 
-Çalıştırma (Özcan):  vardiya-test klasöründeki demo_engine.bat
-veya doğrudan:
+Çalıştırma (depo kökünden):
     engine/.venv/Scripts/python scripts/demo_engine.py
 """
 from __future__ import annotations
