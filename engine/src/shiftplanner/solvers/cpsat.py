@@ -195,7 +195,27 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
                 under[d, pi, t] = u
                 over[d, pi, t] = o
 
+    # the owner backfills as decode() does: one empty register, else the
+    # office; those hours cost the owner rate instead of understaffing
+    office_i = scenario.pos_index["OFFICE"]
+    owner_w = int(w["owner_cash_per_hour_try"])
     obj_terms = []
+    for d in range(7):
+        if not in_season[d]:
+            continue
+        for t in range(T):
+            at_cash = m.NewBoolVar(f"own_c{d}_{t}")
+            m.Add(under[d, cash_i, t] >= 1).OnlyEnforceIf(at_cash)
+            m.Add(under[d, cash_i, t] == 0).OnlyEnforceIf(at_cash.Not())
+            office_gap = m.NewBoolVar(f"gap_o{d}_{t}")
+            m.Add(under[d, office_i, t] >= 1).OnlyEnforceIf(office_gap)
+            m.Add(under[d, office_i, t] == 0).OnlyEnforceIf(office_gap.Not())
+            at_office = m.NewBoolVar(f"own_o{d}_{t}")
+            m.AddBoolAnd([office_gap, at_cash.Not()]).OnlyEnforceIf(at_office)
+            m.AddBoolOr([office_gap.Not(), at_cash, at_office])
+            for pi, owner in ((cash_i, at_cash), (office_i, at_office)):
+                coeff = int(w_pos[pi] * peak_mult[t])
+                obj_terms.append((owner_w - coeff) * owner)
     for (d, pi, t), u in under.items():
         coeff = int(w_pos[pi] * peak_mult[t])
         if coeff:
@@ -205,13 +225,6 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
     for i in planned:
         for d in range(7):
             obj_terms.append(int(w["overtime_per_hour_try"]) * ot[i, d])
-    for d in range(7):
-        if not in_season[d]:
-            continue
-        for t in range(T):  # owner backfills one register
-            owner = m.NewIntVar(0, 1, f"own{d}_{t}")
-            m.Add(owner <= under[d, cash_i, t])
-            obj_terms.append(int(w["owner_cash_per_hour_try"]) * owner)
     m.Minimize(sum(obj_terms))
 
     solver = cp_model.CpSolver()

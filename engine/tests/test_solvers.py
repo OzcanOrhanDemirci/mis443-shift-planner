@@ -125,6 +125,20 @@ def test_cpsat_reference(scenario):
     assert ev.objective_try <= ga_obj  # exact reference at least as good as small GA
 
 
+def test_cpsat_objective_matches_the_evaluator_core(scenario):
+    # CP-SAT's linear objective is the evaluator's staffing, owner backfill
+    # and overtime terms; only the overtime rate is rounded to whole TRY
+    pytest.importorskip("ortools")
+    from shiftplanner.solvers import cpsat
+    st = generate_week(scenario, seed=3)
+    plan, info = cpsat.solve(st.ctx, scenario, seed=3, time_limit_s=5)
+    assert info.status in ("optimal", "feasible")
+    br = evaluate(plan, st.ctx, scenario, collect_violations=False).breakdown
+    assert br["owner_cash"] > 0  # the week exercises the owner backfill
+    core = br["understaffed"] + br["overstaffed"] + br["owner_cash"] + br["overtime"]
+    assert info.extra["objective"] == pytest.approx(core, abs=1.0 * plan.ot.sum() + 1e-6)
+
+
 def test_cpsat_night_team_skips_next_day_leave(scenario):
     # five pool members are on leave the Sunday after an event Saturday: a
     # night shift costs them no Sunday cover, but H9 needs an OFF, not a
