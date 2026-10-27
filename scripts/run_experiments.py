@@ -1,9 +1,9 @@
 """Full experiment run (plan §9.1): 200 simulated weeks x all methods.
 
 Every method gets the SAME weeks and the SAME disruptions. Output:
-results/experiments.csv (one row per method-week) and results/meta.json
-(commit, seeds, versions, machine, duration). --fast runs 20 weeks with a
-5 s CP-SAT limit (the notebook's FULL_RUN path).
+results/experiments.csv (one row per method-week) and
+results/experiments_meta.json (commit, seeds, versions, machine,
+duration). --fast runs 20 weeks with a 5 s CP-SAT limit for a quick check.
 """
 from __future__ import annotations
 

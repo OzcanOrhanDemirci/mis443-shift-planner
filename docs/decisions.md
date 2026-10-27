@@ -5,7 +5,8 @@ pub.dev at selection time, 2026-10-24).
 
 > **2026-10-27:** rows 1-5 and the deferred list belonged to the Flutter app,
 > which was removed after the build audit; the UI is rebuilt from scratch on
-> the concept in `design/`. Rows 6-8 still apply to the engine.
+> the concept in `design/`. Rows 6-7 still apply to the engine; row 8's
+> notebook was removed with the results made before the engine fixes.
 
 | # | Choice | Rationale |
 |---|---|---|
