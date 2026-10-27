@@ -93,6 +93,19 @@ def test_baseline_special_day_off_is_honest(scenario):
     assert special_off.any()  # at least one employee's fixed OFF lands on Jul 15
 
 
+def test_today_practice_paper_plan_holds_without_disruptions(scenario):
+    # with no WhatsApp traffic the realized week is the Excel plan itself; on
+    # paper it keeps every hard rule except H11 (the fixed rotation ignores
+    # the calendar, see test_baseline_special_day_off_is_honest)
+    for seed in range(60):
+        st = generate_week(scenario, seed=seed)
+        st.disruptions, st.hot_days = [], set()
+        m = run_today_practice(st, scenario).evaluation.metrics
+        bad = {k: v for k, v in m.items()
+               if k.startswith("viol_") and k != "viol_H11" and v}
+        assert not bad, f"seed {seed}: {bad}"
+
+
 def test_today_practice_reproducible_and_calibrated(scenario):
     a = run_today_practice(generate_week(scenario, seed=21), scenario)
     b = run_today_practice(generate_week(scenario, seed=21), scenario)

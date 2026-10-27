@@ -273,14 +273,15 @@ def apply_hot_day(demand: np.ndarray, scenario: Scenario, hot_days: set[int]) ->
 
 
 # ------------------------------------------------------------------ baseline
-def baseline_excel_plan(scenario: Scenario, ctx: WeekContext, seed: int = 0) -> Plan:
-    """The manager's fixed Excel rotation (§4.7a): fixed shifts (half S / half
-    A balanced within roles), fixed weekday OFF days, no overtime, positions
-    from the primary role. Event-night teams are pencilled in with a forced
-    next-day OFF."""
+_PAIRED_ROLES = (("CASHIER",), ("DISHWASHER", "BARTENDER"))  # H12, H13
+
+
+def _excel_rotation(
+    scenario: Scenario,
+) -> tuple[list[int], dict[int, int], dict[int, int], dict[int, int]]:
+    """The fixed part of the Excel plan (§4.7a), the same every week: the
+    planning order and each employee's weekday OFF, shift and position."""
     n = scenario.n_employees
-    shift = np.zeros((n, 7), dtype=np.int8)
-    pos = np.full((n, 7), -1, dtype=np.int8)
     off_day: dict[int, int] = {}
 
     # fixed OFF days on weekdays: constrained pairs first, then round-robin
@@ -315,43 +316,87 @@ def baseline_excel_plan(scenario: Scenario, ctx: WeekContext, seed: int = 0) -> 
         off_day[i] = d
 
     # fixed shifts: half S / half A within each role; HR always morning
+    fixed_shift: dict[int, int] = {}
     role_counter: dict[str, int] = {}
     for i in order:
         e = scenario.employees[i]
         if e.has_tag("morning_only"):
-            s = MORNING
+            fixed_shift[i] = MORNING
         else:
             c = role_counter.get(e.role, 0)
-            s = MORNING if c % 2 == 0 else EVENING
+            fixed_shift[i] = MORNING if c % 2 == 0 else EVENING
             role_counter[e.role] = c + 1
-        for d in range(7):
-            if d == off_day[i]:
-                shift[i, d] = OFF
-            elif e.id in ctx.approved_leaves and d in ctx.approved_leaves[e.id]:
-                shift[i, d] = LEAVE
-            else:
-                shift[i, d] = s
-                pos[i, d] = scenario.pos_index[e.primary or e.positions[0]]
 
-    # pool employees: spread fixed positions across the floor roles
+    # positions from the primary role; the pool is spread across floor roles
+    fixed_pos = {i: scenario.pos_index[scenario.employees[i].primary
+                                       or scenario.employees[i].positions[0]]
+                 for i in order}
     pool = [i for i in order if scenario.employees[i].role == "POOL"]
     pool_roles = ("FLOOR_LOW", "FLOOR_MID", "RUNNER", "RESTAURANT", "RECEPTION")
     for j, i in enumerate(pool):
-        for d in range(7):
-            if pos[i, d] >= 0:
-                pos[i, d] = scenario.pos_index[pool_roles[j % len(pool_roles)]]
+        fixed_pos[i] = scenario.pos_index[pool_roles[j % len(pool_roles)]]
+    return order, off_day, fixed_shift, fixed_pos
 
-    # event-night teams: 1 cashier + 4 pool, next day forced OFF
+
+def _move_off_day(
+    scenario: Scenario, ctx: WeekContext, i: int, off_day: dict[int, int]
+) -> int:
+    """Nearest other day for a weekly OFF that an approved leave displaced:
+    weekdays first, never a leave or special day, never the OFF day of the
+    employee's H12/H13 partner."""
+    e = scenario.employees[i]
+    leave = ctx.approved_leaves.get(e.id, set())
+    partners = next((roles for roles in _PAIRED_ROLES if e.role in roles), ())
+    taken = {d for i2, d in off_day.items()
+             if i2 != i and scenario.employees[i2].role in partners}
+    c = off_day[i]
+    for d in sorted(range(7), key=lambda d: (d >= 5, abs(d - c), d)):
+        if d != c and d not in leave and d not in taken and not ctx.days[d].is_special:
+            return d
+    return c
+
+
+def baseline_excel_plan(scenario: Scenario, ctx: WeekContext, seed: int = 0) -> Plan:
+    """The manager's fixed Excel rotation (§4.7a): fixed shifts (half S / half
+    A balanced within roles), fixed weekday OFF days, no overtime, positions
+    from the primary role. Approved leaves are written in; one that falls on
+    the OFF day moves the OFF. Event-night teams are pencilled in with a
+    forced next-day OFF."""
+    n = scenario.n_employees
+    shift = np.zeros((n, 7), dtype=np.int8)
+    pos = np.full((n, 7), -1, dtype=np.int8)
+    order, off_day, fixed_shift, fixed_pos = _excel_rotation(scenario)
+
+    for i in order:
+        leave = ctx.approved_leaves.get(scenario.employees[i].id, set())
+        if off_day[i] in leave:
+            off_day[i] = _move_off_day(scenario, ctx, i, off_day)
+        for d in range(7):
+            if d in leave:
+                shift[i, d] = LEAVE
+            elif d == off_day[i]:
+                shift[i, d] = OFF
+            else:
+                shift[i, d] = fixed_shift[i]
+                pos[i, d] = fixed_pos[i]
+
+    # event-night teams: 1 cashier + 4 pool, next day forced OFF (so nobody
+    # whose next day is an approved leave)
+    pool = [i for i in order if scenario.employees[i].role == "POOL"]
     for d, size in sorted(ctx.event_nights.items()):
+        def free(i: int) -> bool:
+            next_leave = d + 1 <= 6 and shift[i, d + 1] == LEAVE
+            return shift[i, d] in (MORNING, EVENING) and not next_leave
+
         team: list[int] = []
         cashier = next((i for i in order if scenario.employees[i].role == "CASHIER"
-                        and shift[i, d] in (MORNING, EVENING)), None)
+                        and free(i)), None)
         if cashier is not None:
             team.append(cashier)
         for i in pool:
             if len(team) >= size:
                 break
-            if shift[i, d] in (MORNING, EVENING):
+            if free(i):
                 team.append(i)
         for i in team:
             shift[i, d] = NIGHT
@@ -362,9 +407,8 @@ def baseline_excel_plan(scenario: Scenario, ctx: WeekContext, seed: int = 0) -> 
                 # keep exactly one OFF: reopen the old OFF day
                 old = off_day.get(i)
                 if old is not None and old != d + 1 and shift[i, old] == OFF:
-                    shift[i, old] = MORNING
-                    pos[i, old] = scenario.pos_index[
-                        scenario.employees[i].primary or "FLOOR_LOW"]
+                    shift[i, old] = fixed_shift[i]
+                    pos[i, old] = fixed_pos[i]
 
     # nobody works outside the season (partial final week)
     for d, day in enumerate(ctx.days):
@@ -372,6 +416,24 @@ def baseline_excel_plan(scenario: Scenario, ctx: WeekContext, seed: int = 0) -> 
             shift[:, d] = OFF
             pos[:, d] = -1
     return Plan(shift, pos, np.zeros((n, 7), dtype=np.int8))
+
+
+def excel_prev_tail(scenario: Scenario, paper: Plan) -> np.ndarray:
+    """Tue..Sun of the previous Excel week: the same fixed rotation, so each
+    weekly OFF comes exactly 7 days after the last one. This week's night
+    team had last week's OFF on the day after the night: events are
+    booked ahead, and without that rest the night plus its next-day OFF
+    breaks H4 (`_synthetic_prev_tail` makes the same assumption)."""
+    order, off_day, fixed_shift, _ = _excel_rotation(scenario)
+    week = np.full((scenario.n_employees, 7), OFF, dtype=np.int8)
+    for i in order:
+        week[i, :] = fixed_shift[i]
+        week[i, off_day[i]] = OFF
+    for d in range(6):
+        for i in np.where(paper.shift[:, d] == NIGHT)[0]:
+            week[i, :] = fixed_shift[i]
+            week[i, d + 1] = OFF
+    return week[:, 1:7].copy()
 
 
 # ------------------------------------------------------------- today practice
@@ -450,7 +512,8 @@ def run_season(scenario: Scenario, seed: int = 0, method: str = "ga", llm=None,
         state.ctx.season_ot_so_far = season_ot.copy()
 
         if method == "today":
-            res = run_today_practice(state, scenario)
+            carried = state.ctx.prev_tail if prev_realized is not None else None
+            res = run_today_practice(state, scenario, prev_tail=carried)
         elif method == "llm_ga":
             res = run_llm_ga(state, scenario, llm=llm)
         else:
@@ -567,10 +630,16 @@ def _accumulate(ctx: WeekContext, scenario: Scenario, ev, hot_days: set[int]) ->
     return apply_disruption_to_context(ctx, scenario, ev, hot_days)
 
 
-def run_today_practice(state: WeekState, scenario: Scenario) -> MethodResult:
+def run_today_practice(
+    state: WeekState, scenario: Scenario, prev_tail: np.ndarray | None = None
+) -> MethodResult:
     """Excel plan + WhatsApp reality (§4.7b): gaps closed by 'who is available?'
     with double shifts / off-day calls / uncovered slots, key people called
-    first, blind swap acceptance."""
+    first, blind swap acceptance.
+
+    The week is checked against `prev_tail`, by default the previous Excel
+    week (`excel_prev_tail`); a season run passes its own realized tail.
+    """
     import time as _time
 
     t0 = _time.perf_counter()
@@ -578,6 +647,8 @@ def run_today_practice(state: WeekState, scenario: Scenario) -> MethodResult:
     tp = scenario.today_practice
     ctx = state.ctx
     base = baseline_excel_plan(scenario, ctx, seed=state.seed)
+    if prev_tail is None:
+        prev_tail = excel_prev_tail(scenario, base)
     shift, pos = base.shift.copy(), base.pos.copy()
     extra_hours = np.zeros((scenario.n_employees, 7), dtype=float)  # unrecorded OT
     dem = apply_hot_day(ctx.demand, scenario, state.hot_days)
@@ -689,7 +760,7 @@ def run_today_practice(state: WeekState, scenario: Scenario) -> MethodResult:
     final_ctx = WeekContext(
         week_start=ctx.week_start, days=ctx.days, demand=dem,
         event_nights=ctx.event_nights, approved_leaves=ctx.approved_leaves,
-        prev_tail=ctx.prev_tail, season_ot_so_far=ctx.season_ot_so_far,
+        prev_tail=prev_tail, season_ot_so_far=ctx.season_ot_so_far,
         frozen=None, reference_plan=None, preferences=ctx.preferences,
     )
     ev_ = evaluate(realized, final_ctx, scenario, collect_violations=True)
