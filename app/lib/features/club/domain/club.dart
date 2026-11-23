@@ -49,6 +49,10 @@ class Employee {
   final String? userId;
 
   bool get isOwner => role == 'OWNER';
+  bool get isNightWatch => role == 'NIGHT_WATCH';
+
+  /// The position shown next to the name: primary, else the first one.
+  String? get mainPosition => primary ?? (positions.isEmpty ? null : positions.first);
   bool get isNewcomer => tags.contains('newcomer');
   String get initial => name.isEmpty ? '?' : String.fromCharCode(name.runes.first);
 

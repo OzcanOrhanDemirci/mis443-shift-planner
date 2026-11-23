@@ -286,6 +286,13 @@ class FakeBackend implements Backend {
   }
 
   @override
+  Future<void> setRequestStatus(String id, RequestStatus status) async {
+    final i = _requests.indexWhere((x) => x.id == id);
+    if (i >= 0) _requests[i] = _requests[i].copyWith(status: status);
+    _changes.add('requests');
+  }
+
+  @override
   Future<List<OvertimeEntry>> overtimeLog() async {
     await _seed();
     return List.of(_overtime);

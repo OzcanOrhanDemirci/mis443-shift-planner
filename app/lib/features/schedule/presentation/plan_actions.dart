@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/data/backend.dart';
 import '../../../core/data/providers.dart';
+import '../../requests/presentation/request_actions.dart' show approvedLeaves;
 import '../domain/plan.dart';
 
 part 'plan_actions.g.dart';
@@ -37,7 +38,8 @@ class PlanActions extends _$PlanActions {
         for (final e in prev.last.plan.cells.entries) e.key: [for (final a in e.value.sublist(1)) codes[a.shift]!],
       };
     }
-    return WeekContext(weekStart: week, seasonOtSoFar: season, prevTail: tail);
+    final leaves = approvedLeaves(ref.read(requestsProvider).value ?? const [], week, ref.read(clubProvider).value);
+    return WeekContext(weekStart: week, seasonOtSoFar: season, prevTail: tail, approvedLeaves: leaves);
   }
 
   Future<void> solve(DateTime week) async {

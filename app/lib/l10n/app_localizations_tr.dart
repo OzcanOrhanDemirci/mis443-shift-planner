@@ -641,6 +641,48 @@ class L10nTr extends L10n {
   String get parseNow => 'Çözümle';
 
   @override
+  String get checkNow => 'Kontrol et';
+
+  @override
+  String get roleChef => 'Şef';
+
+  @override
+  String get rolePool => 'Havuz';
+
+  @override
+  String get roleHr => 'İK · muhasebe';
+
+  @override
+  String get roleNightWatch => 'Gece bekçisi';
+
+  @override
+  String get roleSecurity => 'Güvenlik · depo';
+
+  @override
+  String get momentNight => 'gece';
+
+  @override
+  String get momentNightNote => 'gece nöbeti';
+
+  @override
+  String get ownerSleepsOnSite => 'Patron tesiste uyuyor';
+
+  @override
+  String get ownerOnSite => 'Tesiste · patron';
+
+  @override
+  String get jumpToSeason => 'Sezondan bir hafta aç';
+
+  @override
+  String get switchLanguage => 'English';
+
+  @override
+  String get ownerTimeCost => 'kasaya bağlanma bedeli (maaş değil)';
+
+  @override
+  String get nightWatch => 'Gece nöbeti 21:30–05:00';
+
+  @override
   String clarify(String q) {
     return 'Netleştirme sorusu: $q';
   }
@@ -857,7 +899,7 @@ class L10nTr extends L10n {
 
   @override
   String get reportsLede =>
-      'Motor her planı aynı değerlendiriciyle puanlar. Gerçek maliyet (fazla mesai, gece primi) ile varsayıma dayanan karşılıklar (eksik personel, patronun kasada geçen saati) ayrı tutulur.';
+      'Motor her planı aynı değerlendiriciyle puanlar. Gerçek maliyet (fazla mesai, gece primi) ile varsayıma dayanan karşılıklar (eksik personel, patronun kasaya bağlandığı zaman) ayrı tutulur.';
 
   @override
   String get thisWeek => 'Bu hafta';
@@ -927,7 +969,7 @@ class L10nTr extends L10n {
   String get sOvertime => 'fazla mesai';
 
   @override
-  String get sOwnerCash => 'patronun kasa saati karşılığı';
+  String get sOwnerCash => 'patronun kasaya bağlanma bedeli (maaş değil)';
 
   @override
   String get sUnderstaffed => 'eksik personel';
@@ -942,8 +984,9 @@ class L10nTr extends L10n {
   String get legendAssumed => 'varsayım';
 
   @override
-  String get costNote =>
-      'Patronun kasa saati 500 TL/saat, eksik personel pozisyonun önemine göre değerlenir; hepsi işletme ayarlarından gelir.';
+  String costNote(String rate) {
+    return 'Patron maaş almaz; kasada geçen saati, başka işe ayıramadığı zamanın bedeli olarak saatte $rate değerlenir. Eksik personel pozisyonun önemine göre değerlenir; hepsi işletme ayarlarından gelir.';
+  }
 
   @override
   String hello(String name) {

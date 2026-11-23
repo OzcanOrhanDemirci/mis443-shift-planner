@@ -12,8 +12,12 @@ import 'l10n/app_localizations.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final container = ProviderContainer();
-  if (AppConfig.useFake && AppConfig.demoAs.isNotEmpty) {
-    await container.read(backendProvider).signIn(AppConfig.demoAs, 'ornek');
+  if (AppConfig.demoAs.isNotEmpty) {
+    try {
+      await container.read(backendProvider).signIn(AppConfig.demoAs, AppConfig.demoPassword);
+    } catch (_) {
+      // Falls back to the sign-in screen.
+    }
   }
   runApp(UncontrolledProviderScope(container: container, child: const VardiyaApp()));
 }
@@ -30,7 +34,7 @@ class VardiyaApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: hasirTheme(),
       routerConfig: router,
-      locale: const Locale('tr'),
+      locale: ref.watch(appLocaleProvider),
       supportedLocales: L10n.supportedLocales,
       localizationsDelegates: const [
         L10n.delegate,

@@ -514,7 +514,7 @@ final class ActiveWeekProvider
   }
 }
 
-String _$activeWeekHash() => r'1c4bfac3e6ee055b5409c38de4ce0fe6cc42cb1b';
+String _$activeWeekHash() => r'227e701f533b2eccea1ec006c07313ac53d6429f';
 
 /// The latest version of the active week (drafts only for the manager;
 /// the backend already hides drafts from employees).
@@ -665,3 +665,64 @@ final class SeasonOvertimeProvider
 }
 
 String _$seasonOvertimeHash() => r'0fa74c0d2b2d8357f976b9642c56eaa50efeeecb';
+
+/// UI language: Turkish by default, English as the second locale; the
+/// choice is kept on the device.
+
+@ProviderFor(AppLocale)
+final appLocaleProvider = AppLocaleProvider._();
+
+/// UI language: Turkish by default, English as the second locale; the
+/// choice is kept on the device.
+final class AppLocaleProvider extends $NotifierProvider<AppLocale, Locale> {
+  /// UI language: Turkish by default, English as the second locale; the
+  /// choice is kept on the device.
+  AppLocaleProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'appLocaleProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$appLocaleHash();
+
+  @$internal
+  @override
+  AppLocale create() => AppLocale();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Locale value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Locale>(value),
+    );
+  }
+}
+
+String _$appLocaleHash() => r'fb6fca35d58548b84a53192edb497f60f1d3f734';
+
+/// UI language: Turkish by default, English as the second locale; the
+/// choice is kept on the device.
+
+abstract class _$AppLocale extends $Notifier<Locale> {
+  Locale build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<Locale, Locale>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Locale, Locale>,
+              Locale,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}

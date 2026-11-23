@@ -48,8 +48,12 @@ class RequestActions extends _$RequestActions {
       );
       r = await _b.saveRequest(r, asNew: true);
       await _b.audit('request', r.id, {'intent': parsed.toJson()['intent']});
-      state = RequestActionState(busyId: r.id, step: 'check');
-      r = await _checkAndSave(r);
+      // Only a manager may run the repair and write the check (schema rules);
+      // an employee's request is checked when the manager opens it.
+      if (ref.read(authProvider)?.isManager ?? false) {
+        state = RequestActionState(busyId: r.id, step: 'check');
+        r = await _checkAndSave(r);
+      }
       ref.invalidate(requestsProvider);
       state = const RequestActionState();
       return r;
@@ -197,7 +201,7 @@ class RequestActions extends _$RequestActions {
   Future<void> counterpartAnswer(ShiftRequest r, bool accept) async {
     state = RequestActionState(busyId: r.id, step: accept ? 'accept' : 'reject');
     try {
-      await _b.saveRequest(r.copyWith(status: accept ? RequestStatus.counterpartAccepted : RequestStatus.rejected));
+      await _b.setRequestStatus(r.id, accept ? RequestStatus.counterpartAccepted : RequestStatus.rejected);
       await _b.audit(accept ? 'swap_accept' : 'swap_decline', r.id, const {});
       ref.invalidate(requestsProvider);
       state = const RequestActionState();

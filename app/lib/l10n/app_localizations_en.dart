@@ -641,6 +641,48 @@ class L10nEn extends L10n {
   String get parseNow => 'Read it';
 
   @override
+  String get checkNow => 'Check now';
+
+  @override
+  String get roleChef => 'Chef';
+
+  @override
+  String get rolePool => 'Pool';
+
+  @override
+  String get roleHr => 'HR · accounts';
+
+  @override
+  String get roleNightWatch => 'Night watchman';
+
+  @override
+  String get roleSecurity => 'Security · store';
+
+  @override
+  String get momentNight => 'night';
+
+  @override
+  String get momentNightNote => 'night watch';
+
+  @override
+  String get ownerSleepsOnSite => 'The owner sleeps on site';
+
+  @override
+  String get ownerOnSite => 'On site · owner';
+
+  @override
+  String get jumpToSeason => 'Open a season week';
+
+  @override
+  String get switchLanguage => 'Türkçe';
+
+  @override
+  String get ownerTimeCost => 'cost of being tied to the till (not pay)';
+
+  @override
+  String get nightWatch => 'Night watch 21:30–05:00';
+
+  @override
   String clarify(String q) {
     return 'Question back: $q';
   }
@@ -928,7 +970,7 @@ class L10nEn extends L10n {
   String get sOvertime => 'overtime';
 
   @override
-  String get sOwnerCash => 'owner\'s register time, valued';
+  String get sOwnerCash => 'owner tied to the till, time cost (not pay)';
 
   @override
   String get sUnderstaffed => 'understaffing';
@@ -943,8 +985,9 @@ class L10nEn extends L10n {
   String get legendAssumed => 'assumed';
 
   @override
-  String get costNote =>
-      'Owner register time is valued at 500 TRY/h and understaffing by position weight; all from the business settings.';
+  String costNote(String rate) {
+    return 'The owner takes no salary; time at the till is valued at $rate an hour as the cost of time not spent elsewhere. Understaffing is valued by position weight; all from the business settings.';
+  }
 
   @override
   String hello(String name) {

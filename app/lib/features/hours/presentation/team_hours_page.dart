@@ -9,7 +9,7 @@ import '../../../core/widgets/hasir.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../club/domain/club.dart';
 import '../../schedule/presentation/plan_view.dart';
-import '../../schedule/presentation/widgets/roster.dart' show groupStaff, groupTitle;
+import '../../schedule/presentation/widgets/roster.dart' show groupStaff, groupTitle, staffRole;
 
 /// Screen 4: the 45-hour counter. Each person's week (45 h normal +
 /// overtime) and season overtime against the 270 h cap.
@@ -183,7 +183,7 @@ class _HoursRow extends StatelessWidget {
       Flexible(child: Text(e.name, overflow: TextOverflow.ellipsis, style: Ht.sans(15, weight: 620))),
       if (e.isKey) Text(' ★', style: Ht.sans(13, color: Hc.sun)),
       const SizedBox(width: 8),
-      if (wide) Flexible(child: Text(cfg.label(e.primary), overflow: TextOverflow.ellipsis, style: Ht.sans(12.5, color: Hc.muted))),
+      if (wide) Flexible(child: Text(staffRole(l, cfg, e), overflow: TextOverflow.ellipsis, style: Ht.sans(12.5, color: Hc.muted))),
     ]);
 
     final total = Text.rich(

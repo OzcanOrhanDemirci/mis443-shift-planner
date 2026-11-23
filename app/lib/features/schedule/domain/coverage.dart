@@ -190,6 +190,26 @@ class Coverage {
     return out;
   }
 
+  /// Start of the night watch (21:30), as minutes of the day.
+  static const nightStart = 21 * 60 + 30;
+
+  /// Who is on the night shift of a day. When the club has a night
+  /// watchman and he is off, the owner sleeps on site and is listed instead.
+  List<OnDuty> nightCrew(int day) {
+    final out = <OnDuty>[];
+    for (final e in employees) {
+      final a = plan.at(e.id, day);
+      if (a == null || a.shift != Shift.night) continue;
+      final pos = a.position ?? e.primary ?? (e.positions.isEmpty ? '' : e.positions.first);
+      out.add(OnDuty(e, pos, config.positions[pos]?.floor ?? Floor.up, Shift.night));
+    }
+    final hasWatch = employees.any((e) => e.role == 'NIGHT_WATCH');
+    if (owner != null && hasWatch && !out.any((o) => o.employee.role == 'NIGHT_WATCH')) {
+      out.add(OnDuty(owner!, 'NIGHT', Floor.up, Shift.night, owner: true));
+    }
+    return out;
+  }
+
   int floorCount(int day, int slot, Floor f) =>
       onDuty(day, slot).where((o) => o.floor == f).length;
 }

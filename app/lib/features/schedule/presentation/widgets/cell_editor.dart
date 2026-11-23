@@ -49,7 +49,7 @@ class _CellEditor extends StatefulWidget {
 
 class _CellEditorState extends State<_CellEditor> {
   late Shift shift = widget.initial.shift;
-  late String? position = widget.initial.position ?? widget.employee.primary ?? widget.employee.positions.first;
+  late String? position = widget.initial.position ?? widget.employee.mainPosition;
   late int ot = widget.initial.overtimeH;
 
   @override
@@ -77,7 +77,7 @@ class _CellEditorState extends State<_CellEditor> {
         Text(l.editShift, style: Ht.sans(13, weight: 650, color: Hc.ink2)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final s in [Shift.morning, Shift.evening, Shift.off, Shift.leave])
+          for (final s in [Shift.morning, Shift.evening, if (e.isNightWatch || widget.initial.shift == Shift.night) Shift.night, Shift.off, Shift.leave])
             Tap(
               onTap: () => setState(() => shift = s),
               child: AnimatedContainer(

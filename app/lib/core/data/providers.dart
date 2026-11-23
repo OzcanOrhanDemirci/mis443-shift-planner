@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'dart:ui' show Locale;
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
@@ -135,8 +138,8 @@ DateTime? activeWeek(Ref ref) {
   final sel = ref.watch(selectedWeekProvider);
   if (sel != null) return sel;
   final weeks = ref.watch(planWeeksProvider);
-  if (weeks.isEmpty) return null;
   final today = mondayOf(ref.watch(clockProvider));
+  if (weeks.isEmpty) return today;
   return weeks.contains(today) ? today : weeks.last;
 }
 
@@ -187,4 +190,26 @@ Map<String, double> seasonOvertime(Ref ref) {
     out[o.employeeId] = (out[o.employeeId] ?? 0) + o.hours;
   }
   return out;
+}
+
+
+/// UI language: Turkish by default, English as the second locale; the
+/// choice is kept on the device.
+@Riverpod(keepAlive: true)
+class AppLocale extends _$AppLocale {
+  static const _key = 'locale';
+
+  @override
+  Locale build() {
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getString(_key);
+      if (v != null && v != state.languageCode) state = Locale(v);
+    });
+    return const Locale('tr');
+  }
+
+  Future<void> toggle() async {
+    state = Locale(state.languageCode == 'tr' ? 'en' : 'tr');
+    (await SharedPreferences.getInstance()).setString(_key, state.languageCode);
+  }
 }

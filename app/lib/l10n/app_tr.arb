@@ -381,6 +381,20 @@
     }
   },
   "parseNow": "Çözümle",
+  "checkNow": "Kontrol et",
+  "roleChef": "Şef",
+  "rolePool": "Havuz",
+  "roleHr": "İK · muhasebe",
+  "roleNightWatch": "Gece bekçisi",
+  "roleSecurity": "Güvenlik · depo",
+  "momentNight": "gece",
+  "momentNightNote": "gece nöbeti",
+  "ownerSleepsOnSite": "Patron tesiste uyuyor",
+  "ownerOnSite": "Tesiste · patron",
+  "jumpToSeason": "Sezondan bir hafta aç",
+  "switchLanguage": "English",
+  "ownerTimeCost": "kasaya bağlanma bedeli (maaş değil)",
+  "nightWatch": "Gece nöbeti 21:30–05:00",
   "clarify": "Netleştirme sorusu: {q}",
   "@clarify": {
     "placeholders": {
@@ -515,7 +529,7 @@
   "currencyTry": "TL",
   "reportsTitleA": "Hafta",
   "reportsTitleB": "ve sezon",
-  "reportsLede": "Motor her planı aynı değerlendiriciyle puanlar. Gerçek maliyet (fazla mesai, gece primi) ile varsayıma dayanan karşılıklar (eksik personel, patronun kasada geçen saati) ayrı tutulur.",
+  "reportsLede": "Motor her planı aynı değerlendiriciyle puanlar. Gerçek maliyet (fazla mesai, gece primi) ile varsayıma dayanan karşılıklar (eksik personel, patronun kasaya bağlandığı zaman) ayrı tutulur.",
   "thisWeek": "Bu hafta",
   "noEvaluation": "Bu sürüm için değerlendirme yok.",
   "mViolations": "Kural ihlali",
@@ -551,12 +565,19 @@
   "publishedWeeks": "yayınlanan haftalar",
   "sRealCost": "gerçek maliyet",
   "sOvertime": "fazla mesai",
-  "sOwnerCash": "patronun kasa saati karşılığı",
+  "sOwnerCash": "patronun kasaya bağlanma bedeli (maaş değil)",
   "sUnderstaffed": "eksik personel",
   "weeklyCostChart": "Haftalık puan (TL)",
   "legendReal": "gerçek",
   "legendAssumed": "varsayım",
-  "costNote": "Patronun kasa saati 500 TL/saat, eksik personel pozisyonun önemine göre değerlenir; hepsi işletme ayarlarından gelir.",
+  "costNote": "Patron maaş almaz; kasada geçen saati, başka işe ayıramadığı zamanın bedeli olarak saatte {rate} değerlenir. Eksik personel pozisyonun önemine göre değerlenir; hepsi işletme ayarlarından gelir.",
+  "@costNote": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "hello": "Merhaba {name}",
   "@hello": {
     "placeholders": {

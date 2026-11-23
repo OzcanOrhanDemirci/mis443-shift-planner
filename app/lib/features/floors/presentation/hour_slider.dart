@@ -11,7 +11,8 @@ class HourSlider extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   static const lo = 9 * 60;
-  static const hi = 21 * 60;
+  /// Up to 23:30 so the night watch (from 21:30) can be looked at.
+  static const hi = 23 * 60 + 30;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +24,7 @@ class HourSlider extends StatelessWidget {
         return ((raw / 30).round() * 30).clamp(lo, hi);
       }
 
-      final peakL = x(13 * 60 + 30), peakR = x(16 * 60 + 30);
+      final peakL = x(13 * 60 + 30), peakR = x(16 * 60 + 30), nightL = x(21 * 60 + 30);
       return Focus(
         onKeyEvent: (node, e) {
           if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
@@ -67,12 +68,25 @@ class HourSlider extends StatelessWidget {
                       ),
                     ),
                     Positioned(
+                      left: nightL,
+                      right: -6,
+                      top: 8,
+                      height: 24,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: const Color(0x1A173E63),
+                          border: Border.all(color: const Color(0x33173E63)),
+                        ),
+                      ),
+                    ),
+                    Positioned(
                       left: 0,
                       right: 0,
                       top: 12,
                       height: 16,
                       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.center, children: [
-                        for (var h = 9; h <= 21; h++)
+                        for (var h = 9; h <= 23; h++)
                           Container(
                             width: 1.5,
                             height: h % 3 == 0 ? 16 : 8,
@@ -132,6 +146,7 @@ class HourSlider extends StatelessWidget {
                   (15 * 60, '13:30–16:30', true),
                   (18 * 60, '18', false),
                   (21 * 60, '21', false),
+                  (hi, '23:30', false),
                 ])
                   Positioned(
                     left: m == lo ? 0 : null,

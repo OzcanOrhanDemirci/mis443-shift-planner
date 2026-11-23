@@ -29,6 +29,18 @@ bool _inFilter(RosterFilter f, StaffGroup g) => switch (f) {
       RosterFilter.support => g == StaffGroup.support,
     };
 
+/// Short role label next to a name (the concept says 'Havuz', 'Şef').
+String staffRole(L10n l, ClubConfig cfg, Employee e) {
+  if (e.tags.contains('chef')) return l.roleChef;
+  return switch (e.role) {
+    'POOL' => l.rolePool,
+    'HR' => l.roleHr,
+    'NIGHT_WATCH' => l.roleNightWatch,
+    'SECURITY' => l.roleSecurity,
+    _ => cfg.label(e.mainPosition),
+  };
+}
+
 Map<StaffGroup, List<Employee>> groupStaff(Club club) {
   final out = {for (final g in StaffGroup.values) g: <Employee>[]};
   for (final e in club.planned) {
@@ -307,7 +319,7 @@ class _Row extends ConsumerWidget {
               Text(e.name, style: Ht.sans(15, weight: 620)),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(cfg.label(e.primary ?? e.positions.first),
+                child: Text(staffRole(l, cfg, e),
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: Ht.sans(12.5, color: Hc.muted)),
               ),
               if (e.isKey) Padding(padding: const EdgeInsets.only(left: 6), child: Tooltip(message: l.keyPerson, child: Text('★', style: Ht.sans(13, color: Hc.sun)))),
@@ -562,7 +574,7 @@ class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
                             Text(
                               a.shift.works && a.position != null
                                   ? '${cfg.label(a.position)} · ${floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning))}'
-                                  : cfg.label(e.primary ?? e.positions.first),
+                                  : staffRole(l, cfg, e),
                               style: Ht.sans(12, color: Hc.muted),
                             ),
                           ]),

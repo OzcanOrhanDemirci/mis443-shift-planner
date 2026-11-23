@@ -1237,6 +1237,90 @@ abstract class L10n {
   /// **'Çözümle'**
   String get parseNow;
 
+  /// No description provided for @checkNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kontrol et'**
+  String get checkNow;
+
+  /// No description provided for @roleChef.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şef'**
+  String get roleChef;
+
+  /// No description provided for @rolePool.
+  ///
+  /// In tr, this message translates to:
+  /// **'Havuz'**
+  String get rolePool;
+
+  /// No description provided for @roleHr.
+  ///
+  /// In tr, this message translates to:
+  /// **'İK · muhasebe'**
+  String get roleHr;
+
+  /// No description provided for @roleNightWatch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gece bekçisi'**
+  String get roleNightWatch;
+
+  /// No description provided for @roleSecurity.
+  ///
+  /// In tr, this message translates to:
+  /// **'Güvenlik · depo'**
+  String get roleSecurity;
+
+  /// No description provided for @momentNight.
+  ///
+  /// In tr, this message translates to:
+  /// **'gece'**
+  String get momentNight;
+
+  /// No description provided for @momentNightNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'gece nöbeti'**
+  String get momentNightNote;
+
+  /// No description provided for @ownerSleepsOnSite.
+  ///
+  /// In tr, this message translates to:
+  /// **'Patron tesiste uyuyor'**
+  String get ownerSleepsOnSite;
+
+  /// No description provided for @ownerOnSite.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tesiste · patron'**
+  String get ownerOnSite;
+
+  /// No description provided for @jumpToSeason.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sezondan bir hafta aç'**
+  String get jumpToSeason;
+
+  /// No description provided for @switchLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'English'**
+  String get switchLanguage;
+
+  /// No description provided for @ownerTimeCost.
+  ///
+  /// In tr, this message translates to:
+  /// **'kasaya bağlanma bedeli (maaş değil)'**
+  String get ownerTimeCost;
+
+  /// No description provided for @nightWatch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gece nöbeti 21:30–05:00'**
+  String get nightWatch;
+
   /// No description provided for @clarify.
   ///
   /// In tr, this message translates to:
@@ -1630,7 +1714,7 @@ abstract class L10n {
   /// No description provided for @reportsLede.
   ///
   /// In tr, this message translates to:
-  /// **'Motor her planı aynı değerlendiriciyle puanlar. Gerçek maliyet (fazla mesai, gece primi) ile varsayıma dayanan karşılıklar (eksik personel, patronun kasada geçen saati) ayrı tutulur.'**
+  /// **'Motor her planı aynı değerlendiriciyle puanlar. Gerçek maliyet (fazla mesai, gece primi) ile varsayıma dayanan karşılıklar (eksik personel, patronun kasaya bağlandığı zaman) ayrı tutulur.'**
   String get reportsLede;
 
   /// No description provided for @thisWeek.
@@ -1762,7 +1846,7 @@ abstract class L10n {
   /// No description provided for @sOwnerCash.
   ///
   /// In tr, this message translates to:
-  /// **'patronun kasa saati karşılığı'**
+  /// **'patronun kasaya bağlanma bedeli (maaş değil)'**
   String get sOwnerCash;
 
   /// No description provided for @sUnderstaffed.
@@ -1792,8 +1876,8 @@ abstract class L10n {
   /// No description provided for @costNote.
   ///
   /// In tr, this message translates to:
-  /// **'Patronun kasa saati 500 TL/saat, eksik personel pozisyonun önemine göre değerlenir; hepsi işletme ayarlarından gelir.'**
-  String get costNote;
+  /// **'Patron maaş almaz; kasada geçen saati, başka işe ayıramadığı zamanın bedeli olarak saatte {rate} değerlenir. Eksik personel pozisyonun önemine göre değerlenir; hepsi işletme ayarlarından gelir.'**
+  String costNote(String rate);
 
   /// No description provided for @hello.
   ///

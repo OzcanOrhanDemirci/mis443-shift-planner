@@ -8,10 +8,14 @@ abstract final class AppConfig {
   /// 2026-07-24T14:00. The sample club's season is June-September 2026.
   static const demoNow = String.fromEnvironment('DEMO_NOW');
 
-  /// Screenshot helpers: sign in as this e-mail (sample mode only) and open
-  /// this route at start.
+  /// Development helpers for screenshots: sign in as this e-mail at start
+  /// (with DEMO_PASSWORD against a server) and open this route. Never set
+  /// in a build that leaves the machine: a define is readable in the binary.
   static const demoAs = String.fromEnvironment('DEMO_AS');
+  static const demoPassword = String.fromEnvironment('DEMO_PASSWORD', defaultValue: 'ornek');
   static const demoRoute = String.fromEnvironment('DEMO_ROUTE');
+
+  static const demoScroll = int.fromEnvironment('DEMO_SCROLL');
 
   static bool get useFake => pbUrl.isEmpty;
 }

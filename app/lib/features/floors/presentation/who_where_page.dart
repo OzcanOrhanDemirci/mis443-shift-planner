@@ -43,7 +43,7 @@ class _WhoWherePageState extends ConsumerState<WhoWherePage> {
     }
     final (fd, fm) = view.focus;
     final d = day ?? fd;
-    final m = (minute ?? fm).clamp(9 * 60, 21 * 60);
+    final m = (minute ?? fm).clamp(HourSlider.lo, HourSlider.hi);
     final snap = FloorSnapshot(view, d, m);
     void setDay(int v) => setState(() => day = v.clamp(0, 6));
     void setMinute(int v) => setState(() => minute = v);
@@ -59,8 +59,13 @@ class _WhoWherePageState extends ConsumerState<WhoWherePage> {
 class FloorSnapshot {
   FloorSnapshot(this.view, this.day, this.minute)
       : slot = (Coverage.slotOf(minute) ?? (minute < ClubConfig.firstSlotMinute ? 0 : ClubConfig.slotCount - 1)) {
-    onDuty = view.coverage.onDuty(day, slot);
-    gaps = view.coverage.gaps(day, slot);
+    if (night) {
+      onDuty = view.coverage.nightCrew(day);
+      gaps = const [];
+    } else {
+      onDuty = view.coverage.onDuty(day, slot);
+      gaps = view.coverage.gaps(day, slot);
+    }
   }
   final PlanView view;
   final int day;
@@ -70,6 +75,7 @@ class FloorSnapshot {
   late final List<Gap> gaps;
 
   bool get peak => minute >= 13 * 60 + 30 && minute < 16 * 60 + 30;
+  bool get night => minute >= Coverage.nightStart;
   List<OnDuty> on(Floor f) => [for (final o in onDuty) if (o.floor == f) o]
     ..sort((a, b) => a.owner != b.owner
         ? (a.owner ? -1 : 1)
@@ -77,7 +83,7 @@ class FloorSnapshot {
             ? a.shift.index - b.shift.index
             : a.position.compareTo(b.position));
   List<Gap> gapsOn(Floor f) => [for (final g in gaps) if (g.floor == f) g];
-  bool get ownerAtRegister => onDuty.any((o) => o.owner);
+  bool get ownerAtRegister => !night && onDuty.any((o) => o.owner);
   DateTime get date => view.plan.day(day);
 }
 
@@ -88,11 +94,13 @@ String floorPlaces(L10n l, Floor f) => switch (f) {
     };
 
 String momentWord(L10n l, FloorSnapshot s) {
+  if (s.night) return l.momentNight;
   if (s.peak) return l.momentPeak;
   return s.minute < 13 * 60 + 30 ? l.momentMorning : l.momentEvening;
 }
 
 String momentNote(L10n l, FloorSnapshot s) {
+  if (s.night) return s.onDuty.any((o) => o.owner) ? l.ownerSleepsOnSite : l.momentNightNote;
   if (s.peak) return l.momentPeakNote;
   return s.minute < 13 * 60 + 30 ? l.momentMorningNote : l.momentEveningNote;
 }
@@ -122,6 +130,14 @@ class _Alerts extends StatelessWidget {
     final l = L10n.of(context);
     final cfg = snap.view.club.config;
     final gaps = snap.gaps;
+    if (snap.night) {
+      final owner = snap.onDuty.any((o) => o.owner);
+      return Row(children: [
+        HIconView(HIcon.night, size: size + 2.5, color: owner ? Hc.terra : Hc.navy),
+        const SizedBox(width: 6),
+        Text(owner ? l.ownerSleepsOnSite : l.nightWatch, style: Ht.sans(size, weight: 700, color: owner ? Hc.terraInk : Hc.navy)),
+      ]);
+    }
     if (gaps.isEmpty && !snap.ownerAtRegister) {
       return Row(children: [
         HIconView(HIcon.check, size: size + 2.5, color: Hc.ok, stroke: 2.2),
@@ -171,7 +187,9 @@ class PersonChip extends StatelessWidget {
         ? (Hc.terra, Colors.white)
         : o.shift == Shift.morning
             ? (Hc.sun, Hc.ink)
-            : (Hc.eveDot, Colors.white);
+            : o.shift == Shift.night
+                ? (Hc.navyDeep, Hc.sunPale)
+                : (Hc.eveDot, Colors.white);
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 4, 11, 4),
       decoration: BoxDecoration(
@@ -190,7 +208,7 @@ class PersonChip extends StatelessWidget {
         const SizedBox(width: 7),
         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text('${o.employee.name}${o.employee.isKey ? ' ★' : ''}', style: Ht.sans(13, weight: 700, height: 1.12)),
-          Text(o.owner ? l.ownerRegister : config.label(o.position), style: Ht.sans(11, color: o.owner ? Hc.terraInk : Hc.muted, height: 1.12)),
+          Text(o.owner ? (o.shift == Shift.night ? l.ownerOnSite : l.ownerRegister) : (o.shift == Shift.night ? l.nightWatch : config.label(o.position)), style: Ht.sans(11, color: o.owner ? Hc.terraInk : Hc.muted, height: 1.12)),
         ]),
       ]),
     );

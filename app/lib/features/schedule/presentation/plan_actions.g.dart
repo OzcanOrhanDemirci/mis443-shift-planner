@@ -47,7 +47,7 @@ final class PlanActionsProvider
   }
 }
 
-String _$planActionsHash() => r'5bfb0f5d5c9fc8c4c64e34edfbf5328f7d67fb01';
+String _$planActionsHash() => r'9a77741173ee93eef05e99f28c66885e452dfa96';
 
 /// Manager actions on the week's plan: build it with the engine, publish
 /// it (the manager's approval), and hand edits checked by /validate.

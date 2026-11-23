@@ -29,6 +29,7 @@ class ReportsPage extends ConsumerWidget {
     final weeks = latest.values.toList()..sort((a, b) => a.weekStart.compareTo(b.weekStart));
     double sum(String k) => weeks.fold(0.0, (a, s) => a + s.evaluation!.m(k));
     final ev = cur?.evaluation;
+    final rate = ref.watch(clubProvider).value?.config.ownerCashTry ?? 500;
 
     final head = Padding(
       padding: EdgeInsets.fromLTRB(wide ? 0 : 20, wide ? 44 : 18, wide ? 0 : 20, 0),
@@ -61,7 +62,7 @@ class ReportsPage extends ConsumerWidget {
           for (final (label, value, note) in [
             (l.mViolations, '${(ev.m('n_hard_violations')).round()}', l.mViolationsNote),
             (l.mUnderstaffed, l.hoursValue(hours(ev.m('understaffed_hours'))), l.mUnderstaffedNote(hours(ev.m('understaffed_peak_hours')))),
-            (l.mOwnerCash, l.hoursValue(hours(ev.m('owner_cash_hours'))), money(ev.m('owner_cash_hours') * 500)),
+            (l.mOwnerCash, l.hoursValue(hours(ev.m('owner_cash_hours'))), ': '),
             (l.mOvertime, l.hoursValue(hours(ev.m('overtime_hours'))), money(ev.m('overtime_try'))),
             (l.mTurnarounds, '${ev.m('evening_to_morning').round()}', l.mTurnaroundsNote),
             (l.mMaxWeek, l.hoursValue(hours(ev.m('max_weekly_hours'))), l.mMaxWeekNote),
@@ -97,7 +98,7 @@ class ReportsPage extends ConsumerWidget {
           for (final (v, label, c) in [
             (money(sum('real_cost_try')), l.sRealCost, Hc.navy),
             (money(sum('overtime_try')), l.sOvertime, Hc.terra),
-            (money(sum('owner_cash_hours') * 500), l.sOwnerCash, Hc.gold),
+            (money(sum('owner_cash_hours') * rate), l.sOwnerCash, Hc.gold),
             (l.hoursValue(hours(sum('understaffed_hours'))), l.sUnderstaffed, Hc.ink),
           ])
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -144,7 +145,7 @@ class ReportsPage extends ConsumerWidget {
           ]),
         ),
         const SizedBox(height: 14),
-        Text(l.costNote, style: Ht.sans(12.5, color: Hc.muted, height: 1.45)),
+        Text(l.costNote(money(rate)), style: Ht.sans(12.5, color: Hc.muted, height: 1.45)),
       ]),
     );
 

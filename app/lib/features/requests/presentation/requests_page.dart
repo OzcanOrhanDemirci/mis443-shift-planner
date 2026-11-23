@@ -439,7 +439,6 @@ class RequestDetail extends ConsumerWidget {
     if (r.open) {
       if (isCounterpart && r.awaitingCounterpart) {
         decision.addAll([
-          GhostPill(label: l.decline, height: 48, onPressed: busy ? null : () => act.counterpartAnswer(r, false)),
           GoldPill(label: l.acceptSwap, busy: busy, onPressed: () => act.counterpartAnswer(r, true)),
         ]);
       } else if (manager) {
@@ -527,7 +526,11 @@ class RequestDetail extends ConsumerWidget {
             _SectionTitle(l.checkAndChange),
             const SizedBox(height: 10),
             if (c == null)
-              Text(p == null || p.resolvedDates.isEmpty ? l.checkNeedsDate : l.checkNotYet, style: Ht.sans(14, color: Hc.muted))
+              Row(children: [
+                Expanded(child: Text(p == null || p.resolvedDates.isEmpty ? l.checkNeedsDate : l.checkNotYet, style: Ht.sans(14, color: Hc.muted))),
+                if (manager && r.open && p != null && p.resolvedDates.isNotEmpty)
+                  GhostPill(label: l.checkNow, height: 40, onPressed: busy ? null : () => act.recheck(r)),
+              ])
             else ...[
               if (c.violations.isEmpty)
                 Notice(c.diff.isEmpty ? l.checkNoChange : l.checkCleanN(c.diff.length), error: false)

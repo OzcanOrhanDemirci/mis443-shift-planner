@@ -43,14 +43,8 @@ class PbBackend implements Backend {
       _sessionCtl.add(null);
       return;
     }
-    String? engineId;
     final empId = rec.getStringValue('employee');
-    if (empId.isNotEmpty) {
-      try {
-        final emp = await pb.collection('employees').getOne(empId);
-        engineId = _engineId(emp);
-      } catch (_) {}
-    }
+    final engineId = empId.isEmpty ? null : empId;
     _session = Session(
       userId: rec.id,
       name: rec.getStringValue('name'),
@@ -97,8 +91,8 @@ class PbBackend implements Backend {
       List<Map<String, dynamic>> staff = const [];
       if (withSample) {
         final sample = await _engineGet('sample');
-        settings = (sample['settings'] ?? sample) as Map<String, dynamic>;
-        staff = [for (final e in (sample['employees'] ?? settings['employees']) as List) (e as Map).cast()];
+        settings = (sample['settings'] as Map).cast<String, dynamic>();
+        staff = [for (final e in sample['employees'] as List) (e as Map).cast()];
       }
       final biz = await pb.collection('businesses').create(body: {
         'name': businessName,
@@ -106,8 +100,13 @@ class PbBackend implements Backend {
         'settings': settings,
       });
       await pb.collection('users').update(uid, body: {'business': biz.id});
-      for (final e in staff) {
-        await pb.collection('employees').create(body: _employeeBody(biz.id, e));
+      if (staff.isNotEmpty) {
+        // One atomic request, so a half-seeded club cannot happen.
+        final batch = pb.createBatch();
+        for (final e in staff) {
+          batch.collection('employees').create(body: _employeeBody(biz.id, e));
+        }
+        await batch.send();
       }
       await pb.collection('users').authRefresh();
     } on ClientException catch (e) {
@@ -120,8 +119,7 @@ class PbBackend implements Backend {
 
   Map<String, dynamic> _employeeBody(String biz, Map<String, dynamic> e) => {
         'business': biz,
-        'code': e['id'],
-        'display_name': e['name'],
+        'display_name': e['display_name'],
         'role': e['role'],
         'positions': e['positions'],
         'primary': e['primary'],
@@ -158,21 +156,29 @@ class PbBackend implements Backend {
 
   String get _biz => _session?.businessId ?? '';
 
-  static String _engineId(RecordModel r) {
-    final code = r.getStringValue('code');
-    return code.isNotEmpty ? code : r.id;
-  }
+  /// Staff records as PocketBase returned them; the engine takes them as-is.
+  List<Map<String, dynamic>> _staffRecords = const [];
+  Map<String, dynamic> _settings = const {};
+
+  /// The business data every engine call carries (docs/api.md).
+  Map<String, dynamic> get _businessData => {
+        'business': _biz,
+        'employees': _staffRecords,
+        'settings': _settings,
+      };
 
   @override
   Future<Club> loadClub() async {
     try {
       final biz = await pb.collection('businesses').getOne(_biz);
       final settings = (biz.get<Map<String, dynamic>>('settings', const {}));
-      final emps = await pb.collection('employees').getFullList(filter: 'business = "$_biz"');
+      final emps = await pb.collection('employees').getFullList(filter: 'business = "$_biz" && active = true', sort: 'created');
+      _staffRecords = [for (final r in emps) r.toJson()];
+      _settings = settings;
       final employees = [
         for (final r in emps)
           Employee(
-            id: _engineId(r),
+            id: r.id,
             name: r.getStringValue('display_name'),
             role: r.getStringValue('role'),
             positions: r.getListValue<String>('positions'),
@@ -182,11 +188,8 @@ class PbBackend implements Backend {
             planned: r.data.containsKey('planned') ? r.getBoolValue('planned') : r.getStringValue('role') != 'OWNER',
             tags: r.getListValue<String>('tags'),
             recordId: r.id,
-            userId: r.getStringValue('user'),
           ),
       ];
-      final order = {for (final (i, e) in employees.indexed) e.id: i};
-      employees.sort((a, b) => a.id.compareTo(b.id) != 0 ? a.id.compareTo(b.id) : order[a.id]! - order[b.id]!);
       return _club = Club(
         id: biz.id,
         name: biz.getStringValue('name'),
@@ -313,6 +316,15 @@ class PbBackend implements Backend {
   }
 
   @override
+  Future<void> setRequestStatus(String id, RequestStatus status) async {
+    try {
+      await pb.collection('requests').update(id, body: {'status': statusCode(status)});
+    } on ClientException catch (e) {
+      throw _err(e);
+    }
+  }
+
+  @override
   Future<List<OvertimeEntry>> overtimeLog() async {
     try {
       _club ??= await loadClub();
@@ -389,17 +401,18 @@ class PbBackend implements Backend {
 
   @override
   Future<SolveResult> solve(WeekContext week, {String method = 'ga', int seed = 0}) async =>
-      SolveResult.fromJson(await _enginePost('solve', {'week': week.toJson(), 'method': method, 'seed': seed}));
+      SolveResult.fromJson(await _enginePost('solve', {'week': week.toJson(), 'method': method, 'seed': seed, ..._businessData}));
 
   @override
   Future<List<Violation>> validate(WeekPlan plan) async {
-    final j = await _enginePost('validate', plan.toJson());
+    _club ??= await loadClub();
+    final j = await _enginePost('validate', {...plan.toJson(), ..._businessData});
     return [for (final v in (j['violations'] as List? ?? const [])) Violation.fromJson((v as Map).cast())];
   }
 
   @override
   Future<RepairResult> repair(WeekContext week, WeekPlan plan, Map<String, dynamic> event) async {
-    final j = await _enginePost('repair', {'week': week.toJson(), 'plan': plan.toJson(), 'event': event});
+    final j = await _enginePost('repair', {'week': week.toJson(), 'plan': plan.toJson(), 'event': event, ..._businessData});
     return RepairResult(
       WeekPlan.fromJson((j['plan'] as Map).cast()),
       [for (final d in (j['diff'] as List? ?? const [])) DiffRow.fromJson((d as Map).cast())],

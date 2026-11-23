@@ -196,8 +196,9 @@ class _WeekArrows extends ConsumerWidget {
     final manager = ref.watch(authProvider)?.isManager ?? false;
     final first = weeks.isEmpty ? week : weeks.first;
     final last = weeks.isEmpty ? week : weeks.last;
-    final canBack = week.isAfter(first);
-    final canFwd = week.isBefore(last) || (manager && week == last);
+    // A manager may open any week to plan it; staff move between plans.
+    final canBack = manager || week.isAfter(first);
+    final canFwd = manager || week.isBefore(last);
     void go(int dir) => ref.read(selectedWeekProvider.notifier).set(week.add(Duration(days: 7 * dir)));
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Opacity(opacity: canBack ? 1 : .35, child: RoundIconButton(HIcon.chevronLeft, size: 34, tooltip: l.prevWeek, onTap: canBack ? () => go(-1) : null)),
@@ -497,6 +498,7 @@ class _EmptyWeek extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final st = ref.watch(planActionsProvider);
+    final club = ref.watch(clubProvider).value;
     final wide = isWide(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(wide ? 0 : 20, wide ? 60 : 24, wide ? 0 : 20, 40),
@@ -519,9 +521,24 @@ class _EmptyWeek extends ConsumerWidget {
               ),
             const SizedBox(width: 10),
             _WeekArrows(week: week),
+            if (manager && club != null && !club.config.inSeason(week.add(const Duration(days: 3)))) ...[
+              const SizedBox(width: 10),
+              GhostPill(
+                label: l.jumpToSeason,
+                icon: HIcon.calendar,
+                onPressed: () => ref.read(selectedWeekProvider.notifier).set(seasonSampleWeek(club.config)),
+              ),
+            ],
           ]),
         ]),
       ),
     );
   }
+}
+
+/// A peak-season week to plan when today is outside the season: the week
+/// that holds the middle of the first peak month.
+DateTime seasonSampleWeek(ClubConfig c) {
+  final month = c.peakMonths.isEmpty ? c.seasonStart.month + 1 : c.peakMonths.first;
+  return mondayOf(DateTime(c.seasonStart.year, month, 22));
 }

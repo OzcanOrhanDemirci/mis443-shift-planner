@@ -119,6 +119,9 @@ abstract interface class Backend {
   Future<Schedule> saveSchedule(Schedule s, {bool asNew = false});
   Future<List<ShiftRequest>> requests();
   Future<ShiftRequest> saveRequest(ShiftRequest r, {bool asNew = false});
+
+  /// Status-only update (the swap counterpart may change nothing else).
+  Future<void> setRequestStatus(String id, RequestStatus status);
   Future<List<OvertimeEntry>> overtimeLog();
   Future<void> audit(String action, String target, Map<String, dynamic> diff);
 

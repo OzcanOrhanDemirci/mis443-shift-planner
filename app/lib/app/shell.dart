@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/config.dart';
 import '../core/data/backend.dart';
 import '../core/data/providers.dart';
 import '../core/theme/tokens.dart';
@@ -158,7 +159,7 @@ class PageFrame extends ConsumerWidget {
     final wide = isWide(context);
     final pad = MediaQuery.paddingOf(context);
     if (!wide) {
-      return CustomScrollView(slivers: [
+      return CustomScrollView(controller: _demoScroll(), slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(20, pad.top + 20, 20, 0),
           sliver: SliverToBoxAdapter(child: PhoneHeader(location: location)),
@@ -169,7 +170,7 @@ class PageFrame extends ConsumerWidget {
         ),
       ]);
     }
-    return CustomScrollView(slivers: [
+    return CustomScrollView(controller: _demoScroll(), slivers: [
       SliverToBoxAdapter(
         child: Center(
           child: ConstrainedBox(
@@ -187,6 +188,16 @@ class PageFrame extends ConsumerWidget {
       ),
     ]);
   }
+}
+
+/// DEMO_SCROLL: jump down once the page has its data (screenshots only).
+ScrollController? _demoScroll() {
+  if (AppConfig.demoScroll == 0) return null;
+  final c = ScrollController();
+  Future<void>.delayed(const Duration(seconds: 3), () {
+    if (c.hasClients) c.jumpTo(AppConfig.demoScroll.toDouble().clamp(0, c.position.maxScrollExtent));
+  });
+  return c;
 }
 
 class DesktopHeader extends ConsumerWidget {
@@ -303,6 +314,7 @@ class _AccountMenu extends ConsumerWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       onSelected: (v) async {
         if (v == 'out') await ref.read(authProvider.notifier).signOut();
+        if (v == 'lang') await ref.read(appLocaleProvider.notifier).toggle();
       },
       itemBuilder: (_) => [
         PopupMenuItem<String>(
@@ -310,6 +322,14 @@ class _AccountMenu extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s?.name ?? '', style: Ht.sans(15, weight: 650)),
             Text(s?.isManager ?? false ? l.roleManager : l.roleEmployee, style: Ht.sans(12.5, color: Hc.muted)),
+          ]),
+        ),
+        PopupMenuItem<String>(
+          value: 'lang',
+          child: Row(children: [
+            const HIconView(HIcon.chat, size: 18),
+            const SizedBox(width: 10),
+            Text(l.switchLanguage, style: Ht.sans(14.5, weight: 550)),
           ]),
         ),
         PopupMenuItem<String>(

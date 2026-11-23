@@ -61,7 +61,7 @@ class _OwnerCard extends StatelessWidget {
               border: i == spells.length - 1 ? null : const Border(bottom: BorderSide(color: Hc.line)),
             ),
             child: Row(children: [
-              Text('${dayLong(l)[s.day]} ${view.plan.day(s.day).day} · ${s.shift == Shift.morning ? l.morningLower : l.eveningLower}',
+              Text('${dayShort(l)[s.day]} ${view.plan.day(s.day).day} · ${s.shift == Shift.morning ? l.morningLower : l.eveningLower}',
                   style: Ht.sans(14, weight: 650)),
               const Spacer(),
               Container(width: 8, height: 8, decoration: const BoxDecoration(color: Hc.terra, shape: BoxShape.circle)),
