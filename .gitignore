@@ -17,7 +17,7 @@ dist/
 server/bin/
 server/pb_data/
 server/logs/
-server/*.local.md
+server/*.local.*
 
 # Experiment raw outputs (regeneratable, large)
 results/raw/
