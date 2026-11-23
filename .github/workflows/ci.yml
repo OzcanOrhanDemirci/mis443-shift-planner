@@ -37,3 +37,31 @@ jobs:
       - name: Test
         run: pytest -m "not slow"
 
+  # Service tests and the PocketBase access-rule tests against the pinned
+  # Linux binary (same release as server/download.ps1).
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      PB_VERSION: "0.40.6"
+      PB_SHA256: "0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: PocketBase
+        run: |
+          zip="pocketbase_${PB_VERSION}_linux_amd64.zip"
+          curl -fsSL -o "/tmp/$zip" \
+            "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/$zip"
+          echo "${PB_SHA256}  /tmp/$zip" | sha256sum -c -
+          unzip -q "/tmp/$zip" pocketbase -d /tmp/pb
+          echo "PB_BIN=/tmp/pb/pocketbase" >> "$GITHUB_ENV"
+      - name: Install
+        run: pip install -e "engine[dev,service]"
+      - name: Service tests
+        run: pytest service/tests -q
+      - name: Access-rule tests
+        run: pytest server/tests -q
+
