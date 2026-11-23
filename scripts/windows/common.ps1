@@ -109,3 +109,30 @@ function Wait-Http([string]$Url, [int]$Seconds = 30) {
     }
     return $false
 }
+
+# A process and all its descendants, children first.
+function Stop-Tree([int]$ProcessId) {
+    $children = Get-CimInstance Win32_Process -Filter "ParentProcessId = $ProcessId"
+    foreach ($c in $children) { Stop-Tree ([int]$c.ProcessId) }
+    $p = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    if ($p) {
+        Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
+        if ($p.ProcessName -ne "conhost") { Write-Host "stopped $($p.ProcessName) ($ProcessId)" }
+    }
+}
+
+# Stops whatever listens on this instance's ports, if it is our PocketBase or
+# Python; anything else on those ports is left alone and reported.
+function Stop-InstanceListeners($Cfg) {
+    foreach ($port in @($Cfg.PbPort, $Cfg.EnginePort)) {
+        foreach ($conn in Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
+            $proc = Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue
+            if (-not $proc) { continue }
+            if ($proc.ProcessName -eq "pocketbase" -or $proc.ProcessName -eq "python") {
+                Stop-Tree ([int]$conn.OwningProcess)
+            } else {
+                Write-Warning "port $port is held by $($proc.ProcessName) ($($proc.Id)); not ours, left running"
+            }
+        }
+    }
+}
