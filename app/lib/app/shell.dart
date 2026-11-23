@@ -1,0 +1,376 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/data/backend.dart';
+import '../core/data/providers.dart';
+import '../core/theme/tokens.dart';
+import '../core/util/format.dart';
+import '../core/widgets/hasir.dart';
+import '../core/widgets/hicons.dart';
+import '../l10n/app_localizations.dart';
+
+/// Wide (desktop) layout from this width on; below it the phone layout.
+const kWide = 1100.0;
+
+bool isWide(BuildContext c) => MediaQuery.sizeOf(c).width >= kWide;
+
+class NavItem {
+  const NavItem(this.path, this.label, this.short, this.icon, {this.badge = 0});
+  final String path;
+  final String label;
+  final String short;
+  final HIcon icon;
+  final int badge;
+}
+
+List<NavItem> navItems(L10n l, Session? s, int openRequests) {
+  if (s?.isManager ?? true) {
+    return [
+      NavItem('/plan', l.navPlan, l.navPlanShort, HIcon.calendar),
+      NavItem('/kim-nerede', l.navFloors, l.navFloors, HIcon.layers),
+      NavItem('/talepler', l.navRequests, l.navRequests, HIcon.chat, badge: openRequests),
+      NavItem('/ekip', l.navTeam, l.navTeam, HIcon.people),
+      NavItem('/raporlar', l.navReports, l.navReports, HIcon.chart),
+    ];
+  }
+  return [
+    NavItem('/haftam', l.navMyWeek, l.navMyWeek, HIcon.user),
+    NavItem('/plan', l.navPlanShort, l.navPlanShort, HIcon.calendar),
+    NavItem('/kim-nerede', l.navFloors, l.navFloors, HIcon.layers),
+    NavItem('/talepler', l.navRequests, l.navRequests, HIcon.chat, badge: openRequests),
+  ];
+}
+
+/// Open requests that need this user's action.
+int openRequestCount(WidgetRef ref) {
+  final s = ref.watch(authProvider);
+  final list = ref.watch(requestsProvider).value ?? const [];
+  if (s == null) return 0;
+  if (s.isManager) return list.where((r) => r.open && !r.awaitingCounterpart).length;
+  return list.where((r) => r.awaitingCounterpart && r.counterpartId == s.employeeId).length;
+}
+
+/// Background and, on phones, the floating tab bar.
+class AppShell extends ConsumerWidget {
+  const AppShell({super.key, required this.location, required this.child});
+  final String location;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wide = isWide(context);
+    return Scaffold(
+      backgroundColor: Hc.plaster,
+      body: PlasterBackground(
+        tile: wide ? 820 : 520,
+        child: Stack(children: [
+          Positioned.fill(child: child),
+          if (!wide)
+            Positioned(
+              left: 14,
+              right: 14,
+              bottom: 16 + MediaQuery.paddingOf(context).bottom,
+              child: _TabBar(location: location),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _TabBar extends ConsumerWidget {
+  const _TabBar({required this.location});
+  final String location;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final items = navItems(l, ref.watch(authProvider), openRequestCount(ref));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(33),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          height: 66,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: const Color(0xF00F2539),
+            borderRadius: BorderRadius.circular(33),
+          ),
+          child: Row(children: [
+            for (final it in items)
+              Expanded(
+                child: Tap(
+                  onTap: () => context.go(it.path),
+                  child: _TabItem(item: it, on: location.startsWith(it.path)),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabItem extends StatelessWidget {
+  const _TabItem({required this.item, required this.on});
+  final NavItem item;
+  final bool on;
+  @override
+  Widget build(BuildContext context) {
+    final fg = on ? Hc.navyDeep : const Color(0xFFB9C6D3);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(27),
+        gradient: on
+            ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Hc.sunLight, Hc.sun])
+            : null,
+      ),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        HIconView(item.icon, size: 20, color: fg, stroke: on ? 2 : 1.8),
+        const SizedBox(height: 3),
+        Text(
+          item.badge > 0 ? '${item.short} · ${item.badge}' : item.short,
+          maxLines: 1,
+          overflow: TextOverflow.fade,
+          softWrap: false,
+          style: Ht.sans(11, weight: on ? 750 : 600, color: fg),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Scrolling page body with the concept's header (desktop: brand, nav pill,
+/// live clock, bell, avatar; phone: mark, live pill, avatar) and footer.
+class PageFrame extends ConsumerWidget {
+  const PageFrame({super.key, required this.location, required this.children, this.phoneTopGap = 0});
+  final String location;
+  final List<Widget> children;
+  final double phoneTopGap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wide = isWide(context);
+    final pad = MediaQuery.paddingOf(context);
+    if (!wide) {
+      return CustomScrollView(slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(20, pad.top + 20, 20, 0),
+          sliver: SliverToBoxAdapter(child: PhoneHeader(location: location)),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.only(bottom: 110 + pad.bottom),
+          sliver: SliverList.list(children: children),
+        ),
+      ]);
+    }
+    return CustomScrollView(slivers: [
+      SliverToBoxAdapter(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1456),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                DesktopHeader(location: location),
+                ...children,
+                const _Footer(),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+class DesktopHeader extends ConsumerWidget {
+  const DesktopHeader({super.key, required this.location});
+  final String location;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final s = ref.watch(authProvider);
+    final club = ref.watch(clubProvider).value;
+    final items = navItems(l, s, openRequestCount(ref));
+    return Padding(
+      padding: const EdgeInsets.only(top: 26),
+      child: Row(children: [
+        Tap(
+          onTap: () => context.go(items.first.path),
+          child: Row(children: [
+            const BrandMark(),
+            const SizedBox(width: 12),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.appName, style: Ht.serif(24, weight: 600, height: 1, spacing: -.24, opsz: 72)),
+              const SizedBox(height: 4),
+              Text(upperTr(club?.name ?? ''), style: Ht.mono(10.5, spacing: .14)),
+            ]),
+          ]),
+        ),
+        const SizedBox(width: 46),
+        _NavPill(items: items, location: location),
+        const Spacer(),
+        const _LiveClock(),
+        const SizedBox(width: 12),
+        RoundIconButton(HIcon.bell, tooltip: l.notifications, onTap: () => context.go('/talepler')),
+        const SizedBox(width: 12),
+        _AccountMenu(session: s),
+      ]),
+    );
+  }
+}
+
+class _NavPill extends StatelessWidget {
+  const _NavPill({required this.items, required this.location});
+  final List<NavItem> items;
+  final String location;
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: const Color(0xB8FFFDF9),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0x1214212F)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            for (final it in items)
+              Tap(
+                onTap: () => context.go(it.path),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  decoration: BoxDecoration(
+                    color: location.startsWith(it.path) ? Hc.ink : Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(children: [
+                    Text(it.label,
+                        style: Ht.sans(14.5,
+                            weight: 550, color: location.startsWith(it.path) ? Hc.cream : Hc.ink2)),
+                    if (it.badge > 0) ...[const SizedBox(width: 8), CountDot(it.badge)],
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveClock extends ConsumerWidget {
+  const _LiveClock({this.height = 40, this.short = false});
+  final double height;
+  final bool short;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final now = ref.watch(clockProvider);
+    final week = ref.watch(activeWeekProvider);
+    final live = week != null && !now.isBefore(week) && now.isBefore(week.add(const Duration(days: 7)));
+    final t = hm(now);
+    if (!live) {
+      return LivePill(short ? l.liveSample : '${l.liveSample} · ${weekRangeShort(l, week)}', live: false, height: height);
+    }
+    return LivePill(short ? l.live : '${l.live} · $t', height: height);
+  }
+}
+
+class _AccountMenu extends ConsumerWidget {
+  const _AccountMenu({required this.session, this.size = 42});
+  final Session? session;
+  final double size;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final s = session;
+    return PopupMenuButton<String>(
+      tooltip: s?.name ?? '',
+      offset: Offset(0, size + 8),
+      color: Hc.paper,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      onSelected: (v) async {
+        if (v == 'out') await ref.read(authProvider.notifier).signOut();
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem<String>(
+          enabled: false,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s?.name ?? '', style: Ht.sans(15, weight: 650)),
+            Text(s?.isManager ?? false ? l.roleManager : l.roleEmployee, style: Ht.sans(12.5, color: Hc.muted)),
+          ]),
+        ),
+        PopupMenuItem<String>(
+          value: 'out',
+          child: Row(children: [
+            const HIconView(HIcon.logout, size: 18),
+            const SizedBox(width: 10),
+            Text(l.signOut, style: Ht.sans(14.5, weight: 550)),
+          ]),
+        ),
+      ],
+      child: s?.isManager ?? false
+          ? OwnerAvatar((s?.name ?? '?').characters.first, size: size)
+          : Container(
+              width: size,
+              height: size,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  color: Hc.navy, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Color(0xE6FFFDF9), spreadRadius: 3)]),
+              child: Text((s?.name ?? '?').characters.first, style: Ht.sans(size * .36, weight: 700, color: Colors.white)),
+            ),
+    );
+  }
+}
+
+class PhoneHeader extends ConsumerWidget {
+  const PhoneHeader({super.key, required this.location});
+  final String location;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Row(children: [
+      const BrandMark(size: 38),
+      const Spacer(),
+      const _LiveClock(height: 34, short: true),
+      const SizedBox(width: 10),
+      _AccountMenu(session: ref.watch(authProvider), size: 38),
+    ]);
+  }
+}
+
+class _Footer extends ConsumerWidget {
+  const _Footer();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final club = ref.watch(clubProvider).value;
+    final cur = ref.watch(currentScheduleProvider);
+    final b = ref.watch(backendProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 34, 0, 40),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text('${l.appName} · ${club?.name ?? ''}'.toUpperCase(), style: Ht.mono(11.5, spacing: .1)),
+        Text(
+          [
+            if (cur != null) l.footerPlanVersion(cur.version),
+            if (cur?.updated != null) l.footerUpdated(dmHm(context, cur!.updated!)),
+            if (b.isFake) l.footerSampleMode,
+          ].join(' · ').toUpperCase(),
+          style: Ht.mono(11.5, spacing: .1),
+        ),
+      ]),
+    );
+  }
+}

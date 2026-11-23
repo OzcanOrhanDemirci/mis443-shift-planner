@@ -1,0 +1,190 @@
+import 'dart:async';
+
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../features/requests/domain/request.dart';
+import '../../features/schedule/domain/plan.dart';
+import '../config.dart';
+import 'backend.dart';
+import 'fake_backend.dart';
+import 'pb_backend.dart';
+
+part 'providers.g.dart';
+
+@Riverpod(keepAlive: true)
+Backend backend(Ref ref) =>
+    AppConfig.useFake ? FakeBackend() : PbBackend(AppConfig.pbUrl, AppConfig.engineUrl);
+
+@Riverpod(keepAlive: true)
+class Auth extends _$Auth {
+  @override
+  Session? build() {
+    final b = ref.watch(backendProvider);
+    final sub = b.sessionChanges.listen((s) => state = s);
+    ref.onDispose(sub.cancel);
+    return b.session;
+  }
+
+  Future<void> signIn(String email, String password) =>
+      ref.read(backendProvider).signIn(email.trim(), password);
+
+  Future<void> signUp({
+    required String name,
+    required String email,
+    required String password,
+    required String businessName,
+    required bool withSample,
+  }) =>
+      ref.read(backendProvider).signUpManager(
+            name: name.trim(),
+            email: email.trim(),
+            password: password,
+            businessName: businessName.trim(),
+            withSample: withSample,
+          );
+
+  Future<void> signOut() => ref.read(backendProvider).signOut();
+}
+
+/// "Now" for the live views. A DEMO_NOW define pins it; the sample club
+/// without servers pins it to a peak-season Friday afternoon.
+@Riverpod(keepAlive: true)
+class Clock extends _$Clock {
+  @override
+  DateTime build() {
+    final pinned = DateTime.tryParse(AppConfig.demoNow);
+    if (pinned != null) return pinned;
+    if (ref.watch(backendProvider).isFake) return DateTime(2026, 7, 24, 14);
+    final t = Timer.periodic(const Duration(minutes: 1), (_) => state = DateTime.now());
+    ref.onDispose(t.cancel);
+    return DateTime.now();
+  }
+}
+
+/// Bumps whenever the backend reports a record change (realtime).
+@Riverpod(keepAlive: true)
+Stream<String> recordChanges(Ref ref) => ref.watch(backendProvider).changes;
+
+@Riverpod(keepAlive: true)
+Future<Club> club(Ref ref) async {
+  final s = ref.watch(authProvider);
+  if (s == null) throw const BackendError('Oturum yok.');
+  return ref.watch(backendProvider).loadClub();
+}
+
+@Riverpod(keepAlive: true)
+class Schedules extends _$Schedules {
+  @override
+  Future<List<Schedule>> build() async {
+    final s = ref.watch(authProvider);
+    if (s == null) return const [];
+    final b = ref.watch(backendProvider);
+    final sub = b.changes.where((c) => c == 'schedules').listen((_) => ref.invalidateSelf());
+    ref.onDispose(sub.cancel);
+    final list = await b.schedules();
+    list.sort((a, b) {
+      final w = a.weekStart.compareTo(b.weekStart);
+      return w != 0 ? w : a.version.compareTo(b.version);
+    });
+    return list;
+  }
+}
+
+@Riverpod(keepAlive: true)
+class Requests extends _$Requests {
+  @override
+  Future<List<ShiftRequest>> build() async {
+    final s = ref.watch(authProvider);
+    if (s == null) return const [];
+    final b = ref.watch(backendProvider);
+    final sub = b.changes.where((c) => c == 'requests').listen((_) => ref.invalidateSelf());
+    ref.onDispose(sub.cancel);
+    final list = await b.requests();
+    list.sort((a, b) => b.created.compareTo(a.created));
+    return list;
+  }
+}
+
+@Riverpod(keepAlive: true)
+Future<List<OvertimeEntry>> overtimeLog(Ref ref) async {
+  final s = ref.watch(authProvider);
+  if (s == null) return const [];
+  return ref.watch(backendProvider).overtimeLog();
+}
+
+/// The plan week on screen; null means "the week of the latest schedule".
+@Riverpod(keepAlive: true)
+class SelectedWeek extends _$SelectedWeek {
+  @override
+  DateTime? build() => null;
+  void set(DateTime? w) => state = w;
+}
+
+/// Weeks that have at least one schedule, oldest first.
+@riverpod
+List<DateTime> planWeeks(Ref ref) {
+  final list = ref.watch(schedulesProvider).value ?? const [];
+  final weeks = <DateTime>{for (final s in list) s.weekStart}.toList()..sort();
+  return weeks;
+}
+
+/// The week on screen: the selected one, else the one containing today,
+/// else the latest planned week.
+@riverpod
+DateTime? activeWeek(Ref ref) {
+  final sel = ref.watch(selectedWeekProvider);
+  if (sel != null) return sel;
+  final weeks = ref.watch(planWeeksProvider);
+  if (weeks.isEmpty) return null;
+  final today = mondayOf(ref.watch(clockProvider));
+  return weeks.contains(today) ? today : weeks.last;
+}
+
+/// The latest version of the active week (drafts only for the manager;
+/// the backend already hides drafts from employees).
+@riverpod
+Schedule? currentSchedule(Ref ref) {
+  final week = ref.watch(activeWeekProvider);
+  final list = ref.watch(schedulesProvider).value ?? const [];
+  final ofWeek = [for (final s in list) if (s.weekStart == week) s];
+  if (ofWeek.isEmpty) return null;
+  ofWeek.sort((a, b) => a.version.compareTo(b.version));
+  return ofWeek.last;
+}
+
+/// The published version of the active week, if any.
+@riverpod
+Schedule? publishedSchedule(Ref ref) {
+  final week = ref.watch(activeWeekProvider);
+  final list = ref.watch(schedulesProvider).value ?? const [];
+  final pub = [for (final s in list) if (s.weekStart == week && s.published) s];
+  if (pub.isEmpty) return null;
+  pub.sort((a, b) => a.version.compareTo(b.version));
+  return pub.last;
+}
+
+/// Season overtime per employee before the active week: published plans of
+/// earlier weeks plus hand-entered overtime (overtime_log).
+@riverpod
+Map<String, double> seasonOvertime(Ref ref) {
+  final week = ref.watch(activeWeekProvider);
+  final list = ref.watch(schedulesProvider).value ?? const [];
+  final log = ref.watch(overtimeLogProvider).value ?? const [];
+  final latest = <DateTime, Schedule>{};
+  for (final s in list) {
+    if (!s.published || week == null || !s.weekStart.isBefore(week)) continue;
+    final cur = latest[s.weekStart];
+    if (cur == null || cur.version < s.version) latest[s.weekStart] = s;
+  }
+  final out = <String, double>{};
+  for (final s in latest.values) {
+    for (final e in s.plan.cells.keys) {
+      out[e] = (out[e] ?? 0) + s.plan.weeklyOvertime(e);
+    }
+  }
+  for (final o in log) {
+    if (week != null && !o.date.isBefore(week)) continue;
+    out[o.employeeId] = (out[o.employeeId] ?? 0) + o.hours;
+  }
+  return out;
+}

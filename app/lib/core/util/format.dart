@@ -1,0 +1,42 @@
+import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
+
+import '../../l10n/app_localizations.dart';
+
+String two(int v) => v.toString().padLeft(2, '0');
+
+String hm(DateTime t) => '${two(t.hour)}:${two(t.minute)}';
+
+String hmMinutes(int minuteOfDay) => '${two(minuteOfDay ~/ 60)}:${two(minuteOfDay % 60)}';
+
+String localeOf(BuildContext c) => Localizations.localeOf(c).languageCode;
+
+/// Uppercase that knows Turkish i/İ and ı/I.
+String upperTr(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+
+List<String> dayShort(L10n l) => [l.dMon, l.dTue, l.dWed, l.dThu, l.dFri, l.dSat, l.dSun];
+List<String> dayLong(L10n l) => [l.dlMon, l.dlTue, l.dlWed, l.dlThu, l.dlFri, l.dlSat, l.dlSun];
+
+String monthName(BuildContext c, DateTime d) => DateFormat.MMMM(localeOf(c)).format(d);
+
+String dmHm(BuildContext c, DateTime t) => '${t.day} ${DateFormat.MMM(localeOf(c)).format(t)} ${hm(t)}';
+
+String weekRangeShort(L10n l, DateTime? w) {
+  if (w == null) return '';
+  final e = w.add(const Duration(days: 6));
+  return '${w.day}.${two(w.month)}–${e.day}.${two(e.month)}';
+}
+
+/// ISO week number (weeks start Monday).
+int isoWeek(DateTime d) {
+  final thursday = d.add(Duration(days: 3 - ((d.weekday + 6) % 7)));
+  final firstThursday = DateTime(thursday.year, 1, 4);
+  final week1Monday = firstThursday.subtract(Duration(days: (firstThursday.weekday + 6) % 7));
+  return 1 + thursday.difference(week1Monday).inDays ~/ 7;
+}
+
+final _tryFmt = NumberFormat.decimalPattern('tr');
+
+String money(num v) => '${_tryFmt.format(v.round())} ₺';
+
+String hours(num v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1).replaceAll('.', ',');
