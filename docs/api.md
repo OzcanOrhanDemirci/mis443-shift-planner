@@ -28,11 +28,56 @@ Rate/spend limits (HTTP 429 with a readable message when exceeded):
 No tokens or raw message texts are logged. When `LLM_API_KEY` is unset the LLM
 endpoints run on the deterministic MockLLM layer (reported by `/health`).
 
+## Business data
+
+The service stores nothing. Every POST endpoint accepts the caller's business
+data next to its own fields, as the app reads it from PocketBase
+(`docs/schema.md`):
+
+```json
+{
+  "business": "<businesses record id>",
+  "employees": ["<employees records as PocketBase returns them>"],
+  "settings": {"...": "businesses.settings"}
+}
+```
+
+- `business` must equal the signed-in user's business: 403 otherwise, also
+  when `employees` or `settings` come without it, or from a user who has no
+  business yet.
+- `employees`: per record `id`, `display_name`, `role`, `positions`, `primary`,
+  `experience` (1-3), `is_key`, `planned`, `tags`, `active`; other record
+  fields are ignored, inactive staff are left out, at most 200. The record `id`
+  is the `employee_id` in plans and the key in `approved_leaves`,
+  `season_ot_so_far` and `prev_tail`.
+- `settings`: the scenario without employees (the shape of `GET /sample`);
+  missing top-level keys fall back to the sample.
+- Exactly one staff member must have `planned: false` (the owner, who covers
+  the register only as a last resort). Data the engine cannot use returns 422
+  with the reason.
+- All three absent: the bundled sample beach club is used.
+
 ## GET /health
 
-`{"status": "ok", "llm": "mock" | "configured"}`
+`{"status": "ok", "solver": "ga", "llm": "mock" | "configured"}`
 
-## POST /solve — manager
+## GET /sample (any user)
+
+The bundled sample beach club in the app's shape, for "start with the sample
+beach club": the app writes `settings` into its business and creates one
+`employees` record per entry, best in one `/api/batch` request. `sample_id` is
+informational; PocketBase assigns the record ids.
+
+```json
+{"settings": {"meta": {}, "season": {}, "shifts": {}, "positions": {},
+              "demand": {}, "weights": {}, "...": {}},
+ "employees": [{"sample_id": "e01", "display_name": "Hakan", "role": "OWNER",
+                "positions": ["CASH", "OFFICE"], "primary": "", "experience": 3,
+                "is_key": false, "planned": false,
+                "tags": ["owner", "last_resort_cash"], "active": true}]}
+```
+
+## POST /solve (manager)
 
 ```json
 {
@@ -43,25 +88,33 @@ endpoints run on the deterministic MockLLM layer (reported by `/health`).
     "season_ot_so_far": {"e16": 24.0},
     "prev_tail": {"e16": [1, 1, 0, 1, 1, 1]}
   },
-  "method": "ga",            // greedy | hill_climbing | annealing | ga
+  "method": "ga",
   "seed": 3,
-  "time_limit_s": null,       // cpsat only (via params)
-  "params": {"population": 40}
+  "params": {"population": 40},
+  "business": "...", "employees": [...], "settings": {...}
 }
 ```
 
-Response: `plan` (Ek-B schema below), `evaluation` (`objective_try`, `breakdown`,
+The service offers only the product's solver, `ga` (also the default); any
+other `method` returns 400. The comparison methods (greedy, hill climbing,
+annealing, CP-SAT) run in the notebook and experiments only. `params` may tune
+only the solver's own parameters (unknown key: 400); `population` is at most
+200, `max_generations` at most 1000, `patience` at most 200.
+
+Response: `plan` (schema below), `evaluation` (`objective_try`, `breakdown`,
 `metrics`), `violations` (list), `solver_info` (`solver`, `runtime_s`, `status`).
 
-## POST /validate — any user
+## POST /validate (any user)
 
-Body: a plan document (Ek B). Response:
+Body: a plan document (below), optionally with `week` (as in /solve) and the
+business data. Response:
 `{"violations": [...], "n_violations": 0}`. Hand-edited plans pass through here
 before publication.
 
-## POST /repair — manager
+## POST /repair (manager)
 
-Body: `week` (as in /solve) + `plan` (current, Ek B) + `event`:
+Body: `week` (as in /solve) + `plan` (current) + `event` + business data.
+`employee` and `counterpart` may be a staff record id or a display name:
 
 ```json
 {"kind": "personal", "day": 4, "arrive_day": 3, "arrive_hour": 21,
@@ -72,7 +125,7 @@ Body: `week` (as in /solve) + `plan` (current, Ek B) + `event`:
 Response: new `plan`, `diff` (`employee`, `day`, `from`, `to`), `n_changed`,
 `accepted` (checker gate), `violations`.
 
-## POST /parse-request — any user
+## POST /parse-request (any user)
 
 ```json
 {"message": "abi yarın gelemiyorum annem hastanede",
@@ -97,12 +150,12 @@ Response: `ParsedRequest` (below). The raw message text is never echoed.
 }
 ```
 
-## POST /explain — any user
+## POST /explain (any user)
 
 Body: `{"facts": {...}}` (repair diff + violation summary).
 Response: `{"text": "...", "used_template_fallback": false}`.
 
-## POST /agent — manager
+## POST /agent (manager)
 
 Body: `question`, current `plan`, `week`. The agent answers read-only questions
 and at most proposes an action; it never mutates the plan:
@@ -110,7 +163,7 @@ and at most proposes an action; it never mutates the plan:
 Response: `{"answer": "...", "proposed_action": {"type": "repair|swap|none",
 "summary": "..."}}`
 
-## Plan document (Ek B)
+## Plan document
 
 ```json
 {

@@ -1,4 +1,4 @@
-"""Service tests via FastAPI TestClient (no server process, plan §15).
+"""Service tests via FastAPI TestClient (no server process).
 
 PocketBase auth is faked by monkeypatching pb_verify.
 """
@@ -18,6 +18,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import PBUser, app, pb_verify  # noqa: E402
 
 WEEK = date(2026, 7, 13)
+# a tiny GA keeps the tests fast; the product default is the full GA
+FAST = {"params": {"population": 10, "max_generations": 5}}
 
 
 @pytest.fixture(autouse=True)
@@ -35,11 +37,14 @@ def client():
 
 @pytest.fixture()
 def auth(monkeypatch):
-    """Fake PocketBase: any 'ok-token' is a manager, 'emp-token' an employee."""
+    """Fake PocketBase: 'ok-token' is a manager of b1, 'emp-token' an employee
+    of b1, 'new-token' a manager who has not set up a business yet."""
 
     async def fake_verify(token: str) -> PBUser:
         if token == "emp-token":
             return PBUser(id="u2", role="employee", business="b1")
+        if token == "new-token":
+            return PBUser(id="u3", role="manager", business=None)
         if token.startswith("ok"):
             return PBUser(id="u1", role="manager", business="b1")
         from fastapi import HTTPException
@@ -73,10 +78,10 @@ def test_employee_cannot_solve(client, auth):
 
 def test_solve_and_validate_roundtrip(client, auth):
     r = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
-                                    "method": "greedy", "seed": 3}, headers=auth)
+                                    **FAST, "seed": 3}, headers=auth)
     assert r.status_code == 200
     body = r.json()
-    assert body["solver_info"]["solver"] == "greedy"
+    assert body["solver_info"]["solver"] == "ga"
     assert body["evaluation"]["metrics"]["n_hard_violations"] == 0
     plan = body["plan"]
 
@@ -87,7 +92,7 @@ def test_solve_and_validate_roundtrip(client, auth):
 
 def test_repair_endpoint(client, auth):
     solved = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
-                                         "method": "greedy", "seed": 3}, headers=auth).json()
+                                         **FAST, "seed": 3}, headers=auth).json()
     payload = {
         "week": {"week_start": WEEK.isoformat()},
         "plan": solved["plan"],
@@ -127,7 +132,7 @@ def test_explain(client, auth):
 
 def test_agent_endpoint(client, auth):
     solved = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
-                                         "method": "greedy", "seed": 3}, headers=auth).json()
+                                         **FAST, "seed": 3}, headers=auth).json()
     r = client.post("/agent", json={
         "question": "Ali kaç saat çalışıyor bu hafta?",
         "plan": solved["plan"], "week": {"week_start": WEEK.isoformat()}}, headers=auth)
@@ -140,10 +145,10 @@ def test_solve_rate_limit(client, auth, monkeypatch):
     monkeypatch.setattr(app_mod, "SOLVE_PER_USER_HOUR", 2)
     for _ in range(2):
         assert client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
-                                           "method": "greedy", "seed": 1},
+                                           **FAST, "seed": 1},
                            headers=auth).status_code == 200
     r = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
-                                    "method": "greedy", "seed": 1}, headers=auth)
+                                    **FAST, "seed": 1}, headers=auth)
     assert r.status_code == 429
 
 
@@ -162,3 +167,113 @@ def test_body_size_limit(client, auth):
              "position": None, "overtime_h": 0} for i in range(30000)]}
     r = client.post("/validate", json=big, headers=auth)
     assert r.status_code in (413, 422)
+
+
+# ------------------------------------------------- product solver and params
+def test_solve_offers_only_the_product_solver(client, auth):
+    import app as app_mod
+    for method in ("greedy", "cpsat", "annealing"):
+        r = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
+                                        "method": method}, headers=auth)
+        assert r.status_code == 400
+    r = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
+                                    "method": app_mod.PRODUCT_SOLVER, **FAST}, headers=auth)
+    assert r.status_code == 200
+
+
+def test_solve_params_are_bounded(client, auth):
+    week = {"week_start": WEEK.isoformat()}
+    r = client.post("/solve", json={"week": week, "params": {"bogus": 1}}, headers=auth)
+    assert r.status_code == 400
+    r = client.post("/solve", json={"week": week, "params": {"population": 10_000}}, headers=auth)
+    assert r.status_code == 400
+
+
+# ------------------------------------------------------- the business's data
+def business_data(rename: dict[str, str] | None = None) -> dict:
+    """The sample as the app stores it, with PocketBase-like record ids."""
+    from shiftplanner.business import sample_data
+
+    data = sample_data()
+    staff = []
+    for i, e in enumerate(data["employees"]):
+        e = {**e, "id": f"rec{i:011d}", "collectionId": "pbc_x"}
+        if rename and e["display_name"] in rename:
+            e["display_name"] = rename[e["display_name"]]
+        staff.append(e)
+    return {"business": "b1", "employees": staff, "settings": data["settings"]}
+
+
+def test_sample_endpoint(client, auth):
+    assert client.get("/sample").status_code == 401
+    r = client.get("/sample", headers=auth)
+    assert r.status_code == 200
+    body = r.json()
+    assert "employees" not in body["settings"]
+    assert len(body["employees"]) == 25
+    first = body["employees"][0]
+    assert {"display_name", "role", "positions", "primary", "experience",
+            "is_key", "planned", "tags", "active"} <= set(first)
+
+
+def test_solve_and_validate_with_business_data(client, auth):
+    data = business_data()
+    r = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
+                                    **FAST, **data}, headers=auth)
+    assert r.status_code == 200, r.text
+    plan = r.json()["plan"]
+    staff_ids = {e["id"] for e in data["employees"]}
+    assert {a["employee_id"] for a in plan["assignments"]} <= staff_ids
+    r = client.post("/validate", json={**plan, **data}, headers=auth)
+    assert r.status_code == 200 and r.json()["n_violations"] == 0
+    # the same plan does not parse against the sample's ids
+    assert client.post("/validate", json=plan, headers=auth).status_code == 422
+
+
+def test_business_must_be_the_callers(client, auth):
+    week = {"week_start": WEEK.isoformat()}
+    data = business_data()
+    r = client.post("/solve", json={"week": week, **FAST, **data, "business": "b2"}, headers=auth)
+    assert r.status_code == 403
+    no_business = {k: v for k, v in data.items() if k != "business"}
+    r = client.post("/solve", json={"week": week, **FAST, **no_business}, headers=auth)
+    assert r.status_code == 403
+    r = client.post("/solve", json={"week": week, **FAST, **data},
+                    headers={"Authorization": "Bearer new-token"})
+    assert r.status_code == 403
+    r = client.post("/explain", json={"facts": {}, **data, "business": "b2"},
+                    headers={"Authorization": "Bearer emp-token"})
+    assert r.status_code == 403
+
+
+def test_invalid_business_data(client, auth):
+    data = business_data()
+    data["employees"][3]["positions"] = ["SPACESHIP"]
+    r = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()}, **FAST, **data},
+                    headers=auth)
+    assert r.status_code == 422
+    assert "SPACESHIP" in r.json()["detail"]
+
+
+def test_parse_request_knows_the_business_staff(client, auth):
+    data = business_data(rename={"Ece": "Nehir"})
+    r = client.post("/parse-request", json={
+        "message": "abi yarın gelemiyorum annem hastanede",
+        "sender": "Nehir", "sent_at": "2026-07-15T21:30:00", **data}, headers=auth)
+    assert r.status_code == 200
+    assert r.json()["employee"] == "Nehir"
+
+
+def test_repair_accepts_staff_record_ids(client, auth):
+    data = business_data()
+    week = {"week_start": WEEK.isoformat()}
+    solved = client.post("/solve", json={"week": week, **FAST, "seed": 3, **data},
+                         headers=auth).json()
+    buse = next(e["id"] for e in data["employees"] if e["display_name"] == "Buse")
+    r = client.post("/repair", json={
+        "week": week, "plan": solved["plan"], **data,
+        "event": {"kind": "personal", "day": 4, "arrive_day": 3, "arrive_hour": 21,
+                  "employee": buse, "message": "yarın gelemiyorum"}}, headers=auth)
+    assert r.status_code == 200
+    assert all(d["employee"] in {e["display_name"] for e in data["employees"]} | {
+        e["id"] for e in data["employees"]} for d in r.json()["diff"])
