@@ -13,6 +13,12 @@ dist/
 .env
 .env.*
 
+# PocketBase binary, data, logs and local dev credentials
+server/bin/
+server/pb_data/
+server/logs/
+server/*.local.md
+
 # Experiment raw outputs (regeneratable, large)
 results/raw/
 
