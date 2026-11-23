@@ -58,7 +58,7 @@ def main() -> None:
     sample = sample.json()
 
     r = pb.post("/api/collections/businesses/records", json={
-        "name": "Sample Beach Club", "owner": manager["id"], "settings": sample["settings"]})
+        "name": "Örnek Beach Club", "owner": manager["id"], "settings": sample["settings"]})
     r.raise_for_status()
     business = r.json()["id"]
     pb.patch(f"/api/collections/users/records/{manager['id']}",
@@ -92,7 +92,7 @@ Demo data only; a fresh dev instance generates new passwords.
 | Account | Email | Password |
 |---|---|---|
 | Superuser (admin UI) | {SUPERUSER_EMAIL} | {su_pw} |
-| Manager of "Sample Beach Club" | {MANAGER_EMAIL} | {mgr_pw} |
+| Manager of "Örnek Beach Club" | {MANAGER_EMAIL} | {mgr_pw} |
 | Employee "{EMPLOYEE_STAFF_NAME}" of that business | {EMPLOYEE_EMAIL} | {emp_pw} |
 
 Business id: {business}

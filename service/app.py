@@ -41,11 +41,14 @@ from shiftplanner.simulator import Disruption
 
 app = FastAPI(title="shiftplanner-engine", version="0.2.0")
 
-# The one solver the product offers. The comparison methods (greedy, hill
-# climbing, annealing, CP-SAT) run only in the notebook and experiments.
-PRODUCT_SOLVER = "ga"
+# The one solver the product offers: the memetic GA (the GA with local search
+# on its best plans). The comparison methods (greedy, hill climbing,
+# annealing, the plain GA, CP-SAT) run only in the notebook and experiments.
+PRODUCT_SOLVER = "memetic_ga"
 # Solver params a caller may tune, with upper bounds that keep a solve short.
-PARAM_CAPS = {"population": 200, "max_generations": 1000, "patience": 200}
+PARAM_CAPS = {"population": 200, "max_generations": 1000, "patience": 200,
+              "ls_every": 100, "ls_count": 10, "ls_budget": 200,
+              "ls_final_budget": 1000}
 MAX_EMPLOYEES = 200
 
 PB_URL = os.environ.get("PB_URL", "http://127.0.0.1:8090")

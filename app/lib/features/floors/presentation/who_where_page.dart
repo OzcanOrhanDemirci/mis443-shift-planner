@@ -34,12 +34,7 @@ class _WhoWherePageState extends ConsumerState<WhoWherePage> {
     final view = manager ? ref.watch(planViewProvider) : ref.watch(publishedViewProvider);
     final l = L10n.of(context);
     if (view == null) {
-      return PageFrame(location: '/kim-nerede', children: [
-        Padding(
-          padding: const EdgeInsets.all(40),
-          child: Center(child: Text(l.noPublishedPlan, style: Ht.sans(16, color: Hc.muted))),
-        ),
-      ]);
+      return PageFrame(location: '/kim-nerede', hero: HeroMessage(text: l.noPublishedPlan), children: const []);
     }
     final (fd, fm) = view.focus;
     final d = day ?? fd;
@@ -248,7 +243,9 @@ class GapChip extends StatelessWidget {
   }
 }
 
-List<FloorTag> _tags(L10n l, FloorSnapshot s, Floor selected, ValueChanged<Floor> setFloor, {required bool compact}) {
+List<FloorTag> _tags(L10n l, FloorSnapshot s, Floor selected, ValueChanged<Floor> setFloor, {required bool compact, double scale = 1}) {
+  // A shrunk model brings the anchors together; the tags spread to stay apart.
+  final lift = 70 * (1 - scale);
   FloorTag t(String anchor, Floor f, String label, Offset off) => FloorTag(
         anchor,
         label,
@@ -260,9 +257,9 @@ List<FloorTag> _tags(L10n l, FloorSnapshot s, Floor selected, ValueChanged<Floor
       );
   return compact
       ? [
-          t('up', Floor.up, l.floorUp, const Offset(70, -8)),
+          t('up', Floor.up, l.floorUp, Offset(70, -8 - lift)),
           t('mid', Floor.mid, l.floorMid, const Offset(40, -30)),
-          t('low', Floor.low, l.floorLow, const Offset(-8, 42)),
+          t('low', Floor.low, l.floorLow, Offset(-8, 42 + lift / 2)),
         ]
       : [
           t('up', Floor.up, l.floorUp, const Offset(96, -6)),
@@ -306,6 +303,10 @@ class _TimeCard extends StatelessWidget {
         ]),
         SizedBox(height: compact ? 14 : 18),
         HourSlider(minute: snap.minute, onChanged: setMinute),
+        SizedBox(height: compact ? 12 : 16),
+        Container(height: 1, color: Hc.line2),
+        SizedBox(height: compact ? 10 : 14),
+        _Alerts(snap: snap, size: compact ? 12.5 : 13.5),
       ]),
     );
   }
@@ -336,14 +337,18 @@ class _Phone extends StatelessWidget {
     // positions stay above the collapsed sheet.
     final chips = snap.gaps.length + (snap.ownerAtRegister ? 1 : 0);
     final alertsH = chips == 0 ? 24.0 : 36.0 * ((chips + 1) / 3).ceil();
-    final stageH = (size.height - sheetPx - pad.top - 358 - alertsH).clamp(150.0, 306.0);
+    final stageH = (size.height - sheetPx - pad.top - 392 - alertsH).clamp(150.0, 306.0);
     final s = stageH / 306;
     return Stack(children: [
       ListView(
-        padding: EdgeInsets.fromLTRB(0, pad.top + 20, 0, sheetPx + 16),
+        padding: EdgeInsets.only(bottom: sheetPx + 16),
         children: [
-          const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: PhoneHeader(location: '/kim-nerede')),
-          const SizedBox(height: 18),
+          Masthead(
+            clip: true,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(height: pad.top + 16),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: PhoneHeader(location: '/kim-nerede')),
+              const SizedBox(height: 18),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(children: [
@@ -383,15 +388,16 @@ class _Phone extends StatelessWidget {
                   imageWidth: 430 * s,
                   imageTop: -34 * s,
                   compact: true,
-                  tags: _tags(l, snap, floor, setFloor, compact: true),
+                  tags: _tags(l, snap, floor, setFloor, compact: true, scale: s),
                 ),
               ),
             ]),
           ),
-          const SizedBox(height: 10),
+              const SizedBox(height: 14),
+            ]),
+          ),
+          const SizedBox(height: 14),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _TimeCard(snap: snap, setMinute: setMinute, compact: true)),
-          const SizedBox(height: 12),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _Alerts(snap: snap)),
         ],
       ),
       DraggableScrollableSheet(
@@ -461,8 +467,9 @@ class _Desktop extends StatelessWidget {
     final date = snap.date;
     final cfg = view.club.config;
     final total = snap.onDuty.where((o) => !o.owner).length;
-    return PageFrame(location: '/kim-nerede', children: [
-      Padding(
+    return PageFrame(
+      location: '/kim-nerede',
+      hero: Padding(
         padding: const EdgeInsets.only(top: 44),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
@@ -486,8 +493,6 @@ class _Desktop extends StatelessWidget {
               _DayPills(view: view, day: snap.day, setDay: setDay),
               const SizedBox(height: 16),
               _TimeCard(snap: snap, setMinute: setMinute),
-              const SizedBox(height: 16),
-              _Alerts(snap: snap, size: 13.5),
             ]),
           ),
           const SizedBox(width: 36),
@@ -525,18 +530,17 @@ class _Desktop extends StatelessWidget {
           ),
         ]),
       ),
-      const SizedBox(height: 62),
-      const WeaveBand(),
-      const SizedBox(height: 40),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final (i, f) in [Floor.up, Floor.mid, Floor.low].indexed) ...[
-          if (i > 0) const SizedBox(width: 20),
-          Expanded(
-            child: _FloorCard(snap: snap, floor: f, selected: f == floor, onTap: () => setFloor(f), config: cfg),
-          ),
-        ],
-      ]),
-    ]);
+      children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final (i, f) in [Floor.up, Floor.mid, Floor.low].indexed) ...[
+            if (i > 0) const SizedBox(width: 20),
+            Expanded(
+              child: _FloorCard(snap: snap, floor: f, selected: f == floor, onTap: () => setFloor(f), config: cfg),
+            ),
+          ],
+        ]),
+      ],
+    );
   }
 }
 

@@ -294,7 +294,7 @@ class PbBackend implements Backend {
         ],
         solverInfo: r.data['solver_info'] is Map ? (r.data['solver_info'] as Map).cast() : const {},
         createdBy: r.getStringValue('created_by'),
-        updated: DateTime.tryParse(r.getStringValue('updated')),
+        updated: DateTime.tryParse(r.getStringValue('updated'))?.toLocal(),
       );
 
   @override
@@ -478,7 +478,7 @@ class PbBackend implements Backend {
   }
 
   @override
-  Future<SolveResult> solve(WeekContext week, {String method = 'ga', int seed = 0}) async =>
+  Future<SolveResult> solve(WeekContext week, {String method = 'memetic_ga', int seed = 0}) async =>
       SolveResult.fromJson(await _enginePost('solve', {'week': week.toJson(), 'method': method, 'seed': seed, ..._businessData}));
 
   @override

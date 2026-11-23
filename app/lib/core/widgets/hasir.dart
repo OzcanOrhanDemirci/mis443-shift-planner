@@ -69,6 +69,62 @@ class Grain extends StatelessWidget {
       );
 }
 
+/// The clean sheet at the top of every page: it carries the header, the big
+/// title, its intro line and whatever else the hero says, so no text sits on
+/// the page's paper grain. On a phone it runs edge to edge from the top of
+/// the screen and ends in a rounded hem; on the desktop ([inset]) it is a
+/// rounded sheet as wide as the content column.
+class Masthead extends StatelessWidget {
+  const Masthead({super.key, required this.child, this.inset = false, this.clip = false});
+  final Widget child;
+  final bool inset;
+
+  /// Cut what hangs over the edge (the phone's wicker disc).
+  final bool clip;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = inset
+        ? BorderRadius.circular(44)
+        : const BorderRadius.vertical(bottom: Radius.circular(34));
+    return DecoratedBox(
+      decoration: BoxDecoration(color: Hc.sheet, borderRadius: radius, boxShadow: Hs.sheet),
+      child: clip ? ClipRRect(borderRadius: radius, child: child) : child,
+    );
+  }
+}
+
+/// A small label that stands on the page ground between cards (list
+/// titles, footer lines): mono text on its own clean pill.
+class GroundLabel extends StatelessWidget {
+  const GroundLabel(this.text, {super.key, this.note, this.accent = false});
+  final String text;
+  final String? note;
+  final bool accent;
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Hc.sheet,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0x1A503C1E)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(
+            child: Text(text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Ht.mono(10.5, weight: 600, spacing: .14, color: accent ? Hc.terra : Hc.ink2)),
+          ),
+          if (note != null) ...[
+            const SizedBox(width: 8),
+            Text(note!, style: Ht.sans(12.5, weight: 600, color: Hc.muted)),
+          ],
+        ]),
+      );
+}
+
 /// White paper card (web.html .card).
 class PaperCard extends StatelessWidget {
   const PaperCard({super.key, required this.child, this.padding, this.radius = 30, this.clip = false});
@@ -317,6 +373,10 @@ class _PressableState extends State<_Pressable> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
+    // With nothing to do on a tap, stay out of the way: a detector here
+    // would win the tap from a parent that does handle it (the avatar
+    // inside the account menu button).
+    if (!enabled) return widget.child;
     return MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _hover = true),

@@ -307,6 +307,65 @@ def test_swap_flow(as_, a, b):
     assert e1.delete(url).status_code == 404
 
 
+def test_swap_decline(as_, a, b):
+    me, mate, third = a.staff[0], a.staff[1], a.staff[2]
+    e1, e2 = as_(a.tokens["emp1"]), as_(a.tokens["emp2"])
+    m = as_(a.manager_token)
+    signed = {"decided_by": a.manager["id"], "decided_at": "2026-07-15 10:00:00.000Z"}
+    r = new_request(e1, a, me, counterpart=mate)
+    assert r.status_code == 200
+    url = f"{col('requests')}/{r.json()['id']}"
+
+    # nobody files a request that is already declined
+    assert new_request(e1, a, me, counterpart=mate,
+                       status="counterpart_declined").status_code == 400
+
+    # only the counterpart declines, and changes nothing else
+    assert e1.patch(url, json={"status": "counterpart_declined"}).status_code == 404
+    assert as_(a.tokens["unlinked"]).patch(
+        url, json={"status": "counterpart_declined"}).status_code == 404
+    assert as_(b.tokens["emp1"]).patch(
+        url, json={"status": "counterpart_declined"}).status_code == 404
+    assert e2.patch(url, json={"status": "counterpart_declined",
+                               "explanation": "x"}).status_code == 404
+    assert e2.patch(url, json={"status": "counterpart_declined",
+                               "counterpart": third}).status_code == 404
+    assert e2.patch(url, json={"status": "counterpart_declined"}).status_code == 200
+
+    # the requester and the manager see the answer
+    assert e1.get(url).json()["status"] == "counterpart_declined"
+    assert m.get(url).json()["status"] == "counterpart_declined"
+
+    # the answer is final for both employees
+    for status in ["pending", "counterpart_accepted", "counterpart_declined"]:
+        assert e2.patch(url, json={"status": status}).status_code == 404
+        assert e1.patch(url, json={"status": status}).status_code == 404
+
+    # a manager cannot approve a declined swap, directly or by reopening it
+    assert m.patch(url, json={"status": "approved", **signed}).status_code == 404
+    assert m.patch(url, json={"status": "pending"}).status_code == 404
+    assert m.patch(url, json={"status": "counterpart_accepted"}).status_code == 404
+    assert m.get(url).json()["status"] == "counterpart_declined"
+    # ... but still edits its other fields, and rejects it with a signature
+    assert m.patch(url, json={"explanation": "karşı taraf kabul etmedi"}).status_code == 200
+    assert m.patch(url, json={"status": "rejected"}).status_code == 404
+    assert m.patch(url, json={"status": "rejected", **signed}).status_code == 200
+
+    # an accepted request can no longer be declined
+    r = new_request(e1, a, me, counterpart=mate)
+    url = f"{col('requests')}/{r.json()['id']}"
+    assert e2.patch(url, json={"status": "counterpart_accepted"}).status_code == 200
+    assert e2.patch(url, json={"status": "counterpart_declined"}).status_code == 404
+
+    # a declined request is deleted by a manager only
+    r = new_request(e1, a, me, counterpart=mate)
+    url = f"{col('requests')}/{r.json()['id']}"
+    assert e2.patch(url, json={"status": "counterpart_declined"}).status_code == 200
+    assert e1.delete(url).status_code == 404
+    assert e2.delete(url).status_code == 404
+    assert m.delete(url).status_code == 204
+
+
 def test_employee_sees_own_and_addressed_requests_only(as_, a):
     me, mate, third = a.staff[0], a.staff[1], a.staff[2]
     m = as_(a.manager_token)

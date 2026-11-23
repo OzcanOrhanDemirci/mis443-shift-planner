@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/shell.dart' show StatusBarScrim;
 import '../../../core/data/backend.dart';
 import '../../../core/data/providers.dart';
 import '../../../core/theme/tokens.dart';
@@ -185,21 +186,21 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
     final scene = SizedBox(
       width: wide ? 560 : 360,
-      height: wide ? 540 : 300,
+      height: wide ? 540 : 236,
       child: Stack(clipBehavior: Clip.none, children: [
         if (wide)
           const Positioned.fill(child: WickerArch(topRadius: 280, bottomRadius: 30))
         else
-          const Positioned(right: -60, top: 0, child: WickerDisc(size: 300)),
+          const Positioned(right: -40, top: 0, child: WickerDisc(size: 236)),
         Positioned.fill(
           child: DioramaScene(
             image: wide ? 'assets/img/diorama-web.png' : 'assets/img/diorama.png',
             anchors: wide ? 'assets/img/diorama-web.json' : 'assets/img/diorama.json',
             naturalWidth: wide ? 1600 : 1170,
-            imageLeft: wide ? -16 : -20,
-            imageWidth: wide ? 600 : 380,
+            imageLeft: wide ? -16 : -14,
+            imageWidth: wide ? 600 : 300,
             imageBottom: wide ? -96 : null,
-            imageTop: wide ? null : -20,
+            imageTop: wide ? null : -16,
             tags: const [],
           ),
         ),
@@ -211,13 +212,19 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       body: PlasterBackground(
         tile: wide ? 820 : 520,
         child: SafeArea(
+          top: wide,
+          bottom: wide,
           child: wide
               ? Center(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 40),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1380),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                      child: Masthead(
+                        inset: true,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(56, 44, 40, 44),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             const Row(children: [BrandMark()]),
@@ -230,16 +237,29 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                         const SizedBox(width: 40),
                         scene,
                       ]),
+                        ),
+                      ),
                     ),
                   ),
                 )
-              : ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 30), children: [
-                  const Row(children: [BrandMark(size: 38)]),
-                  const SizedBox(height: 18),
-                  title,
-                  SizedBox(height: 300, child: OverflowBox(maxWidth: 420, alignment: Alignment.centerLeft, child: scene)),
-                  form,
+              : Stack(children: [
+                ListView(padding: EdgeInsets.only(bottom: 30 + MediaQuery.paddingOf(context).bottom), children: [
+                  Masthead(
+                    clip: true,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 16, 20, 0),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Row(children: [BrandMark(size: 38)]),
+                        const SizedBox(height: 18),
+                        title,
+                        SizedBox(height: 236, child: OverflowBox(maxWidth: 420, alignment: Alignment.centerLeft, child: scene)),
+                      ]),
+                    ),
+                  ),
+                  Padding(padding: const EdgeInsets.fromLTRB(14, 18, 14, 0), child: form),
                 ]),
+                const Positioned(left: 0, right: 0, top: 0, child: StatusBarScrim()),
+              ]),
         ),
       ),
     );

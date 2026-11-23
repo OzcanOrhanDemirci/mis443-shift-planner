@@ -64,19 +64,18 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
         ref.read(requestActionsProvider.notifier).clearError();
       }
     });
+    if (s == null) return const SizedBox.shrink();
     if (club == null) {
-      return const PageFrame(location: '/talepler', children: [
-        Padding(padding: EdgeInsets.all(80), child: Center(child: CircularProgressIndicator())),
-      ]);
+      return const PageFrame(location: '/talepler', hero: HeroMessage(), children: []);
     }
-    final toMe = manager ? <ShiftRequest>[] : list.where((r) => r.counterpartId == s?.employeeId).toList();
-    final mine = manager ? list : list.where((r) => r.employeeId == s?.employeeId).toList();
+    final toMe = manager ? <ShiftRequest>[] : list.where((r) => r.counterpartId == s.employeeId).toList();
+    final mine = manager ? list : list.where((r) => r.employeeId == s.employeeId).toList();
     final open = mine.where((r) => r.open).toList();
     final closed = mine.where((r) => !r.open).toList();
     final sel = list.where((r) => r.id == selected).firstOrNull ?? (wide ? (open.firstOrNull ?? mine.firstOrNull) : null);
 
     final listCol = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _Composer(club: club, session: s!),
+      _Composer(club: club, session: s),
       if (toMe.isNotEmpty) ...[
         const SizedBox(height: 26),
         _ListTitle(l.swapsToMe, toMe.length),
@@ -84,7 +83,14 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
       ],
       const SizedBox(height: 26),
       _ListTitle(l.openRequests, open.length),
-      if (open.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(l.noOpenRequests, style: Ht.sans(14, color: Hc.muted))),
+      if (open.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: NotePanel(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+            child: Text(l.noOpenRequests, style: Ht.sans(14, color: Hc.muted)),
+          ),
+        ),
       for (final r in open) _Row(r: r, club: club, selected: r.id == sel?.id, onTap: () => _open(r)),
       if (closed.isNotEmpty) ...[
         const SizedBox(height: 26),
@@ -111,17 +117,11 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
     );
 
     if (!wide) {
-      return PageFrame(location: '/talepler', children: [
-        head,
-        const SizedBox(height: 20),
+      return PageFrame(location: '/talepler', hero: head, children: [
         Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: listCol),
       ]);
     }
-    return PageFrame(location: '/talepler', children: [
-      head,
-      const SizedBox(height: 40),
-      const WeaveBand(),
-      const SizedBox(height: 40),
+    return PageFrame(location: '/talepler', hero: head, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(width: 440, child: listCol),
         const SizedBox(width: 28),
@@ -177,23 +177,27 @@ class _ListTitle extends StatelessWidget {
   final String title;
   final int n;
   @override
-  Widget build(BuildContext context) => GroupRule(title, '$n', padding: const EdgeInsets.fromLTRB(6, 0, 6, 10));
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+        child: Align(alignment: Alignment.centerLeft, child: GroundLabel(upperTr(title), note: '$n')),
+      );
 }
 
-class _Row extends StatelessWidget {
+class _Row extends ConsumerWidget {
   const _Row({required this.r, required this.club, required this.selected, required this.onTap});
   final ShiftRequest r;
   final Club club;
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
+    final viewer = ref.watch(authProvider)?.employeeId;
     final a = club.byId(r.employeeId);
     final b = club.byId(r.counterpartId);
     final statusColor = switch (r.status) {
       RequestStatus.approved => Hc.ok,
-      RequestStatus.rejected => Hc.muted,
+      RequestStatus.rejected || RequestStatus.counterpartDeclined => Hc.muted,
       RequestStatus.needsClarification => Hc.terra,
       _ => Hc.gold,
     };
@@ -236,7 +240,7 @@ class _Row extends StatelessWidget {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      '${statusName(l, r)}${r.parsed != null ? ' · ${intentName(l, r.parsed!.intent)}' : ''}',
+                      '${statusName(l, r, viewer: viewer)}${r.parsed != null ? ' · ${intentName(l, r.parsed!.intent)}' : ''}',
                       overflow: TextOverflow.ellipsis,
                       style: Ht.sans(12.5, weight: 600, color: selected ? const Color(0xFFD7E0E8) : Hc.muted),
                     ),
@@ -348,17 +352,23 @@ class _ComposerState extends ConsumerState<_Composer> {
             onPressed: text.text.trim().isEmpty || who == null
                 ? null
                 : () async {
+                    final sent = text.text;
                     final r = await ref.read(requestActionsProvider.notifier).submit(
-                          text: text.text,
+                          text: sent,
                           employeeId: who,
                           source: fromShare ? RequestSource.share : (manager ? RequestSource.manager : RequestSource.app),
                         );
                     if (r != null && mounted) {
-                      setState(() {
-                        text.clear();
-                        fromShare = false;
-                        sender = null;
-                      });
+                      // Only what was sent is cleared: a next message typed
+                      // while this one was being checked stays.
+                      if (text.text == sent) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        setState(() {
+                          text.clear();
+                          fromShare = false;
+                          sender = null;
+                        });
+                      }
                       if (context.mounted) context.go('/talepler?id=${r.id}');
                     }
                   },
@@ -423,7 +433,8 @@ class RequestDetail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final s = ref.watch(authProvider)!;
+    final s = ref.watch(authProvider);
+    if (s == null) return const SizedBox.shrink();
     final st = ref.watch(requestActionsProvider);
     final act = ref.read(requestActionsProvider.notifier);
     final r = request;
@@ -440,7 +451,8 @@ class RequestDetail extends ConsumerWidget {
     if (r.open) {
       if (isCounterpart && r.awaitingCounterpart) {
         decision.addAll([
-          GoldPill(label: l.acceptSwap, busy: busy, onPressed: () => act.counterpartAnswer(r, true)),
+          GhostPill(label: l.decline, height: 48, expand: true, onPressed: busy ? null : () => act.counterpartAnswer(r, false)),
+          GoldPill(label: l.acceptSwap, busy: busy && st.step == 'accept', onPressed: busy ? null : () => act.counterpartAnswer(r, true)),
         ]);
       } else if (manager) {
         decision.addAll([
@@ -462,10 +474,8 @@ class RequestDetail extends ConsumerWidget {
           color: Hc.navyDeep,
           padding: EdgeInsets.fromLTRB(pad, pad - 4, pad, pad - 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text(upperTr('${statusName(l, r)} · ${sourceName(l, r.source)} · ${dmHm(context, r.created)}'),
-                  style: Ht.mono(11, spacing: .14, color: Hc.sunPale)),
-            ]),
+            Text(upperTr('${statusName(l, r, viewer: s.employeeId)} · ${sourceName(l, r.source)} · ${dmHm(context, r.created)}'),
+                style: Ht.mono(11, spacing: .14, color: Hc.sunPale, height: 1.5)),
             const SizedBox(height: 10),
             Text.rich(
               TextSpan(children: [
@@ -597,6 +607,29 @@ class _DiffLine extends StatelessWidget {
     final l = L10n.of(context);
     Shift sh(String code) => Shift.parse(code.split('/').first);
     final from = sh(d.from), to = sh(d.to);
+    if (compact) {
+      // A phone has no room for both cells side by side with their position
+      // names: before on one line, after on the next.
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hc.line2))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text.rich(TextSpan(children: [
+            TextSpan(text: d.employee, style: Ht.sans(14.5, weight: 650)),
+            TextSpan(text: '  ${dayLong(l)[d.day.clamp(0, 6)]}', style: Ht.sans(12.5, color: Hc.muted)),
+          ])),
+          const SizedBox(height: 8),
+          ShiftChip(shift: from, label: diffCell(l, club.config, d.from), height: 30, fontSize: 12.5),
+          const SizedBox(height: 6),
+          Row(children: [
+            const SizedBox(width: 6),
+            const HIconView(HIcon.arrowRight, size: 16, color: Hc.muted),
+            const SizedBox(width: 8),
+            Expanded(child: ShiftChip(shift: to, label: diffCell(l, club.config, d.to), height: 30, fontSize: 12.5, changed: true)),
+          ]),
+        ]),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hc.line2))),

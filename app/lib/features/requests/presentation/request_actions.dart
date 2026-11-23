@@ -1,9 +1,14 @@
+import 'dart:ui' show Locale;
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/data/backend.dart';
 import '../../../core/data/providers.dart';
+import '../../../core/util/format.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../schedule/domain/plan.dart';
 import '../domain/request.dart';
+import 'request_card.dart' show diffCell;
 
 part 'request_actions.g.dart';
 
@@ -107,15 +112,29 @@ class RequestActions extends _$RequestActions {
   Future<ShiftRequest> _checkAndSave(ShiftRequest r) async {
     final check = await _check(r);
     var next = r.copyWith(check: check);
-    if (check != null) {
+    // Nothing to explain when the check proposes no change.
+    if (check != null && check.diff.isEmpty) {
+      next = next.copyWith(explanation: '');
+    } else if (check != null) {
       final club = await ref.read(clubProvider.future);
       final emp = club.byId(r.employeeId);
+      final l = lookupL10n(ref.read(appLocaleProvider) ?? const Locale('tr'));
       try {
         final text = await _b.explain({
           'intent': r.parsed == null ? null : intentCode(r.parsed!.intent),
           'employee': emp?.name,
           'counterpart': club.byId(r.counterpartId)?.name,
-          'diff': [for (final d in check.diff) d.toJson()],
+          // The changed cells in the words the screen uses, so the
+          // explanation reads like the table above it.
+          'changes': [
+            for (final d in check.diff)
+              {
+                'employee': d.employee,
+                'day': dayLong(l)[d.day.clamp(0, 6)],
+                'from': diffCell(l, club.config, d.from),
+                'to': diffCell(l, club.config, d.to),
+              },
+          ],
           'n_violations': check.violations.length,
           'violations': [for (final v in check.violations.take(5)) v.messageTr],
           'accepted': check.accepted,
@@ -204,7 +223,7 @@ class RequestActions extends _$RequestActions {
   Future<void> counterpartAnswer(ShiftRequest r, bool accept) async {
     state = RequestActionState(busyId: r.id, step: accept ? 'accept' : 'reject');
     try {
-      await _b.setRequestStatus(r.id, accept ? RequestStatus.counterpartAccepted : RequestStatus.rejected);
+      await _b.setRequestStatus(r.id, accept ? RequestStatus.counterpartAccepted : RequestStatus.counterpartDeclined);
       await _b.audit(accept ? 'swap_accept' : 'swap_decline', r.id, const {});
       ref.invalidate(requestsProvider);
       state = const RequestActionState();

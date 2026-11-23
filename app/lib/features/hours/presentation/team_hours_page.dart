@@ -23,9 +23,7 @@ class TeamHoursPage extends ConsumerWidget {
     final season = ref.watch(seasonOvertimeProvider);
     final wide = isWide(context);
     if (view == null) {
-      return PageFrame(location: '/ekip', children: [
-        Padding(padding: const EdgeInsets.all(60), child: Center(child: Text(l.noPlanYet, style: Ht.sans(16, color: Hc.muted)))),
-      ]);
+      return PageFrame(location: '/ekip', hero: HeroMessage(text: l.noPlanYet), children: const []);
     }
     final cfg = view.club.config;
     final staff = view.club.planned;
@@ -111,10 +109,7 @@ class TeamHoursPage extends ConsumerWidget {
         const SizedBox(height: 14),
       ]),
     );
-    return PageFrame(location: '/ekip', children: [
-      head,
-      SizedBox(height: wide ? 40 : 20),
-      if (wide) ...[const WeaveBand(), const SizedBox(height: 40)],
+    return PageFrame(location: '/ekip', hero: head, children: [
       Padding(padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 14), child: card),
     ]);
   }

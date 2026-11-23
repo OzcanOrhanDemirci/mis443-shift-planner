@@ -158,10 +158,11 @@ class RequestCheck {
       };
 }
 
-enum RequestStatus { pending, counterpartAccepted, approved, rejected, needsClarification }
+enum RequestStatus { pending, counterpartAccepted, counterpartDeclined, approved, rejected, needsClarification }
 
 RequestStatus statusFrom(String? s) => switch (s) {
       'counterpart_accepted' => RequestStatus.counterpartAccepted,
+      'counterpart_declined' => RequestStatus.counterpartDeclined,
       'approved' => RequestStatus.approved,
       'rejected' => RequestStatus.rejected,
       'needs_clarification' => RequestStatus.needsClarification,
@@ -171,6 +172,7 @@ RequestStatus statusFrom(String? s) => switch (s) {
 String statusCode(RequestStatus s) => switch (s) {
       RequestStatus.pending => 'pending',
       RequestStatus.counterpartAccepted => 'counterpart_accepted',
+      RequestStatus.counterpartDeclined => 'counterpart_declined',
       RequestStatus.approved => 'approved',
       RequestStatus.rejected => 'rejected',
       RequestStatus.needsClarification => 'needs_clarification',
@@ -210,6 +212,9 @@ class ShiftRequest {
   final DateTime created;
 
   bool get isSwap => parsed?.intent == ReqIntent.swap;
+
+  /// Still waiting for someone. A swap the counterpart declined is closed:
+  /// nobody can approve it any more.
   bool get open =>
       status == RequestStatus.pending ||
       status == RequestStatus.counterpartAccepted ||

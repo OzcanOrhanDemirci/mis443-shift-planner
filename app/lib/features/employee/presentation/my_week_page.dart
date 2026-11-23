@@ -23,7 +23,9 @@ class MyWeekPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final wide = isWide(context);
-    final s = ref.watch(authProvider)!;
+    // Signing out rebuilds this page once before the router leaves it.
+    final s = ref.watch(authProvider);
+    if (s == null) return const SizedBox.shrink();
     final view = ref.watch(publishedViewProvider);
     final reqs = ref.watch(requestsProvider).value ?? const [];
     final season = ref.watch(seasonOvertimeProvider);
@@ -45,10 +47,9 @@ class MyWeekPage extends ConsumerWidget {
     );
 
     if (view == null || emp == null) {
-      return PageFrame(location: '/haftam', children: [
-        head,
+      return PageFrame(location: '/haftam', hero: head, children: [
         Padding(
-          padding: EdgeInsets.all(wide ? 0 : 14).copyWith(top: 30),
+          padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 14),
           child: PaperCard(padding: const EdgeInsets.all(28), child: Text(l.noPublishedPlan, style: Ht.sans(15, color: Hc.muted))),
         ),
       ]);
@@ -77,7 +78,12 @@ class MyWeekPage extends ConsumerWidget {
               Text(upperTr(dayLong(l)[d]), style: Ht.mono(10.5, spacing: .14, color: today ? const Color(0xFFE9C27A) : Hc.muted)),
               Text('${date.day}', style: Ht.serif(34, weight: 420, height: 1.05, color: today ? Hc.cream : Hc.ink)),
               const SizedBox(height: 10),
-              ShiftChip(shift: a.shift, overtime: a.overtimeH),
+              // A rest or leave chip is see-through; on today's navy card it
+              // gets a paper backing to stay readable.
+              DecoratedBox(
+                decoration: BoxDecoration(color: today ? Hc.paper : null, borderRadius: BorderRadius.circular(15)),
+                child: ShiftChip(shift: a.shift, overtime: a.overtimeH),
+              ),
               const SizedBox(height: 8),
               Text(
                 a.shift.works && a.position != null
@@ -145,16 +151,14 @@ class MyWeekPage extends ConsumerWidget {
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: Ht.serif(15, italic: true, weight: 380, opsz: 16)),
                 ),
                 const SizedBox(width: 10),
-                Text(statusName(l, r), style: Ht.sans(12.5, weight: 650, color: Hc.muted)),
+                Text(statusName(l, r, viewer: me), style: Ht.sans(12.5, weight: 650, color: Hc.muted)),
               ]),
             ),
           ),
       ]),
     );
 
-    return PageFrame(location: '/haftam', children: [
-      head,
-      SizedBox(height: wide ? 36 : 20),
+    return PageFrame(location: '/haftam', hero: head, children: [
       Padding(padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 14), child: days),
       SizedBox(height: wide ? 28 : 16),
       if (wide)

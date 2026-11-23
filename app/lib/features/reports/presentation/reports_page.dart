@@ -227,12 +227,9 @@ class ReportsPage extends ConsumerWidget {
 
     return PageFrame(
       location: '/raporlar',
+      hero: head,
       children: [
-        head,
-        SizedBox(height: wide ? 40 : 20),
         if (wide) ...[
-          const WeaveBand(),
-          const SizedBox(height: 40),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

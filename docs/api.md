@@ -59,7 +59,7 @@ data next to its own fields, as the app reads it from PocketBase
 
 ## GET /health
 
-`{"status": "ok", "solver": "ga", "llm": "mock" | "configured"}`
+`{"status": "ok", "solver": "memetic_ga", "llm": "mock" | "configured"}`
 
 ## GET /sample (any user)
 
@@ -88,18 +88,24 @@ informational; PocketBase assigns the record ids.
     "season_ot_so_far": {"e16": 24.0},
     "prev_tail": {"e16": [1, 1, 0, 1, 1, 1]}
   },
-  "method": "ga",
+  "method": "memetic_ga",
   "seed": 3,
   "params": {"population": 40},
   "business": "...", "employees": [...], "settings": {...}
 }
 ```
 
-The service offers only the product's solver, `ga` (also the default); any
-other `method` returns 400. The comparison methods (greedy, hill climbing,
-annealing, CP-SAT) run in the notebook and experiments only. `params` may tune
-only the solver's own parameters (unknown key: 400); `population` is at most
-200, `max_generations` at most 1000, `patience` at most 200.
+The service offers only the product's solver, `memetic_ga` (also the
+default): the genetic algorithm with local search on its best plans. Any other
+`method` returns 400. The comparison methods (greedy, hill climbing, annealing,
+the plain GA, CP-SAT) run in the notebook and experiments only. `params` may
+tune only the solver's own parameters (unknown key: 400); `population` is at
+most 200, `max_generations` at most 1000, `patience` at most 200, and the
+local-search ones `ls_every` at most 100, `ls_count` at most 10, `ls_budget`
+at most 200, `ls_final_budget` at most 1000 (each at least 1).
+
+A week of the sample club (26 people) answers in about 3 to 5 seconds with
+the default parameters.
 
 Response: `plan` (schema below), `evaluation` (`objective_try`, `breakdown`,
 `metrics`), `violations` (list), `solver_info` (`solver`, `runtime_s`, `status`).
