@@ -138,7 +138,7 @@ def get_llm(user: PBUser, scenario: Scenario) -> LLMClient:
     """Live LLM when configured, MockLLM otherwise; budget-gated."""
     _check_llm_budget(user)
     if os.environ.get("LLM_API_KEY"):
-        return LLMClient(mode=os.environ.get("LLM_MODE", "replay"))
+        return LLMClient(mode=os.environ.get("LLM_MODE", "live"))
     mock = MockLLM()
     mock.bind_scenario(scenario)
     return mock
