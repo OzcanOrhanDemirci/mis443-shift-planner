@@ -66,7 +66,8 @@ def git_commit() -> str:
 def git_dirty() -> bool:
     try:
         out = subprocess.check_output(
-            ["git", "status", "--porcelain", "--", "engine/src", "scripts"],
+            ["git", "status", "--porcelain", "--untracked-files=no", "--",
+             "engine/src", "scripts/run_experiments.py"],
             cwd=ROOT, text=True)
         return bool(out.strip())
     except Exception:  # noqa: BLE001
