@@ -138,7 +138,11 @@ def load_scenario(path: str | Path | None = None) -> Scenario:
     path = Path(path)
     with path.open(encoding="utf-8") as f:
         raw = json.load(f)
+    return scenario_from_dict(raw)
 
+
+def scenario_from_dict(raw: dict[str, Any]) -> Scenario:
+    """Build and validate a scenario from its parsed JSON form."""
     try:
         meta = raw["meta"]
         season = raw["season"]
