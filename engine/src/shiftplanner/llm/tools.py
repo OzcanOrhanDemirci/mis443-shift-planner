@@ -108,15 +108,37 @@ def propose_repair(ac: AgentContext, employee: str, date_expr: str,
     out = repair_for_event(ac.plan, ac.ctx, ac.scenario, ev, seed=7)
     return {
         "applied": False,
+        # an empty diff means something different for someone who is off
+        "currently_assigned": _assignment(ac, ac.scenario.emp_index[emp.id], d),
         "n_changed": out.n_changed,
         "diff": out.diff[:10],
         "violations": [v.to_dict() for v in out.violations],
     }
 
 
-def explain_violation(ac: AgentContext, rule: str) -> dict:
-    vs = [v.to_dict() for v in validate(ac.plan, ac.ctx, ac.scenario) if v.rule == rule.upper()]
+def explain_violation(ac: AgentContext, rule: str | None = None) -> dict:
+    """The plan's hard-rule violations: of one rule, or of all when none is named."""
+    found = validate(ac.plan, ac.ctx, ac.scenario)
+    if not rule:
+        by_rule: dict[str, int] = {}
+        for v in found:
+            by_rule[v.rule] = by_rule.get(v.rule, 0) + 1
+        return {"rule": "ALL", "count": len(found), "by_rule": by_rule,
+                "violations": [v.to_dict() for v in found[:8]]}
+    vs = [v.to_dict() for v in found if v.rule == rule.upper()]
     return {"rule": rule.upper(), "count": len(vs), "violations": vs[:5]}
+
+
+def _assignment(ac: AgentContext, i: int, d: int) -> str:
+    s = int(ac.plan.shift[i, d])
+    code = SHIFT_CODES[s] if s < len(SHIFT_CODES) else "?"
+    if s in (MORNING, EVENING, NIGHT):
+        return f"{code}/{ac.scenario.positions[int(ac.plan.pos[i, d])]}"
+    return code
+
+
+def _soft_cost(ev) -> float:
+    return ev.objective_try - ev.breakdown.get("hard_violations", 0.0)
 
 
 def what_if(ac: AgentContext, employee: str, date_expr: str) -> dict:
@@ -133,11 +155,15 @@ def what_if(ac: AgentContext, employee: str, date_expr: str) -> dict:
         cand.pos[i, d] = -1
         cand.ot[i, d] = 0
     after = evaluate(cand, ac.ctx, ac.scenario, collect_violations=False)
+    # the objective adds a large penalty per broken hard rule; a manager
+    # asking about cost wants the money and the broken rules apart
     return {
-        "objective_before": before.objective_try,
-        "objective_after": after.objective_try,
-        "delta_try": after.objective_try - before.objective_try,
-        "understaffed_delta": after.metrics["understaffed_hours"] - before.metrics["understaffed_hours"],
+        "currently_assigned": _assignment(ac, i, d),
+        "cost_delta_try": round(_soft_cost(after) - _soft_cost(before), 2),
+        "new_hard_violations": int(after.metrics["n_hard_violations"]
+                                   - before.metrics["n_hard_violations"]),
+        "understaffed_hours_delta": after.metrics["understaffed_hours"]
+        - before.metrics["understaffed_hours"],
     }
 
 

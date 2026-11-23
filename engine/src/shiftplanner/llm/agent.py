@@ -9,6 +9,7 @@ from __future__ import annotations
 import inspect
 import json
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from .client import LLMClient, LLMError
 from .prompts import AGENT_SCHEMA, AGENT_SYSTEM_V2
@@ -36,13 +37,18 @@ def _call_tool(fn, ac: AgentContext, raw_args: dict) -> tuple[dict, dict]:
 
 
 def run_agent(
-    question: str, ac: AgentContext, llm: LLMClient, max_steps: int = MAX_STEPS
+    question: str, ac: AgentContext, llm: LLMClient, max_steps: int = MAX_STEPS,
+    today: date | None = None,
 ) -> AgentReply:
+    week_start = ac.ctx.week_start
+    context = [f"The plan week is {week_start.isoformat()} (Monday) to "
+               f"{(week_start + timedelta(days=6)).isoformat()} (Sunday)."]
+    if today is not None:
+        context.append(f"Today is {today.isoformat()}.")
+    context.append("Position codes: " + ", ".join(ac.scenario.positions) + ".")
     messages = [
         {"role": "system", "content": AGENT_SYSTEM_V2},
-        {"role": "user", "content":
-            f"The plan week starts on {ac.ctx.week_start.isoformat()} (Monday).\n\n"
-            f"{question}"},
+        {"role": "user", "content": " ".join(context) + f"\n\n{question}"},
     ]
     trace: list[dict] = []
     for _ in range(max_steps):

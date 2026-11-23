@@ -404,5 +404,6 @@ async def agent(req: AgentRequest, user: PBUser = Depends(require_manager)):
     ctx = _build_ctx(req.week, scenario)
     plan = _parse_plan(req.plan, scenario)
     llm = get_llm(user, scenario)
-    reply = run_agent(req.question, AgentContext(scenario, ctx, plan), llm)
+    reply = run_agent(req.question, AgentContext(scenario, ctx, plan), llm,
+                      today=date.today())
     return {"answer": reply.answer, "proposed_action": reply.proposed_action}

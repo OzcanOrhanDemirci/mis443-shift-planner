@@ -113,6 +113,7 @@ class LLMClient:
         self.input_tokens = 0
         self.output_tokens = 0
         self.last_error: LLMError | None = None
+        self.replayed: set[str] = set()  # cache files this client has read
 
     # ------------------------------------------------------------------ api
     def chat(
@@ -134,6 +135,7 @@ class LLMClient:
 
         if self.mode in ("replay", "record") and path.exists():
             data = json.loads(path.read_text(encoding="utf-8"))
+            self.replayed.add(path.name)
             return LLMResponse(data["content"], data["model"], True,
                                data.get("input_tokens", 0),
                                data.get("output_tokens", 0),

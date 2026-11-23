@@ -538,6 +538,7 @@ def test_agent_end_to_end_with_mock(scenario):
 
 
 def test_agent_tools_direct(scenario):
+    from shiftplanner.llm.tools import check_change, explain_violation, what_if
     state = generate_week(scenario, seed=9)
     plan, _ = greedy.solve(state.ctx, scenario, seed=9)
     ac = AgentContext(scenario, state.ctx, plan)
@@ -545,6 +546,52 @@ def test_agent_tools_direct(scenario):
     assert "date" in w and isinstance(w["working"], list)
     h = employee_hours(ac, "Ali")
     assert h["employee"] == "Ali" and h["weekly_hours"] >= 0
+    # no rule named: every rule at once
+    all_rules = explain_violation(ac)
+    assert all_rules["rule"] == "ALL" and all_rules["count"] == sum(all_rules["by_rule"].values())
+    # money and broken rules are reported apart, not as one penalised objective
+    day = state.ctx.week_start.isoformat()
+    wi = what_if(ac, "Ali", day)
+    assert {"cost_delta_try", "new_hard_violations", "currently_assigned"} <= set(wi)
+    assert abs(wi["cost_delta_try"]) < 100_000
+    # a word instead of a code is an error the model can read, not a crash
+    assert "error" in check_change(ac, "Ali", day, "EVENING", "kasa")
+    assert "error" in check_change(ac, "Ali", day, "AFTERNOON")
+
+
+def test_agent_first_message_carries_week_today_and_positions(scenario):
+    from datetime import date as _date
+    state = generate_week(scenario, seed=9)
+    plan, _ = greedy.solve(state.ctx, scenario, seed=9)
+    mock = MockLLM()
+    run_agent("Yarın kim var?", AgentContext(scenario, state.ctx, plan), mock,
+              today=_date(2026, 7, 8))
+    first = mock.calls[0][1]["content"]
+    assert state.ctx.week_start.isoformat() in first and "Today is 2026-07-08" in first
+    assert all(p in first for p in scenario.positions)
+
+
+def test_parse_asks_when_no_day_can_be_resolved(scenario):
+    class Scripted(MockLLM):
+        def chat(self, messages, **kw):
+            from shiftplanner.llm.client import LLMResponse
+            return LLMResponse(
+                '{"intent": "absence", "employee": "Ece", "counterpart": null, '
+                '"date_expressions": ["o gün"], "shift": null, "reason": null, '
+                '"urgency": "future", "confidence": 0.6, '
+                '"needs_clarification": false, "clarification_question": null}',
+                "mock", cached=True)
+
+    pr = parse_message("yokum ben o gün", "Ece", SENT, scenario, Scripted())
+    assert pr.resolved_dates == [None]
+    assert pr.needs_clarification and pr.clarification_question == "Hangi gün için?"
+
+
+def test_date_metric_treats_unresolved_as_no_date():
+    from shiftplanner.llm.metrics import _dates_match
+    assert _dates_match([None], []) and _dates_match([], [None]) and _dates_match([], [])
+    assert _dates_match(["2026-07-16", None], ["2026-07-16"])
+    assert not _dates_match(["2026-07-16"], []) and not _dates_match([], ["2026-07-16"])
 
 
 # ------------------------------------------------------------------ llm_only

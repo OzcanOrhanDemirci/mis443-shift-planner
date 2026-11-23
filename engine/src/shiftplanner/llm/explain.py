@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from ..scenario import Scenario, normalize_name
 from .client import LLMClient, LLMError
-from .prompts import EXPLAIN_SYSTEM_V1, EXPLAIN_USER_V1
+from .prompts import EXPLAIN_SYSTEM_V2, EXPLAIN_USER_V1
 
 _NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
@@ -71,10 +71,10 @@ def explain_facts(
     if llm is not None:
         try:
             resp = llm.chat(
-                [{"role": "system", "content": EXPLAIN_SYSTEM_V1},
+                [{"role": "system", "content": EXPLAIN_SYSTEM_V2},
                  {"role": "user", "content": EXPLAIN_USER_V1.format(
                      facts=json.dumps(facts, ensure_ascii=False))}],
-                prompt_version="explain_v1", effort="low",
+                prompt_version="explain_v2", effort="low",
             )
             text = resp.content.strip()
             if validate_explanation(text, facts, scenario):

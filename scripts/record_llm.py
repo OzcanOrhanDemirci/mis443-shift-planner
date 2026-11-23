@@ -36,6 +36,8 @@ from shiftplanner.simulator import generate_week  # noqa: E402
 from shiftplanner.solvers import llm_only  # noqa: E402
 
 N_EXPLAIN = 5
+PLAN_SEED = 101  # the LLM-only weeks are generate_week(seed=PLAN_SEED + w)
+PARTS = ("parse", "plan", "explain")
 KEY_VAR = "ANTHROPIC_API_KEY"
 # errors that will repeat on every call: stop instead of failing 128 times
 FATAL_REASONS = ("auth", "config")
@@ -93,6 +95,10 @@ def main() -> int:
     ap.add_argument("--env-file", type=Path, default=None,
                     help="file with ANTHROPIC_API_KEY=... (default: .env in the repository root)")
     ap.add_argument("--model", default=None, help="model id (default: LLM_MODEL or claude-haiku-5-5)")
+    ap.add_argument("--parts", default=",".join(PARTS),
+                    help="what to record, comma separated: parse, plan, explain")
+    ap.add_argument("--split", choices=("all", "dev", "test"), default="all",
+                    help="which half of the labeled messages to parse")
     ap.add_argument("--cache-dir", type=Path, default=None,
                     help="where the replies are written (default: data/llm_cache)")
     args = ap.parse_args()
@@ -103,18 +109,24 @@ def main() -> int:
         return 2
     key, key_source = find_key(env_file)
 
+    parts = [x.strip() for x in args.parts.split(",") if x.strip()]
+    if not parts or set(parts) - set(PARTS):
+        print(f"--parts takes a comma separated list of: {', '.join(PARTS)}")
+        return 2
     scenario = load_scenario()
-    dataset = load_dataset()
+    dataset = [r for r in load_dataset()
+               if "parse" in parts and args.split in ("all", r["split"])]
     n_parse = len(dataset)
-    n_plan = args.weeks
-    total = n_parse + n_plan + N_EXPLAIN
+    n_plan = args.weeks if "plan" in parts else 0
+    n_explain = N_EXPLAIN if "explain" in parts else 0
+    total = n_parse + n_plan + n_explain
     est_tokens = total * 2600  # rough: ~2.1k in + ~0.5k out per call
     est_cost = total * (2100 * PRICE_INPUT_PER_MTOK + 500 * PRICE_OUTPUT_PER_MTOK) / 1e6
 
     client = LLMClient(mode="record", api_key=key, model=args.model,
                        cache_dir=args.cache_dir)
     print(f"{total} LLM calls planned "
-          f"({n_parse} parse, {n_plan} plan, {N_EXPLAIN} explain), "
+          f"({n_parse} parse, {n_plan} plan, {n_explain} explain), "
           f"roughly {est_tokens:,} tokens, about ${est_cost:.2f}.")
     print(f"Model: {client.model}. Cache: {client.cache_dir} "
           f"({count_cache_files(client.cache_dir)} replies recorded so far; "
@@ -149,13 +161,13 @@ def main() -> int:
                 ok += 1
             elif failed(f"parse {rec['id']}", str(client.last_error or "unreadable reply")):
                 return
-            if (i + 1) % 20 == 0:
+            if (i + 1) % 20 == 0 or i + 1 == n_parse:
                 print(f"  parse {i + 1}/{n_parse}")
 
-        for w in range(args.weeks):
+        for w in range(n_plan):
             client.last_error = None
-            state = generate_week(scenario, seed=101 + w)
-            _, info = llm_only.solve(state.ctx, scenario, seed=101 + w, llm=client)
+            state = generate_week(scenario, seed=PLAN_SEED + w)
+            _, info = llm_only.solve(state.ctx, scenario, seed=PLAN_SEED + w, llm=client)
             print(f"  plan week {w + 1}: status={info.status}")
             if info.status in ("ok", "empty"):
                 ok += 1
@@ -163,7 +175,7 @@ def main() -> int:
                         (info.extra or {}).get("detail") or info.status):
                 return
 
-        for k in range(N_EXPLAIN):
+        for k in range(n_explain):
             client.last_error = None
             explain_facts(sample_facts(scenario, k), scenario, client)
             if client.last_error is None:
