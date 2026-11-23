@@ -1,9 +1,21 @@
 """Full experiment run (plan §9.1): 200 simulated weeks x all methods.
 
-Every method gets the SAME weeks and the SAME disruptions. Output:
-results/experiments.csv (one row per method-week) and
-results/experiments_meta.json (commit, seeds, versions, machine,
-duration). --fast runs 20 weeks with a 5 s CP-SAT limit for a quick check.
+Every method gets the SAME weeks and the SAME disruptions. The algorithmic
+methods (greedy, hill climbing, annealing, GA, memetic GA, CP-SAT) plan the
+week, then share one repair machinery for the disruptions (minimum-change
+memetic GA repair, checker-gated swaps). Output:
+
+* results/experiments.csv: one row per method-week. ``objective_try`` is the
+  realized week's full objective including the 1,000,000 TRY penalty per hard
+  violation; ``soft_objective_try`` is the same without that penalty, and
+  ``n_hard_violations`` counts the violations on their own. ``plan_*``
+  columns score the week-start plan before any disruption.
+* results/experiments_meta.json: commit, seeds, versions, machine, duration.
+
+LLM rows (llm_only, llm_ga) run on the deterministic MockLLM, whose parse is
+the regex baseline: they test the pipeline, not a language model.
+
+--fast runs 20 weeks with a 5 s CP-SAT limit for a quick check.
 """
 from __future__ import annotations
 
@@ -23,19 +35,23 @@ from shiftplanner.evaluate import evaluate  # noqa: E402
 from shiftplanner.llm.mock import MockLLM  # noqa: E402
 from shiftplanner.scenario import load_scenario  # noqa: E402
 from shiftplanner.simulator import (  # noqa: E402
-    generate_week, run_llm_ga, run_method, run_today_practice,
+    MethodResult, generate_week, run_llm_ga, run_method, run_today_practice,
 )
 from shiftplanner.solvers import llm_only  # noqa: E402
+
+FIRST_SEED = 10_000
+SOLVER_METHODS = ("greedy", "hill_climbing", "annealing", "ga", "memetic_ga", "cpsat")
+REPAIR_SOLVER = "memetic_ga"
 
 METRIC_KEYS = [
     "objective_try", "n_hard_violations", "legal_violations",
     "operational_violations", "max_weekly_hours", "n_over_45", "n_over_50",
     "n_over_55", "overtime_hours", "unrecorded_overtime_hours",
     "night_premium_try", "understaffed_hours", "understaffed_peak_hours",
-    "overstaffed_hours", "owner_cash_hours", "key_person_gaps",
-    "runner_streak_violations", "fairness_weekend_off_std",
-    "fairness_overtime_std", "fairness_lowfloor_std", "changes_after_disruptions",
-    "runtime_s", "real_cost_try", "assumed_cost_try", "understaffed_try",
+    "overstaffed_hours", "owner_cash_hours", "owner_night_watch_nights", "key_person_gaps",
+    "peak_inexperience_gaps", "runner_streak_violations",
+    "fairness_weekend_off_std", "fairness_overtime_std", "fairness_lowfloor_std",
+    "real_cost_try", "assumed_cost_try", "understaffed_try",
 ]
 
 
@@ -47,93 +63,92 @@ def git_commit() -> str:
         return "unknown"
 
 
+def git_dirty() -> bool:
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain", "--", "engine/src", "scripts"],
+            cwd=ROOT, text=True)
+        return bool(out.strip())
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def row_for(method: str, seed: int, week_iso: str, res: MethodResult) -> dict:
+    ev = res.evaluation
+    m = ev.metrics
+    row = {"method": method, "seed": seed, "week_start": week_iso}
+    for k in METRIC_KEYS:
+        row[k] = m.get(k, None)
+    row["soft_objective_try"] = ev.objective_try - ev.breakdown.get("hard_violations", 0.0)
+    row["changes"] = res.changes
+    row["runtime_s"] = round(res.runtime_s, 3)
+    ex = res.extra or {}
+    for k in ("plan_objective_try", "plan_violations", "plan_coverage_try"):
+        row[k] = ex.get(k)
+    row["solve_runtime_s"] = round(ex["solve_runtime_s"], 3) if "solve_runtime_s" in ex else None
+    info = ex.get("solve_info")
+    if info is not None:
+        row["solver_status"] = info.status
+        if method == "cpsat" and info.extra:
+            row["cpsat_objective"] = info.extra.get("objective")
+            row["cpsat_bound"] = info.extra.get("bound")
+    return row
+
+
 def run(weeks: int, cpsat_limit: float, out_csv: Path, meta_path: Path) -> None:
     import numpy as np
 
     scenario = load_scenario()
+    penalty = float(scenario.weights["hard_violation_try"])
     mock = MockLLM()
     mock.bind_scenario(scenario)
     rows: list[dict] = []
     t_start = time.time()
 
     try:
-        from shiftplanner.solvers import cpsat as cpsat_mod
+        import ortools  # noqa: F401
+        methods = SOLVER_METHODS
     except ImportError:
-        cpsat_mod = None
+        methods = tuple(m for m in SOLVER_METHODS if m != "cpsat")
+        print("ortools missing: CP-SAT skipped", flush=True)
 
     for i in range(weeks):
-        seed = 10_000 + i
+        seed = FIRST_SEED + i
         state = generate_week(scenario, seed=seed)
         week_iso = state.ctx.week_start.isoformat()
-        results = []
+        results: list[tuple[str, MethodResult]] = [
+            ("today_practice", run_today_practice(state, scenario))]
 
-        res = run_today_practice(state, scenario)
-        results.append(("today_practice", res))
+        for method in methods:
+            kw = {"time_limit_s": cpsat_limit} if method == "cpsat" else {}
+            results.append((method, run_method(
+                state, scenario, method=method, repair_solver=REPAIR_SOLVER, **kw)))
 
-        for method in ("greedy", "hill_climbing", "annealing", "ga"):
-            results.append((method, run_method(state, scenario, method=method)))
-
-        if cpsat_mod is not None:
-            # same disruption flow as run_method, CP-SAT as the solver
-            from shiftplanner.repair import repair_for_event, try_swap
-            from shiftplanner.plan import WeekContext
-            from shiftplanner.simulator import MethodResult, _accumulate
-            import time as _t
-            t0 = _t.perf_counter()
-            plan, info = cpsat_mod.solve(state.ctx, scenario, seed=seed,
-                                         time_limit_s=cpsat_limit)
-            changes = 0
-            cur_ctx = state.ctx
-            for ev in state.disruptions:
-                if ev.kind == "swap":
-                    out = try_swap(plan, cur_ctx, scenario, ev)
-                    if out.accepted and out.n_changed:
-                        plan = out.plan
-                        changes += out.n_changed
-                else:
-                    out = repair_for_event(plan, cur_ctx, scenario, ev,
-                                           seed=seed * 31 + ev.day,
-                                           hot_days=state.hot_days)
-                    plan = out.plan
-                    cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
-                    changes += out.n_changed
-            final_ctx = WeekContext(
-                week_start=state.ctx.week_start, days=state.ctx.days,
-                demand=cur_ctx.demand, event_nights=state.ctx.event_nights,
-                approved_leaves=cur_ctx.approved_leaves,
-                prev_tail=state.ctx.prev_tail,
-                season_ot_so_far=state.ctx.season_ot_so_far,
-                frozen=None, reference_plan=None,
-                preferences=state.ctx.preferences)
-            results.append(("cpsat", MethodResult(
-                "cpsat", plan, evaluate(plan, final_ctx, scenario),
-                cur_ctx.demand, _t.perf_counter() - t0, changes,
-                {"solver_status": info.status})))
-
+        # LLM-only (MockLLM): the plan is scored as returned, never repaired
+        t0 = time.perf_counter()
         plan, info = llm_only.solve(state.ctx, scenario, seed=seed, llm=mock)
         ev = evaluate(plan, state.ctx, scenario, collect_violations=True)
-        from shiftplanner.simulator import MethodResult
         results.append(("llm_only", MethodResult(
-            "llm_only", plan, ev, state.ctx.demand, info.runtime_s, 0,
-            {"solver_status": info.status})))
+            "llm_only", plan, ev, state.ctx.demand, time.perf_counter() - t0, 0,
+            extra={"llm_status": info.status})))
 
-        results.append(("llm_ga", run_llm_ga(state, scenario, llm=mock)))
+        # LLM+GA (MockLLM parse = regex baseline): memetic GA plans, the
+        # "LLM" reads each message, the shared repair answers it
+        llm_res = run_llm_ga(state, scenario, llm=mock, method="memetic_ga",
+                             repair_solver=REPAIR_SOLVER)
+        results.append(("llm_ga", llm_res))
 
         for method, res in results:
-            m = res.evaluation.metrics
-            row = {
-                "method": method, "seed": seed, "week_start": week_iso,
-                "changes": res.changes,
-            }
-            for k in METRIC_KEYS:
-                row[k] = m.get(k, None)
+            row = row_for(method, seed, week_iso, res)
+            if row.get("plan_objective_try") is not None:
+                row["plan_soft_objective_try"] = (
+                    row["plan_objective_try"] - penalty * row["plan_violations"])
             if method == "llm_only":
-                row["llm_only_invalid_json"] = int(info.status == "invalid_json")
+                row["llm_only_invalid_json"] = int(res.extra["llm_status"] == "invalid_json")
             if method == "llm_ga":
                 row["parse_accuracy"] = res.extra.get("parse_accuracy")
                 row["clarifications"] = res.extra.get("clarifications")
                 row["explain_fallbacks"] = res.extra.get("explain_fallbacks")
-            row["runtime_s"] = res.runtime_s
             rows.append(row)
 
         done = i + 1
@@ -148,18 +163,24 @@ def run(weeks: int, cpsat_limit: float, out_csv: Path, meta_path: Path) -> None:
             if k not in all_keys:
                 all_keys.append(k)
     with out_csv.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=all_keys, restval=None)
+        writer = csv.DictWriter(f, fieldnames=all_keys, restval="")
         writer.writeheader()
         writer.writerows(rows)
 
     meta = {
         "commit": git_commit(),
+        "uncommitted_engine_changes": git_dirty(),
+        "command": " ".join(["python"] + [Path(sys.argv[0]).as_posix().split("/")[-1]] + sys.argv[1:]),
         "n_weeks": weeks,
-        "first_seed": 10_000,
+        "seeds": [FIRST_SEED, FIRST_SEED + weeks - 1],
+        "methods": ["today_practice", *methods, "llm_only", "llm_ga"],
+        "repair_solver": REPAIR_SOLVER,
         "cpsat_time_limit_s": cpsat_limit,
-        "llm": "MockLLM (regex baseline under the hood; no live key used)",
+        "hard_violation_penalty_try": penalty,
+        "llm": "MockLLM (deterministic; parse = regex baseline, no language model, no key)",
         "python": sys.version.split()[0],
         "platform": platform.platform(),
+        "processor": platform.processor(),
         "numpy": np.__version__,
         "duration_s": round(time.time() - t_start, 1),
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
