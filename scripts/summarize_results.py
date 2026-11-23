@@ -3,8 +3,14 @@
     python scripts/summarize_results.py [--csv results/experiments.csv]
 
 Soft cost excludes the 1,000,000 TRY penalty per hard violation; hard
-violations are reported on their own. Every figure in docs/results.md comes
-from this script's output.
+violations are reported on their own. Every 200-week figure in
+docs/results.md comes from this script's output; the real-LLM figures there
+come from scripts/summarize_llm.py.
+
+The two MockLLM rows are printed apart from the methods: they check the
+pipeline and are not language-model results. The LLM+GA row repeats the
+memetic GA row by construction, because the simulator repairs from the true
+event (the manager confirms every request before it changes the plan).
 """
 from __future__ import annotations
 
@@ -42,7 +48,13 @@ def main() -> int:
     def ms(a: np.ndarray, f: str = "{:,.0f}") -> str:
         return (f + " ± " + f).format(a.mean(), a.std())
 
-    order = [m for m in LABEL if m in by]
+    def mean(m: str, k: str, f: str = "{:.1f}") -> str:
+        a = col(m, k)  # a column a method never fills is shown as a dash
+        return f.format(a.mean()) if a.size else "-"
+
+    MOCK = ("llm_only", "llm_ga")
+    order = [m for m in LABEL if m in by and m not in MOCK]
+    mock_rows = [m for m in MOCK if m in by]
     print(f"Run: {meta['n_weeks']} weeks, seeds {meta['seeds'][0]}-{meta['seeds'][1]}, "
           f"commit {meta['commit'][:10]} (uncommitted engine changes: {meta['uncommitted_engine_changes']}), "
           f"{meta['duration_s'] / 60:.0f} min, Python {meta['python']}, numpy {meta['numpy']}, "
@@ -53,14 +65,47 @@ def main() -> int:
           "| Understaffed h | Longest week h | Employee-weeks > 50 h | Unrecorded extra h | Owner at till h "
           "| Owner nights on site | Real money TRY | Runtime s |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    def realized_row(m: str) -> str:
+        return (f"| {LABEL[m]} | {ms(col(m, 'soft_objective_try'))} "
+                f"| {(col(m, 'n_hard_violations') > 0).mean():.1%} | {col(m, 'n_hard_violations').mean():.2f} "
+                f"| {col(m, 'legal_violations').mean():.2f} | {ms(col(m, 'understaffed_hours'), '{:.1f}')} "
+                f"| {col(m, 'max_weekly_hours').mean():.1f} | {col(m, 'n_over_50').mean():.2f} "
+                f"| {mean(m, 'unrecorded_overtime_hours')} | {col(m, 'owner_cash_hours').mean():.1f} "
+                f"| {col(m, 'owner_night_watch_nights').mean():.2f} | {col(m, 'real_cost_try').mean():,.0f} "
+                f"| {col(m, 'runtime_s').mean():.1f} |")
+
     for m in order:
-        print(f"| {LABEL[m]} | {ms(col(m, 'soft_objective_try'))} "
-              f"| {(col(m, 'n_hard_violations') > 0).mean():.1%} | {col(m, 'n_hard_violations').mean():.2f} "
-              f"| {col(m, 'legal_violations').mean():.2f} | {ms(col(m, 'understaffed_hours'), '{:.1f}')} "
-              f"| {col(m, 'max_weekly_hours').mean():.1f} | {col(m, 'n_over_50').mean():.2f} "
-              f"| {col(m, 'unrecorded_overtime_hours').mean():.1f} | {col(m, 'owner_cash_hours').mean():.1f} "
-              f"| {col(m, 'owner_night_watch_nights').mean():.2f} | {col(m, 'real_cost_try').mean():,.0f} "
-              f"| {col(m, 'runtime_s').mean():.1f} |")
+        print(realized_row(m))
+
+    ref_r = col("cpsat", "soft_objective_try") if "cpsat" in by else None
+    if ref_r is not None:
+        print("\nRealized week against CP-SAT's (same weeks, same repair):")
+        for m in order:
+            if m in ("today_practice", "cpsat"):
+                continue
+            s_ = col(m, "soft_objective_try")
+            print(f"  {LABEL[m]}: {100 * (s_.mean() / ref_r.mean() - 1):+.1f}%, "
+                  f"cheaper than CP-SAT's week in {(s_ < ref_r).mean():.1%} of weeks")
+
+    print("\nHours and money behind the realized week:\n")
+    print("| Method | Overtime h | Real money TRY (overtime + event premium) | Understaffing TRY "
+          "| Weeks with someone > 50 h | Longest single week h | Plan changes after disruptions |")
+    print("|---|---|---|---|---|---|---|")
+    for m in order:
+        print(f"| {LABEL[m]} | {col(m, 'overtime_hours').mean():.1f} | {col(m, 'real_cost_try').mean():,.0f} "
+              f"| {col(m, 'understaffed_try').mean():,.0f} | {(col(m, 'n_over_50') > 0).mean():.1%} "
+              f"| {col(m, 'max_weekly_hours').max():.0f} | {col(m, 'changes').mean():.1f} |")
+
+    print("\nPeak coverage, key people and fairness in the realized week "
+          "(spread = standard deviation across the day staff):\n")
+    print("| Method | Understaffed peak h | Key-person gaps | Runner streaks | Employees > 45 h "
+          "| Weekend-off spread | Overtime spread h | Low-floor spread |")
+    print("|---|---|---|---|---|---|---|---|")
+    for m in order:
+        print(f"| {LABEL[m]} | {col(m, 'understaffed_peak_hours').mean():.1f} "
+              f"| {col(m, 'key_person_gaps').mean():.2f} | {col(m, 'runner_streak_violations').mean():.2f} "
+              f"| {col(m, 'n_over_45').mean():.2f} | {col(m, 'fairness_weekend_off_std').mean():.2f} "
+              f"| {col(m, 'fairness_overtime_std').mean():.2f} | {col(m, 'fairness_lowfloor_std').mean():.2f} |")
 
     print("\nWeek-start plan (before disruptions), planners only:\n")
     print("| Planner | Full evaluator TRY | Gap to CP-SAT | CP-SAT objective terms TRY | Gap to CP-SAT "
@@ -89,12 +134,26 @@ def main() -> int:
         print(f"Memetic GA plan cheaper than the plain GA's in {(ms_ < ga_).mean():.1%} of weeks.")
 
     print("\nHard violations in total over all weeks (legal / business):")
-    for m in order:
+    for m in order + mock_rows:
         print(f"  {LABEL[m]}: {int(col(m, 'n_hard_violations').sum())} "
-              f"({int(col(m, 'legal_violations').sum())} / {int(col(m, 'operational_violations').sum())})")
+              f"({int(col(m, 'legal_violations').sum())} / {int(col(m, 'operational_violations').sum())})"
+              + (f"; week-start plans: {int(col(m, 'plan_violations').sum())}"
+                 if col(m, 'plan_violations').size else ""))
 
+    if mock_rows:
+        print("\nPipeline check on MockLLM (no language model; not a result about one):\n")
+        print("| Row | Soft cost TRY/week | Weeks with a hard violation | Hard viol./week | Legal viol./week "
+              "| Understaffed h | Longest week h | Employee-weeks > 50 h | Unrecorded extra h | Owner at till h "
+              "| Owner nights on site | Real money TRY | Runtime s |")
+        print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+        for m in mock_rows:
+            print(realized_row(m))
     if "llm_ga" in by:
-        print(f"\nLLM+GA (MockLLM): parse accuracy {col('llm_ga', 'parse_accuracy').mean():.1%}, "
+        same = "memetic_ga" in by and np.array_equal(
+            col("llm_ga", "soft_objective_try"), col("memetic_ga", "soft_objective_try"))
+        print(f"\nLLM+GA (MockLLM): realized weeks identical to the memetic GA's: {same}; "
+              f"keyword-baseline reading of the simulated messages right in "
+              f"{col('llm_ga', 'parse_accuracy').mean():.1%}, "
               f"clarifications {col('llm_ga', 'clarifications').mean():.2f}/week, "
               f"explanation fallbacks {col('llm_ga', 'explain_fallbacks').sum():.0f}")
     if "llm_only" in by:
