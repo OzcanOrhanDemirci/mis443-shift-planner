@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import '../util/format.dart';
 import 'hicons.dart';
 
 /// Plaster page background with a warm wash and paper grain (web.html .page).
@@ -230,7 +231,7 @@ class Kicker extends StatelessWidget {
         children.add(Container(
             width: rule, height: 1, margin: EdgeInsets.symmetric(horizontal: size), color: Hc.muted.withValues(alpha: .5)));
       }
-      children.add(Text(p.toUpperCase(),
+      children.add(Text(upperOf(context, p),
           style: Ht.mono(size, spacing: .18, weight: i == 0 ? 600 : 450, color: i == 0 ? Hc.terra : Hc.muted)));
     }
     return Row(mainAxisSize: MainAxisSize.min, children: children);
@@ -353,7 +354,10 @@ class GoldPill extends StatelessWidget {
             alignment: Alignment.center,
             child: busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Hc.navyDeep))
-                : Text(label, style: Ht.sans(height * .31, weight: 700, color: Hc.navyDeep)),
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1, softWrap: false, style: Ht.sans(height * .31, weight: 700, color: Hc.navyDeep)),
+                  ),
           ),
         ),
       );
@@ -603,7 +607,7 @@ class GroupRule extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: padding,
         child: Row(children: [
-          Text(title.toUpperCase(), style: Ht.mono(11, weight: 600, spacing: .16, color: Hc.ink2)),
+          Text(upperOf(context, title), style: Ht.mono(11, weight: 600, spacing: .16, color: Hc.ink2)),
           const SizedBox(width: 12),
           Text(note, style: Ht.sans(12.5, color: Hc.muted)),
           const SizedBox(width: 12),

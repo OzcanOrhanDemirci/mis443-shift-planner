@@ -175,7 +175,7 @@ class _StatusBadge extends StatelessWidget {
         Container(width: 7, height: 7, decoration: BoxDecoration(color: pub ? Hc.ok : Hc.gold, shape: BoxShape.circle)),
         const SizedBox(width: 7),
         Text(
-          '${pub ? l.statusPublished : l.statusDraft} · v${view.schedule.version}'.toUpperCase(),
+          upperOf(context, '${pub ? l.statusPublished : l.statusDraft} · v${view.schedule.version}'),
           style: Ht.mono(11, weight: 600, spacing: .1, color: pub ? Hc.ok : Hc.sunInk),
         ),
       ]),

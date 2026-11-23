@@ -116,6 +116,7 @@ class ReportsPage extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 16),
                     Text(value, style: Ht.serif(24, weight: 430)),
                   ],
                 ),

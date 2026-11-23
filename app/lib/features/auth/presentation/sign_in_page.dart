@@ -5,6 +5,7 @@ import '../../../app/shell.dart' show StatusBarScrim;
 import '../../../core/data/backend.dart';
 import '../../../core/data/providers.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/util/format.dart';
 import '../../../core/widgets/diorama.dart';
 import '../../../core/widgets/hasir.dart';
 import '../../../l10n/app_localizations.dart';
@@ -53,7 +54,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       if (asEmail != null) {
         await auth.signIn(asEmail, 'ornek');
       } else if (signUp) {
-        if (name.text.trim().isEmpty || business.text.trim().isEmpty) throw BackendError(l.fillAll);
+        if (name.text.trim().isEmpty || business.text.trim().isEmpty || email.text.trim().isEmpty) throw BackendError(l.fillAll);
         if (password.text.length < 8) throw BackendError(l.passwordShort);
         await auth.signUp(
           name: name.text,
@@ -63,7 +64,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
           withSample: sample,
         );
       } else {
-        await auth.signIn(email.text, password.text);
+        if (email.text.trim().isEmpty || password.text.isEmpty) throw BackendError(l.fillAll);
+        await auth.signIn(email.text.trim(), password.text);
       }
     } on BackendError catch (e) {
       if (mounted) setState(() => error = e.message);
@@ -154,7 +156,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             const SizedBox(height: 22),
             Container(height: 1, color: Hc.line),
             const SizedBox(height: 16),
-            Text(l.sampleModeTitle.toUpperCase(), style: Ht.mono(11, spacing: .14, color: Hc.terra, weight: 600)),
+            Text(upperOf(context, l.sampleModeTitle), style: Ht.mono(11, spacing: .14, color: Hc.terra, weight: 600)),
             const SizedBox(height: 6),
             Text(l.sampleModeBody, style: Ht.sans(13.5, color: Hc.ink2, height: 1.45)),
             const SizedBox(height: 12),

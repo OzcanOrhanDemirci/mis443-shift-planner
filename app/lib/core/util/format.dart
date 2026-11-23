@@ -5,7 +5,11 @@ import '../../l10n/app_localizations.dart';
 
 String two(int v) => v.toString().padLeft(2, '0');
 
-String hm(DateTime t) => '${two(t.hour)}:${two(t.minute)}';
+/// Clock time on this device: server timestamps arrive in UTC.
+String hm(DateTime t) {
+  final l = t.toLocal();
+  return '${two(l.hour)}:${two(l.minute)}';
+}
 
 String hmMinutes(int minuteOfDay) => '${two(minuteOfDay ~/ 60)}:${two(minuteOfDay % 60)}';
 
@@ -14,12 +18,18 @@ String localeOf(BuildContext c) => Localizations.localeOf(c).languageCode;
 /// Uppercase that knows Turkish i/İ and ı/I.
 String upperTr(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
 
+/// Uppercase in the language on screen: Turkish letters only in Turkish.
+String upperOf(BuildContext c, String s) => localeOf(c) == 'tr' ? upperTr(s) : s.toUpperCase();
+
 List<String> dayShort(L10n l) => [l.dMon, l.dTue, l.dWed, l.dThu, l.dFri, l.dSat, l.dSun];
 List<String> dayLong(L10n l) => [l.dlMon, l.dlTue, l.dlWed, l.dlThu, l.dlFri, l.dlSat, l.dlSun];
 
 String monthName(BuildContext c, DateTime d) => DateFormat.MMMM(localeOf(c)).format(d);
 
-String dmHm(BuildContext c, DateTime t) => '${t.day} ${DateFormat.MMM(localeOf(c)).format(t)} ${hm(t)}';
+String dmHm(BuildContext c, DateTime t) {
+  final l = t.toLocal();
+  return '${l.day} ${DateFormat.MMM(localeOf(c)).format(l)} ${hm(l)}';
+}
 
 String weekRangeShort(L10n l, DateTime? w) {
   if (w == null) return '';
