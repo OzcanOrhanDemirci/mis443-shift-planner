@@ -188,6 +188,75 @@ engine\.venv\Scripts\python -m pytest server\tests
 
 CI runs them on Linux with the pinned Linux binary.
 
+## Presentation on a Mac
+
+**Not built or run on a Mac yet.** This section lists what that work will
+meet, so the classroom setup is known before the day. For the presentation
+everything runs on the one Mac: PocketBase, the engine and the macOS build of
+the app, all on `127.0.0.1`. Nothing depends on the Windows PC, on a tunnel
+or on the classroom network; only the live LLM needs the internet.
+
+**Server side.** Nothing in `server/`, `service/` or `engine/` is tied to
+Windows; only the scripts under `scripts/windows` and `server/download.ps1`
+are (PowerShell). On the Mac the same steps are done by hand, or by two small
+shell scripts still to be written:
+
+1. Python 3.12 or newer:
+   `python3 -m venv engine/.venv && engine/.venv/bin/pip install -e "engine[service]"`
+2. The pinned PocketBase for Apple silicon, `pocketbase_0.40.6_darwin_arm64.zip`
+   from the same release (SHA256
+   `7f2f7544e9ee5994ab69f84b22a4ab9a3bcfed58c1dad7206d05ebeb753f968b`),
+   unzipped to `server/bin/pocketbase`. Downloaded with `curl` it runs as it
+   is; downloaded with a browser it is quarantined until
+   `xattr -d com.apple.quarantine server/bin/pocketbase`.
+3. The data. Either a fresh sample club (`server/seed_dev.py`, which gives a
+   manager and one employee account but no published weeks and no requests),
+   or the state of the Windows development instance: make a backup there
+   (admin UI, Settings, Backups), copy the zip to the Mac and unzip it into
+   the empty data directory before the first start. The zip is the data
+   directory itself (`data.db` and its companions); the accounts and their
+   passwords come with it.
+4. Two processes, each in its own Terminal tab:
+
+   ```sh
+   server/bin/pocketbase serve --http 127.0.0.1:8190 \
+       --dir server/pb_data/dev --migrationsDir server/pb_migrations
+
+   cd service && PB_URL=http://127.0.0.1:8190 PYTHONIOENCODING=utf-8 \
+       ../engine/.venv/bin/python -m uvicorn app:app \
+       --host 127.0.0.1 --port 8191 --no-access-log
+   ```
+
+5. The language model. With `ANTHROPIC_API_KEY` in the engine's environment
+   the requests are read by the live model, which needs the internet; if the
+   key is set and the network is down, reading a message fails with "LLM
+   unavailable" instead of falling back. Without the key the engine answers
+   with its MockLLM (keyword reading, template explanation) and needs no
+   network. So the engine is started with the key when the classroom network
+   is trusted and without it otherwise; try both at home, once with Wi-Fi off.
+
+**The app.** The repository has no `macos/` runner yet.
+
+- `flutter create --platforms=macos .` in `app/` adds it. The packages in use
+  (`pocketbase`, `http`, `shared_preferences`, `go_router`, `flutter_riverpod`,
+  `intl`) all support macOS, and the fonts and images are bundled assets.
+- Flutter's macOS template is sandboxed and blocks outgoing connections. Add
+  `com.apple.security.network.client` (true) to both
+  `macos/Runner/DebugProfile.entitlements` and `Release.entitlements`;
+  without it sign-in fails with a socket error even against `127.0.0.1`.
+- The Windows runner opens at 1480 x 940 (`windows/runner/main.cpp`); the
+  macOS window starts at the template's 800 x 600 unless
+  `MainFlutterWindow.swift` sets the same size.
+- Sharing a message from WhatsApp into the app is an Android feature (an
+  intent filter); on the desktop builds the message is pasted.
+- Build with the local addresses and, because the sample season is the summer
+  of 2026 and the presentation is in December, with the fixed clock:
+  `flutter build macos --dart-define=PB_URL=http://127.0.0.1:8190
+  --dart-define=ENGINE_URL=http://127.0.0.1:8191
+  --dart-define=DEMO_NOW=2026-07-24T14:00` (a moment in a published week). A
+  build with a fixed clock is for the presenter's own machine and is not
+  handed out.
+
 ## Last step: public access through a Cloudflare tunnel
 
 Not set up yet: opening the servers to the internet is a deploy to a live
