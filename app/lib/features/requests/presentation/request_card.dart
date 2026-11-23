@@ -53,7 +53,7 @@ String requestMeta(L10n l, ShiftRequest r) {
   final dates = [for (final d in p.resolvedDates) '${days[d.weekday - 1]} ${d.day}'];
   final parts = <String>[
     intentName(l, p.intent),
-    if (dates.isNotEmpty) dates.join(' ↔ '),
+    if (dates.isNotEmpty) dates.join(' ⇄ '),
     if (p.shift != null && shiftWord(l, p.shift).isNotEmpty) l.shiftOfDay(shiftWord(l, p.shift)),
   ];
   return parts.join(' · ');

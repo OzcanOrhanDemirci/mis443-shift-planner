@@ -29,6 +29,7 @@ Future<Assignment?> editCell(BuildContext context, Club club, Employee e, Assign
   }
   return showModalBottomSheet<Assignment>(
     context: context,
+    useRootNavigator: true,
     backgroundColor: Hc.paper,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),

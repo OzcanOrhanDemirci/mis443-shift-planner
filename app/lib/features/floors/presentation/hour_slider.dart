@@ -69,7 +69,7 @@ class HourSlider extends StatelessWidget {
                     ),
                     Positioned(
                       left: nightL,
-                      right: -6,
+                      right: 0,
                       top: 8,
                       height: 24,
                       child: Container(
@@ -148,16 +148,10 @@ class HourSlider extends StatelessWidget {
                   (21 * 60, '21', false),
                   (hi, '23:30', false),
                 ])
-                  Positioned(
-                    left: m == lo ? 0 : null,
-                    right: m == hi ? 0 : null,
-                    child: m == lo || m == hi
-                        ? _Label(label, gold)
-                        : FractionalTranslation(
-                            translation: const Offset(-.5, 0),
-                            child: Padding(padding: EdgeInsets.only(left: x(m) * 2), child: _Label(label, gold)),
-                          ),
-                  ),
+                  if (m == lo || m == hi)
+                    Positioned(left: m == lo ? 0 : null, right: m == hi ? 0 : null, child: _Label(label, gold))
+                  else
+                    Positioned(left: x(m) - 50, width: 100, child: Center(child: _Label(label, gold))),
               ]),
             ),
           ]),

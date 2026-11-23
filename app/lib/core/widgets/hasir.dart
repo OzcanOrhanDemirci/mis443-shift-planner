@@ -232,13 +232,16 @@ class PrimaryPill extends StatelessWidget {
 
 /// Light outlined pill (web.html .btn.ghost).
 class GhostPill extends StatelessWidget {
-  const GhostPill({super.key, required this.label, this.icon, this.onPressed, this.height = 52, this.busy = false, this.dark = false});
+  const GhostPill({super.key, required this.label, this.icon, this.onPressed, this.height = 52, this.busy = false, this.dark = false, this.expand = false});
   final String label;
   final HIcon? icon;
   final VoidCallback? onPressed;
   final double height;
   final bool busy;
   final bool dark;
+
+  /// Fill the available width with the label centred.
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +254,7 @@ class GhostPill extends StatelessWidget {
         child: Container(
           height: height,
           padding: EdgeInsets.symmetric(horizontal: height * .44),
+          alignment: expand ? Alignment.center : null,
           decoration: BoxDecoration(
             color: dark ? Colors.transparent : const Color(0xB3FFFDF9),
             borderRadius: BorderRadius.circular(height),

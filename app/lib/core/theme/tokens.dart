@@ -53,7 +53,7 @@ abstract final class Ht {
       Color color = Hc.ink,
       double? height,
       double? spacing,
-      double opsz = 144}) {
+      double? opsz}) {
     return TextStyle(
       fontFamily: Hf.serif,
       fontSize: size,
@@ -64,7 +64,9 @@ abstract final class Ht {
       fontWeight: _w(weight),
       fontVariations: [
         FontVariation('wght', weight),
-        FontVariation('opsz', opsz.clamp(9, 144).toDouble()),
+        // Optical size follows the size (display cuts above 72 px), so small
+        // figures keep their hairlines.
+        FontVariation('opsz', (opsz ?? (size >= 72 ? 144 : size)).clamp(9, 144).toDouble()),
       ],
       fontFeatures: const [FontFeature.tabularFigures()],
     );

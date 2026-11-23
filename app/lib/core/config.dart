@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 /// Build-time configuration. Server addresses come from --dart-define; with
 /// no PB_URL the app runs on the in-memory sample club. No secret lives here.
 abstract final class AppConfig {
@@ -13,9 +15,13 @@ abstract final class AppConfig {
   /// in a build that leaves the machine: a define is readable in the binary.
   static const demoAs = String.fromEnvironment('DEMO_AS');
   static const demoPassword = String.fromEnvironment('DEMO_PASSWORD', defaultValue: 'ornek');
-  static const demoRoute = String.fromEnvironment('DEMO_ROUTE');
+  static String get demoRoute => _env('VARDIYA_DEMO_ROUTE') ?? const String.fromEnvironment('DEMO_ROUTE');
 
-  static const demoScroll = int.fromEnvironment('DEMO_SCROLL');
+  static int get demoScroll =>
+      int.tryParse(_env('VARDIYA_DEMO_SCROLL') ?? '') ?? const int.fromEnvironment('DEMO_SCROLL');
+
+  /// Desktop runs may also take the screenshot helpers from the environment.
+  static String? _env(String k) => Platform.isWindows ? Platform.environment[k] : null;
 
   static bool get useFake => pbUrl.isEmpty;
 }

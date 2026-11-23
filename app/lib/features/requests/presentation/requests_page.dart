@@ -141,6 +141,7 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
     }
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => DraggableScrollableSheet(
@@ -374,7 +375,7 @@ class _ComposerState extends ConsumerState<_Composer> {
 
   /// A WhatsApp forward often starts with "Name: message".
   String? _guessSender(String t) {
-    final m = RegExp(r'^\s*\[?[^\]]*\]?\s*([^\s:]+)\s*:').firstMatch(t);
+    final m = RegExp(r'^\s*(?:\[[^\]]*\]\s*)?([^\s:\[]+)\s*:').firstMatch(t);
     if (m == null) return null;
     return widget.club.byName(m.group(1))?.id;
   }
@@ -443,7 +444,7 @@ class RequestDetail extends ConsumerWidget {
         ]);
       } else if (manager) {
         decision.addAll([
-          GhostPill(label: l.reject, height: 48, onPressed: busy ? null : () => act.reject(r)),
+          GhostPill(label: l.reject, height: 48, expand: true, onPressed: busy ? null : () => act.reject(r)),
           GoldPill(
             label: r.awaitingCounterpart ? l.waitingCounterpart : l.approveAndApply,
             busy: busy && st.step == 'approve',

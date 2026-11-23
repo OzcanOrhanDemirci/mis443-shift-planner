@@ -235,7 +235,7 @@ class _Ctas extends ConsumerWidget {
           busy: st.busy == PlanBusy.publishing,
           onPressed: st.busy == PlanBusy.none ? () => act.publish(s) : null,
         )
-      else
+      else if (isWide(context))
         Container(
           height: height,
           padding: EdgeInsets.symmetric(horizontal: height * .44),
@@ -397,7 +397,7 @@ class _Arch extends StatelessWidget {
           Text(upperTr('$caption · ${dayLong(l)[day]} ${hmMinutes(minute)}'),
               style: Ht.mono(11.5, spacing: .2, color: const Color(0xE6FFF8EC))),
           const SizedBox(height: 6),
-          Text(l.peopleOnFloors(onDuty.length),
+          Text(l.peopleOnFloors(onDuty.where((o) => !o.owner).length),
               style: Ht.serif(30, weight: 380, italic: true, color: const Color(0xFFFFF8EC)).copyWith(
                 shadows: const [Shadow(color: Color(0x73281400), blurRadius: 14, offset: Offset(0, 2))],
               )),
@@ -500,42 +500,84 @@ class _EmptyWeek extends ConsumerWidget {
     final st = ref.watch(planActionsProvider);
     final club = ref.watch(clubProvider).value;
     final wide = isWide(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(wide ? 0 : 20, wide ? 60 : 24, wide ? 0 : 20, 40),
-      child: PaperCard(
-        padding: EdgeInsets.all(wide ? 48 : 26),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Kicker([l.weekNo(isoWeek(week)), weekRangeShort(l, week)], size: 11.5),
-          const SizedBox(height: 16),
-          Text(manager ? l.emptyWeekTitle : l.emptyWeekEmployee,
-              style: Ht.serif(wide ? 54 : 36, weight: 400, height: 1, spacing: -1)),
-          const SizedBox(height: 14),
-          Text(manager ? l.emptyWeekBody : l.emptyWeekEmployeeBody, style: Ht.sans(16.5, color: Hc.ink2, height: 1.5)),
-          const SizedBox(height: 26),
-          Row(children: [
-            if (manager)
-              PrimaryPill(
-                label: l.buildPlan,
-                busy: st.busy == PlanBusy.solving,
-                onPressed: () => ref.read(planActionsProvider.notifier).solve(week),
-              ),
-            const SizedBox(width: 10),
-            _WeekArrows(week: week),
-            if (manager && club != null && !club.config.inSeason(week.add(const Duration(days: 3)))) ...[
-              const SizedBox(width: 10),
-              GhostPill(
-                label: l.jumpToSeason,
-                icon: HIcon.calendar,
-                onPressed: () => ref.read(selectedWeekProvider.notifier).set(seasonSampleWeek(club.config)),
-              ),
-            ],
-          ]),
+    final we = week.add(const Duration(days: 6));
+    final offSeason = club != null && !club.config.inSeason(week.add(const Duration(days: 3)));
+    final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Kicker([l.weekNo(isoWeek(week)), if (offSeason) l.offSeason, '${week.year}'], size: wide ? 12 : 11, rule: wide ? 44 : 18),
+        const SizedBox(width: 16),
+        _WeekArrows(week: week),
+      ]),
+      SizedBox(height: wide ? 22 : 10),
+      Text.rich(
+        TextSpan(children: [
+          TextSpan(text: '${week.day}'),
+          TextSpan(text: '–', style: Ht.serif(wide ? 118 : 52, weight: 300, color: Hc.muted)),
+          TextSpan(text: '${we.day}${wide ? '\n' : ' '}'),
+          TextSpan(
+            text: monthName(context, we),
+            style: Ht.serif(wide ? 118 : 52, weight: 340, italic: true, color: Hc.navy, spacing: wide ? -4.1 : -1.6),
+          ),
         ]),
+        style: Ht.serif(wide ? 118 : 52, weight: 380, height: .9, spacing: wide ? -4.1 : -1.6),
       ),
+      SizedBox(height: wide ? 26 : 14),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: '${manager ? l.emptyWeekTitle : l.emptyWeekEmployee}. ', style: Ht.sans(wide ? 19 : 15.5, weight: 650, height: 1.5)),
+            TextSpan(text: manager ? l.emptyWeekBody : l.emptyWeekEmployeeBody),
+          ]),
+          style: Ht.sans(wide ? 19 : 15.5, color: Hc.ink2, height: 1.5),
+        ),
+      ),
+      SizedBox(height: wide ? 30 : 18),
+      Wrap(spacing: 10, runSpacing: 10, children: [
+        if (manager)
+          PrimaryPill(
+            label: l.buildPlan,
+            height: wide ? 52 : 46,
+            busy: st.busy == PlanBusy.solving,
+            onPressed: () => ref.read(planActionsProvider.notifier).solve(week),
+          ),
+        if (manager && offSeason)
+          GhostPill(
+            label: l.jumpToSeason,
+            icon: HIcon.calendar,
+            height: wide ? 52 : 46,
+            onPressed: () => ref.read(selectedWeekProvider.notifier).set(seasonSampleWeek(club.config)),
+          ),
+      ]),
+    ]);
+    if (!wide) return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 40), child: text);
+    return Padding(
+      padding: const EdgeInsets.only(top: 44),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: text),
+        const SizedBox(width: 36),
+        const SizedBox(
+          width: 660,
+          height: 640,
+          child: Stack(clipBehavior: Clip.none, children: [
+            Positioned.fill(child: WickerArch()),
+            Positioned.fill(
+              child: DioramaScene(
+                image: 'assets/img/diorama-web.png',
+                anchors: 'assets/img/diorama-web.json',
+                naturalWidth: 1600,
+                imageLeft: -18,
+                imageWidth: 700,
+                imageBottom: -112,
+                tags: [],
+              ),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }
-
 /// A peak-season week to plan when today is outside the season: the week
 /// that holds the middle of the first peak month.
 DateTime seasonSampleWeek(ClubConfig c) {
