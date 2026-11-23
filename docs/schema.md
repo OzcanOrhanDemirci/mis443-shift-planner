@@ -66,6 +66,14 @@ another business is refused.
 
 ## Server settings
 
-Built-in rate limiting is on (PocketBase's default rules). Built-in backups run
-daily at 03:00 server time and keep the last 7. Sign-in is email and password
-only.
+- Sign-in is email and password only.
+- Built-in rate limiting is on, with PocketBase's default rules (among them
+  2 sign-ins per 3 s and 20 creates per 5 s per IP) plus `employees:create`
+  at 60 per 10 s for signed-in callers, so seeding the sample's 25 staff
+  records fits. Batch sub-requests count against these limits too.
+- The batch API (`POST /api/batch`, up to 100 requests) is on; the app seeds
+  the sample staff with it in one atomic request. Every sub-request goes
+  through the same rules.
+- The client IP is read from Cloudflare's `CF-Connecting-IP` header, so the
+  per-IP limits still work behind the tunnel.
+- Built-in backups run daily at 03:00 server time and keep the last 7.
