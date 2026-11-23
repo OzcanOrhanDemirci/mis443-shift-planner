@@ -81,7 +81,7 @@ def test_solve_and_validate_roundtrip(client, auth):
                                     **FAST, "seed": 3}, headers=auth)
     assert r.status_code == 200
     body = r.json()
-    assert body["solver_info"]["solver"] == "ga"
+    assert body["solver_info"]["solver"] == "memetic_ga"
     assert body["evaluation"]["metrics"]["n_hard_violations"] == 0
     plan = body["plan"]
 
@@ -172,7 +172,7 @@ def test_body_size_limit(client, auth):
 # ------------------------------------------------- product solver and params
 def test_solve_offers_only_the_product_solver(client, auth):
     import app as app_mod
-    for method in ("greedy", "cpsat", "annealing"):
+    for method in ("greedy", "cpsat", "annealing", "ga"):
         r = client.post("/solve", json={"week": {"week_start": WEEK.isoformat()},
                                         "method": method}, headers=auth)
         assert r.status_code == 400
@@ -187,6 +187,13 @@ def test_solve_params_are_bounded(client, auth):
     assert r.status_code == 400
     r = client.post("/solve", json={"week": week, "params": {"population": 10_000}}, headers=auth)
     assert r.status_code == 400
+    # the local search of the memetic GA is bounded too
+    r = client.post("/solve", json={"week": week, "params": {"ls_final_budget": 10**9}},
+                    headers=auth)
+    assert r.status_code == 400
+    r = client.post("/solve", json={"week": week, "params": {"ls_budget": 5, **FAST["params"]}},
+                    headers=auth)
+    assert r.status_code == 200
 
 
 # ------------------------------------------------------- the business's data
