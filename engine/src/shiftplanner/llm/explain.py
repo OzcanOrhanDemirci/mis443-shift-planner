@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from ..scenario import Scenario, normalize_name
 from .client import LLMClient, LLMError
-from .prompts import EXPLAIN_SYSTEM_V2, EXPLAIN_USER_V1
+from .prompts import EXPLAIN_SYSTEM_V3, EXPLAIN_USER_V1
 
 _NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
@@ -56,11 +56,22 @@ def validate_explanation(text: str, facts: dict, scenario: Scenario) -> bool:
     return True
 
 
+def change_line(change: dict) -> str:
+    """One changed cell as "Merve, Cumartesi: A → B.".
+
+    The engine's own facts carry "day" as the day of the plan week, 1 to 7;
+    a caller that shows the text to people (the app) sends the day's name
+    as "weekday" instead, and the cells in the words of its screen.
+    """
+    when = change.get("weekday")
+    if not when and change.get("day") is not None:
+        when = f"{change['day']}. gün"
+    head = f"{change.get('employee')}, {when}" if when else f"{change.get('employee')}"
+    return f"{head}: {change.get('from')} → {change.get('to')}."
+
+
 def template_explanation(facts: dict) -> str:
-    parts = []
-    for change in facts.get("changes", [])[:3]:
-        parts.append(f"{change.get('employee')}, gün {change.get('day')}: "
-                     f"{change.get('from')} → {change.get('to')}.")
+    parts = [change_line(change) for change in facts.get("changes", [])[:3]]
     if facts.get("overtime_try_delta"):
         parts.append(f"Fazla mesai maliyeti değişimi: {facts['overtime_try_delta']} TL.")
     parts.append("Yeni kural ihlali yok." if not facts.get("violations")
@@ -74,10 +85,10 @@ def explain_facts(
     if llm is not None:
         try:
             resp = llm.chat(
-                [{"role": "system", "content": EXPLAIN_SYSTEM_V2},
+                [{"role": "system", "content": EXPLAIN_SYSTEM_V3},
                  {"role": "user", "content": EXPLAIN_USER_V1.format(
                      facts=json.dumps(facts, ensure_ascii=False))}],
-                prompt_version="explain_v2", effort="low",
+                prompt_version="explain_v3", effort="low",
             )
             text = resp.content.strip()
             if validate_explanation(text, facts, scenario):
