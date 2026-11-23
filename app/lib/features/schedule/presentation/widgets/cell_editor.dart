@@ -83,13 +83,15 @@ class _CellEditorState extends State<_CellEditor> {
               onTap: () => setState(() => shift = s),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
-                width: 92,
+                width: s.works ? 92 : 122,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: shift == s ? Hc.ink : Colors.transparent, width: 1.6),
                 ),
-                child: ShiftChip(shift: s, height: 32),
+                // Side by side the two kinds of "İzin" need their full names.
+                child: ShiftChip(
+                    shift: s, height: 32, label: s == Shift.off ? l.cellOffDay : (s == Shift.leave ? l.editLeave : null)),
               ),
             ),
         ]),

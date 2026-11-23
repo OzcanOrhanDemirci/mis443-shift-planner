@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:pocketbase/pocketbase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
@@ -11,11 +12,23 @@ import 'backend.dart';
 
 /// PocketBase records (plan §11) and the engine's HTTP API (docs/api.md).
 class PbBackend implements Backend {
-  PbBackend(String pbUrl, String engineUrl)
-      : pb = PocketBase(pbUrl),
+  /// With [prefs] the session is kept on the device (shared_preferences
+  /// has an implementation on every platform the app is built for), so a
+  /// restart does not ask for the password again.
+  PbBackend(String pbUrl, String engineUrl, {SharedPreferences? prefs})
+      : pb = PocketBase(pbUrl, authStore: prefs == null ? null : _deviceStore(prefs)),
         _engine = Uri.parse(engineUrl.endsWith('/') ? engineUrl : '$engineUrl/') {
     pb.authStore.onChange.listen((_) => _emitSession());
   }
+
+  /// Key of the stored session in the device's preferences.
+  static const authKey = 'pb_auth';
+
+  static AuthStore _deviceStore(SharedPreferences prefs) => AsyncAuthStore(
+        save: (data) async => prefs.setString(authKey, data),
+        clear: () async => prefs.remove(authKey),
+        initial: prefs.getString(authKey),
+      );
 
   final PocketBase pb;
   final Uri _engine;
@@ -67,6 +80,27 @@ class PbBackend implements Backend {
     await _emitSession();
     await _subscribe();
     return _session!;
+  }
+
+  @override
+  Future<void> restore() async {
+    if (!pb.authStore.isValid) {
+      if (pb.authStore.token.isNotEmpty) pb.authStore.clear();
+      return;
+    }
+    try {
+      // Also brings the account's current role and business.
+      await pb.collection('users').authRefresh();
+    } on ClientException catch (e) {
+      // The server no longer knows this session: sign in again. When the
+      // server cannot be reached the session stays, and the screens say so.
+      if (e.statusCode != 0) {
+        pb.authStore.clear();
+        return;
+      }
+    }
+    await _emitSession();
+    await _subscribe();
   }
 
   @override

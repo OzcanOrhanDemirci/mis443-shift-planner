@@ -8,7 +8,7 @@ import '../../../core/util/format.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../schedule/domain/plan.dart';
 import '../domain/request.dart';
-import 'request_card.dart' show diffCell;
+import 'request_card.dart' show diffCell, intentName, isSickLeave, reasonName;
 
 part 'request_actions.g.dart';
 
@@ -119,25 +119,32 @@ class RequestActions extends _$RequestActions {
       final club = await ref.read(clubProvider.future);
       final emp = club.byId(r.employeeId);
       final l = lookupL10n(ref.read(appLocaleProvider) ?? const Locale('tr'));
+      final p = r.parsed;
+      final days = dayLong(l);
+      final date = p == null || p.resolvedDates.isEmpty ? null : p.resolvedDates.first;
+      String cell(DiffRow d, String code) =>
+          diffCell(l, club.config, code, sick: isSickLeave(r) && d.employee == emp?.name, forText: true);
       try {
+        // The facts in the words the screen uses, so that the text reads
+        // like the table above it: day names (not day numbers), the cells
+        // as their chips say them, the request itself, and the outcome of
+        // the rule check as a phrase rather than a zero.
         final text = await _b.explain({
-          'intent': r.parsed == null ? null : intentCode(r.parsed!.intent),
-          'employee': emp?.name,
-          'counterpart': club.byId(r.counterpartId)?.name,
-          // The changed cells in the words the screen uses, so the
-          // explanation reads like the table above it.
+          'request': {
+            'employee': emp?.name,
+            if (p != null) 'wants': intentName(l, p.intent),
+            if (club.byId(r.counterpartId) != null) 'with': club.byId(r.counterpartId)!.name,
+            if (date != null) 'weekday': days[date.weekday - 1],
+            if (p?.reason != null) 'reason': reasonName(l, p!.reason),
+          },
           'changes': [
             for (final d in check.diff)
-              {
-                'employee': d.employee,
-                'day': dayLong(l)[d.day.clamp(0, 6)],
-                'from': diffCell(l, club.config, d.from),
-                'to': diffCell(l, club.config, d.to),
-              },
+              {'employee': d.employee, 'weekday': days[d.day.clamp(0, 6)], 'from': cell(d, d.from), 'to': cell(d, d.to)},
           ],
-          'n_violations': check.violations.length,
-          'violations': [for (final v in check.violations.take(5)) v.messageTr],
-          'accepted': check.accepted,
+          if (check.violations.isEmpty)
+            'rule_check': l.factNoViolation
+          else
+            'violations': [for (final v in check.violations.take(5)) v.messageTr],
         });
         next = next.copyWith(explanation: text);
       } on BackendError {

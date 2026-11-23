@@ -464,6 +464,7 @@ class RequestDetail extends ConsumerWidget {
     final manager = s.isManager;
     final isCounterpart = !manager && r.counterpartId == s.employeeId;
     final pad = compact ? 20.0 : 32.0;
+    final turnedDown = r.status == RequestStatus.rejected || r.status == RequestStatus.counterpartDeclined;
 
     final decision = <Widget>[];
     if (r.open) {
@@ -552,7 +553,7 @@ class RequestDetail extends ConsumerWidget {
               _ParsedEditor(request: r, club: club, editable: manager && r.open && !busy),
             ],
             const SizedBox(height: 26),
-            _SectionTitle(l.checkAndChange),
+            _SectionTitle(turnedDown ? l.requestedChange : l.checkAndChange),
             const SizedBox(height: 10),
             if (c == null)
               Row(children: [
@@ -561,18 +562,27 @@ class RequestDetail extends ConsumerWidget {
                   GhostPill(label: l.checkNow, height: 40, onPressed: busy ? null : () => act.recheck(r)),
               ])
             else ...[
-              if (c.violations.isEmpty)
+              if (turnedDown)
+                // Nothing of a refused request reaches the plan; the cells
+                // below stay as a record of what was asked.
+                NotePanel(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Text(c.diff.isEmpty ? l.turnedDownNoChange : l.turnedDownNotApplied,
+                      style: Ht.sans(14, color: Hc.ink2, height: 1.4)),
+                )
+              else if (c.violations.isEmpty)
                 Notice(c.diff.isEmpty ? l.checkNoChange : l.checkCleanN(c.diff.length), error: false)
               else
                 for (final v in c.violations) Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice('${v.rule} · ${v.messageTr}')),
               if (c.diff.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                for (final d in c.diff) _DiffLine(d: d, club: club, compact: compact),
+                for (final d in c.diff)
+                  _DiffLine(d: d, club: club, compact: compact, sick: isSickLeave(r) && d.employee == a?.name),
               ],
               if (c.plan == null && c.diff.isEmpty && p != null && p.resolvedDates.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.noPlanThatWeek, style: Ht.sans(13, color: Hc.muted))),
             ],
-            if ((r.explanation ?? '').isNotEmpty) ...[
+            if ((r.explanation ?? '').isNotEmpty && !turnedDown) ...[
               const SizedBox(height: 26),
               _SectionTitle(l.explanation),
               const SizedBox(height: 10),
@@ -595,7 +605,8 @@ class RequestDetail extends ConsumerWidget {
             if (r.decidedAt != null)
               Padding(
                 padding: const EdgeInsets.only(top: 18),
-                child: Text(l.decidedAt(dmHm(context, r.decidedAt!)), style: Ht.mono(11, spacing: .08)),
+                child: Text(l.decidedAt(statusName(l, r, viewer: s.employeeId), dmHm(context, r.decidedAt!)),
+                    style: Ht.mono(11, spacing: .08)),
               ),
           ]),
         ),
@@ -618,10 +629,13 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _DiffLine extends StatelessWidget {
-  const _DiffLine({required this.d, required this.club, required this.compact});
+  const _DiffLine({required this.d, required this.club, required this.compact, this.sick = false});
   final DiffRow d;
   final Club club;
   final bool compact;
+
+  /// The row's leave cell is the requester's own sick leave.
+  final bool sick;
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
@@ -645,7 +659,7 @@ class _DiffLine extends StatelessWidget {
             const SizedBox(width: 6),
             const HIconView(HIcon.arrowRight, size: 16, color: Hc.muted),
             const SizedBox(width: 8),
-            Expanded(child: ShiftChip(shift: to, label: diffCell(l, club.config, d.to), height: 30, fontSize: 12.5, changed: true)),
+            Expanded(child: ShiftChip(shift: to, label: diffCell(l, club.config, d.to, sick: sick), height: 30, fontSize: 12.5, changed: true)),
           ]),
         ]),
       );
@@ -663,7 +677,7 @@ class _DiffLine extends StatelessWidget {
         ),
         Expanded(child: ShiftChip(shift: from, label: diffCell(l, club.config, d.from), height: 30, fontSize: 12)),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: HIconView(HIcon.arrowRight, size: 16, color: Hc.muted)),
-        Expanded(child: ShiftChip(shift: to, label: diffCell(l, club.config, d.to), height: 30, fontSize: 12, changed: true)),
+        Expanded(child: ShiftChip(shift: to, label: diffCell(l, club.config, d.to, sick: sick), height: 30, fontSize: 12, changed: true)),
       ]),
     );
   }
@@ -750,11 +764,3 @@ class _ParsedEditor extends ConsumerWidget {
     ]);
   }
 }
-
-String reasonName(L10n l, String? r) => switch (r) {
-      'sick' => l.reasonSick,
-      'family' => l.reasonFamily,
-      'personal' => l.reasonPersonal,
-      'other' => l.reasonOther,
-      _ => '–',
-    };

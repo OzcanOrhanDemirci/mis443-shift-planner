@@ -67,13 +67,13 @@ class _LabelMode extends Notifier<bool> {
   void toggle() => state = !state;
 }
 
-String cellLabel(L10n l, ClubConfig cfg, Assignment a, bool positions) {
-  if (!positions || !a.shift.works || a.position == null) return shiftName(l, a.shift);
+String cellLabel(L10n l, ClubConfig cfg, Assignment a, bool positions, {bool sick = false}) {
+  if (!positions || !a.shift.works || a.position == null) return shiftName(l, a.shift, sick: sick);
   return cfg.label(a.position);
 }
 
-String cellTooltip(L10n l, ClubConfig cfg, Assignment a, List<Violation> vs) {
-  final b = StringBuffer(shiftName(l, a.shift));
+String cellTooltip(L10n l, ClubConfig cfg, Assignment a, List<Violation> vs, {bool sick = false}) {
+  final b = StringBuffer(shiftName(l, a.shift, sick: sick));
   if (a.shift == Shift.morning) b.write(' 08:30–16:30');
   if (a.shift == Shift.evening) b.write(' 13:30–21:30');
   if (a.shift.works && a.position != null) {
@@ -219,9 +219,9 @@ class RosterTable extends ConsumerWidget {
             const SizedBox(width: 8),
             LegendChip(shift: Shift.evening, text: '${l.shiftEvening} 13:30–21:30'),
             const SizedBox(width: 8),
-            LegendChip(shift: Shift.off, text: l.shiftOff),
+            LegendChip(shift: Shift.off, text: l.cellOffDay),
             const SizedBox(width: 8),
-            LegendChip(shift: Shift.leave, text: l.shiftLeave),
+            LegendChip(shift: Shift.leave, text: l.legendLeave),
             const Spacer(),
             Tap(
               onTap: () => ref.read(_labelModeProvider.notifier).toggle(),
@@ -438,14 +438,14 @@ class _CellState extends State<_Cell> {
     final cfg = v.club.config;
     Widget chip = ShiftChip(
       shift: a.shift,
-      label: cellLabel(l, cfg, a, widget.positions),
+      label: cellLabel(l, cfg, a, widget.positions, sick: v.sickAt(widget.e.id, widget.d)),
       flagged: vs.isNotEmpty,
       overtime: a.overtimeH,
       fontSize: widget.positions ? 12 : 13,
     );
     chip = AnimatedScale(duration: const Duration(milliseconds: 120), scale: _hover && widget.editable ? 1.04 : 1, child: chip);
     return Tooltip(
-      message: cellTooltip(l, cfg, a, vs),
+      message: cellTooltip(l, cfg, a, vs, sick: v.sickAt(widget.e.id, widget.d)),
       waitDuration: const Duration(milliseconds: 400),
       child: MouseRegion(
         cursor: widget.editable ? SystemMouseCursors.click : MouseCursor.defer,
@@ -584,7 +584,13 @@ class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
                         ),
                         SizedBox(
                           width: 104,
-                          child: ShiftChip(shift: a.shift, flagged: vs.isNotEmpty, overtime: a.overtimeH, height: 30, fontSize: 12.5),
+                          child: ShiftChip(
+                              shift: a.shift,
+                              label: shiftName(l, a.shift, sick: v.sickAt(e.id, day)),
+                              flagged: vs.isNotEmpty,
+                              overtime: a.overtimeH,
+                              height: 30,
+                              fontSize: 12.5),
                         ),
                         SizedBox(
                           width: 34,

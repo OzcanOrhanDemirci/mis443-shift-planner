@@ -285,21 +285,36 @@ class StepRail extends StatelessWidget {
   }
 }
 
-/// Engine diff cell ("MORNING/KITCHEN+1h", "OFF") in plain Turkish.
-String diffCell(L10n l, ClubConfig club, String code) {
+String reasonName(L10n l, String? r) => switch (r) {
+      'sick' => l.reasonSick,
+      'family' => l.reasonFamily,
+      'personal' => l.reasonPersonal,
+      'other' => l.reasonOther,
+      _ => '–',
+    };
+
+/// An absence is the person's own sick leave ("Rapor") only when the request
+/// says so; any other approved absence is leave ("İzin").
+bool isSickLeave(ShiftRequest r) => r.parsed?.reason == 'sick';
+
+/// Engine diff cell ("MORNING/KITCHEN+1h", "OFF") in plain Turkish. [sick]
+/// names a leave cell "Rapor". [forText] gives the form a sentence can
+/// carry: the weekly day off by its full name, overtime as "(+3 saat)".
+String diffCell(L10n l, ClubConfig club, String code, {bool sick = false, bool forText = false}) {
   final parts = code.split('/');
   final shift = Shift.parse(parts.first);
   if (!shift.works) {
     return switch (shift) {
-      Shift.leave => l.shiftLeave,
-      _ => l.shiftOff,
+      Shift.leave => sick ? l.shiftSick : l.shiftLeave,
+      _ => forText ? l.cellOffDay : l.shiftOff,
     };
   }
   var pos = parts.length > 1 ? parts[1] : '';
   var ot = '';
   final plus = pos.indexOf('+');
   if (plus >= 0) {
-    ot = ' ${pos.substring(plus)}'.replaceAll('h', ' s');
+    final h = pos.substring(plus + 1).replaceAll('h', '');
+    ot = forText ? ' (+$h ${l.hoursUnit})' : ' +$h s';
     pos = pos.substring(0, plus);
   }
   final name = shift == Shift.morning ? l.shiftMorning : (shift == Shift.evening ? l.shiftEvening : l.shiftNight);

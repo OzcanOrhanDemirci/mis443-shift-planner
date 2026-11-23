@@ -6,12 +6,14 @@ import '../../../../core/widgets/hicons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/plan.dart';
 
-String shiftName(L10n l, Shift s) => switch (s) {
+/// A leave cell reads "İzin"; "Rapor" only when it is the person's own sick
+/// leave ([sick]).
+String shiftName(L10n l, Shift s, {bool sick = false}) => switch (s) {
       Shift.morning => l.shiftMorning,
       Shift.evening => l.shiftEvening,
       Shift.night => l.shiftNight,
       Shift.off => l.shiftOff,
-      Shift.leave => l.shiftLeave,
+      Shift.leave => sick ? l.shiftSick : l.shiftLeave,
     };
 
 /// The roster's shift pill: gold morning, blue evening, navy night, hatched

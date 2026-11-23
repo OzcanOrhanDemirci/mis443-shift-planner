@@ -129,6 +129,10 @@ abstract interface class Backend {
   });
   Future<void> signOut();
 
+  /// Picks up the session this device kept from the last run, if the server
+  /// still accepts it. Without one the app opens on the sign-in screen.
+  Future<void> restore();
+
   // --- records
   Future<Club> loadClub();
   Future<List<Schedule>> schedules();

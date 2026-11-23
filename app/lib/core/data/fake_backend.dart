@@ -215,6 +215,9 @@ class FakeBackend implements Backend {
   }
 
   @override
+  Future<void> restore() async {}
+
+  @override
   Future<void> signOut() async {
     _session = null;
     _sessionCtl.add(null);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/router.dart';
 import 'core/config.dart';
@@ -11,13 +12,16 @@ import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final container = ProviderContainer();
-  if (AppConfig.demoAs.isNotEmpty) {
-    try {
+  final prefs = await SharedPreferences.getInstance();
+  final container = ProviderContainer(overrides: [devicePrefsProvider.overrideWithValue(prefs)]);
+  try {
+    if (AppConfig.demoAs.isNotEmpty) {
       await container.read(backendProvider).signIn(AppConfig.demoAs, AppConfig.demoPassword);
-    } catch (_) {
-      // Falls back to the sign-in screen.
+    } else {
+      await container.read(backendProvider).restore();
     }
+  } catch (_) {
+    // Falls back to the sign-in screen.
   }
   runApp(UncontrolledProviderScope(container: container, child: const VardiyaApp()));
 }

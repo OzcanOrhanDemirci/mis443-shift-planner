@@ -133,6 +133,36 @@ class L10nEn extends L10n {
   String get shiftLeave => 'Leave';
 
   @override
+  String get shiftSick => 'Sick leave';
+
+  @override
+  String get cellOffDay => 'Day off';
+
+  @override
+  String get legendLeave => 'Leave · sick';
+
+  @override
+  String get editLeave => 'Approved leave';
+
+  @override
+  String get dayOffSub => 'Weekly day off';
+
+  @override
+  String get leaveSub => 'Your request was approved';
+
+  @override
+  String get factNoViolation => 'no rule is broken';
+
+  @override
+  String get turnedDownNotApplied => 'This change was not applied to the plan.';
+
+  @override
+  String get turnedDownNoChange => 'The plan did not change.';
+
+  @override
+  String get requestedChange => 'Requested change';
+
+  @override
   String get morningLower => 'morning';
 
   @override
@@ -810,8 +840,8 @@ class L10nEn extends L10n {
   String get waitingCounterpart => 'Waiting for colleague';
 
   @override
-  String decidedAt(String when) {
-    return 'Decided $when';
+  String decidedAt(String what, String when) {
+    return 'Decision: $what, $when';
   }
 
   @override

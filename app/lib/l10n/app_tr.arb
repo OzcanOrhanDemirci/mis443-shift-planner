@@ -53,7 +53,17 @@
   "shiftEvening": "Akşam",
   "shiftNight": "Gece",
   "shiftOff": "İzin",
-  "shiftLeave": "Rapor",
+  "shiftLeave": "İzin",
+  "shiftSick": "Rapor",
+  "cellOffDay": "İzin günü",
+  "legendLeave": "İzin · rapor",
+  "editLeave": "Onaylı izin",
+  "dayOffSub": "Haftalık izin günü",
+  "leaveSub": "Talebin onaylandı",
+  "factNoViolation": "kural ihlali yok",
+  "turnedDownNotApplied": "Bu değişiklik plana uygulanmadı.",
+  "turnedDownNoChange": "Plan değişmedi.",
+  "requestedChange": "İstenen değişiklik",
   "morningLower": "sabah",
   "eveningLower": "akşam",
   "nightLower": "gece",
@@ -474,9 +484,12 @@
   "reject": "Reddet",
   "approveAndApply": "Onayla, planı güncelle",
   "waitingCounterpart": "Karşı tarafı bekliyor",
-  "decidedAt": "Karar: {when}",
+  "decidedAt": "Karar: {what}, {when}",
   "@decidedAt": {
     "placeholders": {
+      "what": {
+        "type": "String"
+      },
       "when": {
         "type": "String"
       }

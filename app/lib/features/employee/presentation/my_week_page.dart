@@ -82,13 +82,15 @@ class MyWeekPage extends ConsumerWidget {
               // gets a paper backing to stay readable.
               DecoratedBox(
                 decoration: BoxDecoration(color: today ? Hc.paper : null, borderRadius: BorderRadius.circular(15)),
-                child: ShiftChip(shift: a.shift, overtime: a.overtimeH),
+                child: ShiftChip(shift: a.shift, label: shiftName(l, a.shift, sick: view.sickAt(emp.id, d)), overtime: a.overtimeH),
               ),
               const SizedBox(height: 8),
               Text(
                 a.shift.works && a.position != null
                     ? '${cfg.label(a.position)}\n${floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning))} · ${a.shift == Shift.morning ? '08:30–16:30' : '13:30–21:30'}'
-                    : '\n',
+                    // A rest day and an approved leave both read "İzin";
+                    // the line under the chip says which one it is.
+                    : '${a.shift == Shift.leave ? l.leaveSub : l.dayOffSub}\n',
                 style: Ht.sans(12.5, color: today ? const Color(0xFFC9D3DE) : Hc.muted, height: 1.35),
               ),
             ]),

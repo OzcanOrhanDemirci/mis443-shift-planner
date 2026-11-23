@@ -15,9 +15,15 @@ import 'pb_backend.dart';
 
 part 'providers.g.dart';
 
+/// The device's preferences, read once at start (main.dart); null in tests
+/// that build the app without them.
 @Riverpod(keepAlive: true)
-Backend backend(Ref ref) =>
-    AppConfig.useFake ? FakeBackend() : PbBackend(AppConfig.pbUrl, AppConfig.engineUrl);
+SharedPreferences? devicePrefs(Ref ref) => null;
+
+@Riverpod(keepAlive: true)
+Backend backend(Ref ref) => AppConfig.useFake
+    ? FakeBackend()
+    : PbBackend(AppConfig.pbUrl, AppConfig.engineUrl, prefs: ref.watch(devicePrefsProvider));
 
 @Riverpod(keepAlive: true)
 class Auth extends _$Auth {
@@ -168,6 +174,25 @@ Schedule? publishedSchedule(Ref ref) {
   if (pub.isEmpty) return null;
   pub.sort((a, b) => a.version.compareTo(b.version));
   return pub.last;
+}
+
+/// Approved absences that are the person's own sick leave, as
+/// "employee id|yyyy-mm-dd". The plan stores every approved absence as the
+/// same leave cell; why it was given is on the request. Only these cells
+/// read "Rapor", any other approved absence reads "İzin". A viewer who
+/// cannot see a colleague's request sees "İzin", which is all they need.
+@riverpod
+Set<String> sickLeaves(Ref ref) {
+  final out = <String>{};
+  for (final r in ref.watch(requestsProvider).value ?? const <ShiftRequest>[]) {
+    final p = r.parsed;
+    if (r.status != RequestStatus.approved || p == null || p.reason != 'sick') continue;
+    if (p.intent != ReqIntent.absence && p.intent != ReqIntent.leaveRequest) continue;
+    for (final d in p.resolvedDates) {
+      out.add('${r.employeeId}|${isoDate(d)}');
+    }
+  }
+  return out;
 }
 
 /// Season overtime per employee before the active week: published plans of

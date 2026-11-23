@@ -334,8 +334,68 @@ abstract class L10n {
   /// No description provided for @shiftLeave.
   ///
   /// In tr, this message translates to:
-  /// **'Rapor'**
+  /// **'İzin'**
   String get shiftLeave;
+
+  /// No description provided for @shiftSick.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rapor'**
+  String get shiftSick;
+
+  /// No description provided for @cellOffDay.
+  ///
+  /// In tr, this message translates to:
+  /// **'İzin günü'**
+  String get cellOffDay;
+
+  /// No description provided for @legendLeave.
+  ///
+  /// In tr, this message translates to:
+  /// **'İzin · rapor'**
+  String get legendLeave;
+
+  /// No description provided for @editLeave.
+  ///
+  /// In tr, this message translates to:
+  /// **'Onaylı izin'**
+  String get editLeave;
+
+  /// No description provided for @dayOffSub.
+  ///
+  /// In tr, this message translates to:
+  /// **'Haftalık izin günü'**
+  String get dayOffSub;
+
+  /// No description provided for @leaveSub.
+  ///
+  /// In tr, this message translates to:
+  /// **'Talebin onaylandı'**
+  String get leaveSub;
+
+  /// No description provided for @factNoViolation.
+  ///
+  /// In tr, this message translates to:
+  /// **'kural ihlali yok'**
+  String get factNoViolation;
+
+  /// No description provided for @turnedDownNotApplied.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu değişiklik plana uygulanmadı.'**
+  String get turnedDownNotApplied;
+
+  /// No description provided for @turnedDownNoChange.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan değişmedi.'**
+  String get turnedDownNoChange;
+
+  /// No description provided for @requestedChange.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstenen değişiklik'**
+  String get requestedChange;
 
   /// No description provided for @morningLower.
   ///
@@ -1552,8 +1612,8 @@ abstract class L10n {
   /// No description provided for @decidedAt.
   ///
   /// In tr, this message translates to:
-  /// **'Karar: {when}'**
-  String decidedAt(String when);
+  /// **'Karar: {what}, {when}'**
+  String decidedAt(String what, String when);
 
   /// No description provided for @change.
   ///

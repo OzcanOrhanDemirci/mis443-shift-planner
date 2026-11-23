@@ -130,7 +130,37 @@ class L10nTr extends L10n {
   String get shiftOff => 'İzin';
 
   @override
-  String get shiftLeave => 'Rapor';
+  String get shiftLeave => 'İzin';
+
+  @override
+  String get shiftSick => 'Rapor';
+
+  @override
+  String get cellOffDay => 'İzin günü';
+
+  @override
+  String get legendLeave => 'İzin · rapor';
+
+  @override
+  String get editLeave => 'Onaylı izin';
+
+  @override
+  String get dayOffSub => 'Haftalık izin günü';
+
+  @override
+  String get leaveSub => 'Talebin onaylandı';
+
+  @override
+  String get factNoViolation => 'kural ihlali yok';
+
+  @override
+  String get turnedDownNotApplied => 'Bu değişiklik plana uygulanmadı.';
+
+  @override
+  String get turnedDownNoChange => 'Plan değişmedi.';
+
+  @override
+  String get requestedChange => 'İstenen değişiklik';
 
   @override
   String get morningLower => 'sabah';
@@ -810,8 +840,8 @@ class L10nTr extends L10n {
   String get waitingCounterpart => 'Karşı tarafı bekliyor';
 
   @override
-  String decidedAt(String when) {
-    return 'Karar: $when';
+  String decidedAt(String what, String when) {
+    return 'Karar: $what, $when';
   }
 
   @override
