@@ -87,6 +87,63 @@ def test_annealing_runs(scenario):
     assert evaluate(p, st.ctx, scenario, collect_violations=False).objective_try < 10**7
 
 
+def test_memetic_ga_registered_and_deterministic(scenario):
+    from shiftplanner.solvers import memetic_ga
+    assert get_solver("memetic_ga") is memetic_ga
+    st = generate_week(scenario, seed=7)
+    kw = dict(population=10, max_generations=8, patience=5, ls_budget=10, ls_final_budget=20)
+    p1, i1 = memetic_ga.solve(st.ctx, scenario, seed=7, **kw)
+    p2, i2 = memetic_ga.solve(st.ctx, scenario, seed=7, **kw)
+    np.testing.assert_array_equal(p1.shift, p2.shift)
+    np.testing.assert_array_equal(p1.pos, p2.pos)
+    assert i1.extra["best"] == i2.extra["best"] and i1.solver == "memetic_ga"
+    assert i1.extra["ls_evals"] > 0
+
+
+def test_ga_history_records_diversity(scenario):
+    st = generate_week(scenario, seed=7)
+    _, info = ga.solve(st.ctx, scenario, seed=7, population=10, max_generations=5, patience=5)
+    hist = info.extra["history"]
+    assert all(len(h) == 3 for h in hist)
+    assert all(0.0 <= h[2] <= 1.0 for h in hist)
+    assert hist[0][2] > 0  # random individuals make the first population diverse
+
+
+def test_local_search_improves_greedy_and_keeps_rules(scenario):
+    from shiftplanner.rules import violation_counts
+    from shiftplanner.solvers.local_search import local_search
+    st = generate_week(scenario, seed=3)
+    g, _ = greedy.solve(st.ctx, scenario, seed=3)
+    fit = ga._Fitness(st.ctx, scenario)
+    p, score, used = local_search(g, st.ctx, scenario, fit, budget=60)
+    assert used <= 60
+    assert score < fit(g)  # greedy leaves coverage gaps the search can close
+    assert score == fit(p)
+    assert sum(violation_counts(p, st.ctx, scenario).values()) == 0
+
+
+def test_memetic_ga_beats_plain_ga_same_settings(scenario):
+    from shiftplanner.solvers import memetic_ga
+    st = generate_week(scenario, seed=3)
+    kw = dict(population=16, max_generations=20, patience=10)
+    pg, _ = ga.solve(st.ctx, scenario, seed=3, **kw)
+    pm, _ = memetic_ga.solve(st.ctx, scenario, seed=3, **kw)
+    og = evaluate(pg, st.ctx, scenario, collect_violations=False).objective_try
+    om = evaluate(pm, st.ctx, scenario, collect_violations=False).objective_try
+    assert om < og
+
+
+@pytest.mark.slow
+def test_memetic_ga_under_5_seconds(scenario):
+    from shiftplanner.solvers import memetic_ga
+    worst = 0.0
+    for seed in (3, 12, 17):
+        st = generate_week(scenario, seed=seed)
+        _, info = memetic_ga.solve(st.ctx, scenario, seed=seed)
+        worst = max(worst, info.runtime_s)
+    assert worst <= 5.0, f"memetic GA weekly solve took {worst:.2f}s"
+
+
 @pytest.mark.slow
 def test_ga_under_5_seconds(scenario):
     worst = 0.0
