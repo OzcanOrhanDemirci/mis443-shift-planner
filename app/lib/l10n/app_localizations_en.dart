@@ -525,6 +525,9 @@ class L10nEn extends L10n {
   String get statusCounterpartAccepted => 'Colleague accepted';
 
   @override
+  String get statusCounterpartDeclined => 'Declined by colleague';
+
+  @override
   String get statusApproved => 'Approved';
 
   @override
@@ -714,7 +717,7 @@ class L10nEn extends L10n {
   String get firstPassword => 'Password (at least 8 characters)';
 
   @override
-  String get sampleBusinessName => 'Sample Beach Club';
+  String get sampleBusinessName => 'Örnek Beach Club';
 
   @override
   String get roleChef => 'Chef';

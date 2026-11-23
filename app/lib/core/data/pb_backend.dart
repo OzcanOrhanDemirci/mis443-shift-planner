@@ -294,7 +294,7 @@ class PbBackend implements Backend {
         ],
         solverInfo: r.data['solver_info'] is Map ? (r.data['solver_info'] as Map).cast() : const {},
         createdBy: r.getStringValue('created_by'),
-        updated: DateTime.tryParse(r.getStringValue('updated')),
+        updated: DateTime.tryParse(r.getStringValue('updated'))?.toLocal(),
       );
 
   @override

@@ -24,8 +24,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(authProvider, (_, _) => listen.ping());
   ref.onDispose(listen.dispose);
 
+  // Keyed by the path alone: a query change (the selected request) updates
+  // the page in place instead of replacing it and its half-typed text.
   Page<void> fade(GoRouterState s, Widget child) => CustomTransitionPage<void>(
-        key: s.pageKey,
+        key: ValueKey(s.matchedLocation),
         child: child,
         transitionDuration: const Duration(milliseconds: 220),
         transitionsBuilder: (_, a, _, c) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: c),

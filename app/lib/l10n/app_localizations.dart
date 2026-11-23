@@ -1033,6 +1033,12 @@ abstract class L10n {
   /// **'Karşı taraf kabul etti'**
   String get statusCounterpartAccepted;
 
+  /// No description provided for @statusCounterpartDeclined.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karşı taraf kabul etmedi'**
+  String get statusCounterpartDeclined;
+
   /// No description provided for @statusApproved.
   ///
   /// In tr, this message translates to:

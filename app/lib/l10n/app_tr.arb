@@ -319,6 +319,7 @@
   "statusPending": "Bekliyor",
   "statusAwaitingCounterpart": "Karşı tarafın onayında",
   "statusCounterpartAccepted": "Karşı taraf kabul etti",
+  "statusCounterpartDeclined": "Karşı taraf kabul etmedi",
   "statusApproved": "Onaylandı",
   "statusRejected": "Reddedildi",
   "statusNeedsClarification": "Netleştirilmeli",

@@ -26,6 +26,7 @@ String intentName(L10n l, ReqIntent i) => switch (i) {
 String statusName(L10n l, ShiftRequest r) => switch (r.status) {
       RequestStatus.pending => r.isSwap ? l.statusAwaitingCounterpart : l.statusPending,
       RequestStatus.counterpartAccepted => l.statusCounterpartAccepted,
+      RequestStatus.counterpartDeclined => l.statusCounterpartDeclined,
       RequestStatus.approved => l.statusApproved,
       RequestStatus.rejected => l.statusRejected,
       RequestStatus.needsClarification => l.statusNeedsClarification,

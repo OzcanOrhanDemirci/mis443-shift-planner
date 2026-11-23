@@ -64,19 +64,18 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
         ref.read(requestActionsProvider.notifier).clearError();
       }
     });
+    if (s == null) return const SizedBox.shrink();
     if (club == null) {
-      return const PageFrame(location: '/talepler', children: [
-        Padding(padding: EdgeInsets.all(80), child: Center(child: CircularProgressIndicator())),
-      ]);
+      return const PageFrame(location: '/talepler', hero: HeroMessage(), children: []);
     }
-    final toMe = manager ? <ShiftRequest>[] : list.where((r) => r.counterpartId == s?.employeeId).toList();
-    final mine = manager ? list : list.where((r) => r.employeeId == s?.employeeId).toList();
+    final toMe = manager ? <ShiftRequest>[] : list.where((r) => r.counterpartId == s.employeeId).toList();
+    final mine = manager ? list : list.where((r) => r.employeeId == s.employeeId).toList();
     final open = mine.where((r) => r.open).toList();
     final closed = mine.where((r) => !r.open).toList();
     final sel = list.where((r) => r.id == selected).firstOrNull ?? (wide ? (open.firstOrNull ?? mine.firstOrNull) : null);
 
     final listCol = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _Composer(club: club, session: s!),
+      _Composer(club: club, session: s),
       if (toMe.isNotEmpty) ...[
         const SizedBox(height: 26),
         _ListTitle(l.swapsToMe, toMe.length),
@@ -84,7 +83,14 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
       ],
       const SizedBox(height: 26),
       _ListTitle(l.openRequests, open.length),
-      if (open.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(l.noOpenRequests, style: Ht.sans(14, color: Hc.muted))),
+      if (open.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: NotePanel(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+            child: Text(l.noOpenRequests, style: Ht.sans(14, color: Hc.muted)),
+          ),
+        ),
       for (final r in open) _Row(r: r, club: club, selected: r.id == sel?.id, onTap: () => _open(r)),
       if (closed.isNotEmpty) ...[
         const SizedBox(height: 26),
@@ -111,17 +117,11 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
     );
 
     if (!wide) {
-      return PageFrame(location: '/talepler', children: [
-        head,
-        const SizedBox(height: 20),
+      return PageFrame(location: '/talepler', hero: head, children: [
         Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: listCol),
       ]);
     }
-    return PageFrame(location: '/talepler', children: [
-      head,
-      const SizedBox(height: 40),
-      const WeaveBand(),
-      const SizedBox(height: 40),
+    return PageFrame(location: '/talepler', hero: head, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(width: 440, child: listCol),
         const SizedBox(width: 28),
@@ -177,7 +177,10 @@ class _ListTitle extends StatelessWidget {
   final String title;
   final int n;
   @override
-  Widget build(BuildContext context) => GroupRule(title, '$n', padding: const EdgeInsets.fromLTRB(6, 0, 6, 10));
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+        child: Align(alignment: Alignment.centerLeft, child: GroundLabel(upperTr(title), note: '$n')),
+      );
 }
 
 class _Row extends StatelessWidget {
@@ -193,7 +196,7 @@ class _Row extends StatelessWidget {
     final b = club.byId(r.counterpartId);
     final statusColor = switch (r.status) {
       RequestStatus.approved => Hc.ok,
-      RequestStatus.rejected => Hc.muted,
+      RequestStatus.rejected || RequestStatus.counterpartDeclined => Hc.muted,
       RequestStatus.needsClarification => Hc.terra,
       _ => Hc.gold,
     };
@@ -348,17 +351,22 @@ class _ComposerState extends ConsumerState<_Composer> {
             onPressed: text.text.trim().isEmpty || who == null
                 ? null
                 : () async {
+                    final sent = text.text;
                     final r = await ref.read(requestActionsProvider.notifier).submit(
-                          text: text.text,
+                          text: sent,
                           employeeId: who,
                           source: fromShare ? RequestSource.share : (manager ? RequestSource.manager : RequestSource.app),
                         );
                     if (r != null && mounted) {
-                      setState(() {
-                        text.clear();
-                        fromShare = false;
-                        sender = null;
-                      });
+                      // Only what was sent is cleared: a next message typed
+                      // while this one was being checked stays.
+                      if (text.text == sent) {
+                        setState(() {
+                          text.clear();
+                          fromShare = false;
+                          sender = null;
+                        });
+                      }
                       if (context.mounted) context.go('/talepler?id=${r.id}');
                     }
                   },
@@ -423,7 +431,8 @@ class RequestDetail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final s = ref.watch(authProvider)!;
+    final s = ref.watch(authProvider);
+    if (s == null) return const SizedBox.shrink();
     final st = ref.watch(requestActionsProvider);
     final act = ref.read(requestActionsProvider.notifier);
     final r = request;
@@ -440,7 +449,8 @@ class RequestDetail extends ConsumerWidget {
     if (r.open) {
       if (isCounterpart && r.awaitingCounterpart) {
         decision.addAll([
-          GoldPill(label: l.acceptSwap, busy: busy, onPressed: () => act.counterpartAnswer(r, true)),
+          GhostPill(label: l.decline, height: 48, expand: true, onPressed: busy ? null : () => act.counterpartAnswer(r, false)),
+          GoldPill(label: l.acceptSwap, busy: busy && st.step == 'accept', onPressed: busy ? null : () => act.counterpartAnswer(r, true)),
         ]);
       } else if (manager) {
         decision.addAll([
