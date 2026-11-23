@@ -186,12 +186,14 @@ class _EngineNote extends StatelessWidget {
     final cov = view.coverage;
     final (under, peak) = cov.understaffedHours();
     final info = view.schedule.solverInfo;
-    final solver = '${info['solver'] ?? 'ga'}';
+    final solver = '${info['solver'] ?? 'memetic_ga'}';
+    // the product's solver: the memetic GA now, the plain GA in older plans
+    final genetic = solver == 'memetic_ga' || solver == 'ga';
     final runtime = (info['runtime_s'] as num?)?.toDouble();
     final m = view.schedule.evaluation;
     final quote = under == 0 ? l.noteQuoteFull : l.noteQuoteGap(under, peak);
     final body = StringBuffer();
-    body.write(solver == 'ga' || solver == 'hand'
+    body.write(genetic || solver == 'hand'
         ? l.noteBodyGa(runtime == null ? '–' : runtime.toStringAsFixed(1))
         : l.noteBodyOther(solver));
     body.write(' ');
@@ -208,7 +210,7 @@ class _EngineNote extends StatelessWidget {
         const SizedBox(height: 14),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final t in [
-            solver == 'ga' ? l.tagGa : upperTr(solver),
+            genetic ? l.tagGa : upperTr(solver),
             l.tagRules,
             'PLAN V${view.schedule.version}',
           ])

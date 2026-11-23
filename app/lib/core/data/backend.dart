@@ -139,7 +139,7 @@ abstract interface class Backend {
   Stream<String> get changes;
 
   // --- engine
-  Future<SolveResult> solve(WeekContext week, {String method = 'ga', int seed = 0});
+  Future<SolveResult> solve(WeekContext week, {String method = 'memetic_ga', int seed = 0});
   Future<List<Violation>> validate(WeekPlan plan);
   Future<RepairResult> repair(WeekContext week, WeekPlan plan, Map<String, dynamic> event);
   Future<ParsedRequest> parseRequest(String message, String sender, DateTime sentAt);

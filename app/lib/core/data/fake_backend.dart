@@ -350,7 +350,7 @@ class FakeBackend implements Backend {
 
   // ---------------------------------------------------------------- engine
   @override
-  Future<SolveResult> solve(WeekContext week, {String method = 'ga', int seed = 0}) async {
+  Future<SolveResult> solve(WeekContext week, {String method = 'memetic_ga', int seed = 0}) async {
     await _seed();
     await Future<void>.delayed(const Duration(milliseconds: 1400));
     final hit = _season.where((w) => w.plan.weekStart == week.weekStart).firstOrNull;
