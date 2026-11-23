@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LABEL = {
     "today_practice": "Today's practice (Excel + WhatsApp)", "greedy": "Greedy",
     "hill_climbing": "Hill climbing", "annealing": "Simulated annealing", "ga": "GA",
-    "memetic_ga": "Memetic GA", "cpsat": "CP-SAT (exact reference)",
+    "memetic_ga": "Memetic GA", "cpsat": "CP-SAT (reference)",
     "llm_only": "LLM-only (MockLLM)", "llm_ga": "LLM+GA (MockLLM)",
 }
 
@@ -46,7 +46,8 @@ def main() -> int:
     print(f"Run: {meta['n_weeks']} weeks, seeds {meta['seeds'][0]}-{meta['seeds'][1]}, "
           f"commit {meta['commit'][:10]} (uncommitted engine changes: {meta['uncommitted_engine_changes']}), "
           f"{meta['duration_s'] / 60:.0f} min, Python {meta['python']}, numpy {meta['numpy']}, "
-          f"OR-Tools {meta['ortools']}, CP-SAT limit {meta['cpsat_time_limit_s']} s, repair {meta['repair_solver']}.\n")
+          f"OR-Tools {meta['ortools']}, CP-SAT limit {meta['cpsat_time_limit_s']} s with "
+          f"{meta.get('cpsat_workers', 'default')} workers, repair {meta['repair_solver']}.\n")
 
     print("| Method | Soft cost TRY/week | Weeks with a hard violation | Hard viol./week | Legal viol./week "
           "| Understaffed h | Longest week h | Employee-weeks > 50 h | Unrecorded extra h | Owner at till h "

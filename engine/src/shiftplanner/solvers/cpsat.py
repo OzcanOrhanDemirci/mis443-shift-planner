@@ -248,6 +248,9 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = float(cfg["time_limit_s"])
     solver.parameters.random_seed = seed
+    if cfg.get("workers"):
+        solver.parameters.num_workers = int(cfg["workers"])
+        solver.parameters.interleave_search = True
     status = solver.Solve(m)
 
     shift = np.zeros((n, 7), dtype=np.int8)

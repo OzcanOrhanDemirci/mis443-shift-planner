@@ -1,0 +1,35 @@
+{
+  "commit": "a0f4e2e59816f47f3c7364e2aa98736f42e0f5aa",
+  "uncommitted_engine_changes": false,
+  "command": "python run_experiments.py --weeks 200",
+  "n_weeks": 200,
+  "seeds": [
+    10000,
+    10199
+  ],
+  "methods": [
+    "today_practice",
+    "greedy",
+    "hill_climbing",
+    "annealing",
+    "ga",
+    "memetic_ga",
+    "cpsat",
+    "llm_only",
+    "llm_ga"
+  ],
+  "repair_solver": "memetic_ga",
+  "cpsat_time_limit_s": 60.0,
+  "cpsat_workers": 8,
+  "cpsat_search": "interleaved (repeatable when optimal within the limit)",
+  "hard_violation_penalty_try": 1000000.0,
+  "llm": "MockLLM (deterministic; parse = regex baseline, no language model, no key)",
+  "python": "3.14.5",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+  "numpy": "2.5.5",
+  "duration_s": 5949.2,
+  "resumed_from_journal": false,
+  "generated_at": "2026-11-23T17:59:10",
+  "ortools": "9.15.6755"
+}
