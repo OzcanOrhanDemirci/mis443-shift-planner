@@ -135,10 +135,10 @@ def _check_llm_budget(user: PBUser) -> None:
 
 
 def get_llm(user: PBUser, scenario: Scenario) -> LLMClient:
-    """Live LLM when configured, MockLLM otherwise; budget-gated."""
+    """Claude when a key is configured, MockLLM otherwise; budget-gated."""
     _check_llm_budget(user)
-    if os.environ.get("LLM_API_KEY"):
-        return LLMClient(mode=os.environ.get("LLM_MODE", "live"))
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return LLMClient(mode=os.environ.get("LLM_MODE") or "live")
     mock = MockLLM()
     mock.bind_scenario(scenario)
     return mock
@@ -304,7 +304,7 @@ def _employee_name(scenario: Scenario, ref: str | None) -> str | None:
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "solver": PRODUCT_SOLVER,
-            "llm": "mock" if not os.environ.get("LLM_API_KEY") else "configured"}
+            "llm": "mock" if not os.environ.get("ANTHROPIC_API_KEY") else "configured"}
 
 
 @app.get("/sample")
