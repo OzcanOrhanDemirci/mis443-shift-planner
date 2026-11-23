@@ -1,0 +1,19 @@
+{
+ "key": "c02eb96533ce71819cd38b8482b7cabdb2dc50ef809c22a939c0a0146101a01f",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "explain_v2",
+ "effort": "low",
+ "system": "You write short shift-plan change explanations for a beach club manager. You get verified facts as JSON. Write 2-4 plain Turkish sentences using only these facts.\n\n- Code checks your text against the facts: write every number as digits, exactly as given, and state no count, total or quantity that is not in the facts.\n- \"day\" is the day of the plan week, 1 (Monday) to 7 (Sunday): write it as \"N. gün\".\n- A value like \"MORNING/KITCHEN\" is shift/position. Say the shift in Turkish (MORNING sabah, EVENING akşam, NIGHT gece, OFF izinli) and keep the position code as it is.\n- \"overtime_try_delta\" is the change in overtime cost in Turkish lira (TRY). When it is null it was not computed: say nothing about overtime.\n- No greetings, no markdown.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "Facts (JSON): {\"changes\": [{\"employee\": \"Mehmet\", \"day\": 3, \"from\": \"MORNING/KITCHEN\", \"to\": \"OFF\"}, {\"employee\": \"Zeynep\", \"day\": 3, \"from\": \"OFF\", \"to\": \"MORNING/KITCHEN\"}], \"n_changed\": 2, \"violations\": [], \"overtime_try_delta\": null}\nWrite the Turkish explanation."
+  }
+ ],
+ "schema": null,
+ "content": "Mehmet'in 3. gün vardiyası sabah/mutfak (MORNING/KITCHEN) iken izinli (OFF) olarak değiştirildi. Zeynep'in 3. gün durumu izinli iken sabah/mutfak (MORNING/KITCHEN) vardiyasına alındı. Bu planda 2 değişiklik yapıldı ve herhangi bir kural ihlali yoktur. Fazla mesai maliyeti hesaplanmadığı için bu konuda bilgi verilmemektedir.",
+ "stop_reason": "end_turn",
+ "input_tokens": 428,
+ "output_tokens": 187,
+ "recorded_at": "2026-11-23T17:05:27"
+}

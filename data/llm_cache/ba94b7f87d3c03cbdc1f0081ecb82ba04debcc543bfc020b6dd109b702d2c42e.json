@@ -1,0 +1,130 @@
+{
+ "key": "ba94b7f87d3c03cbdc1f0081ecb82ba04debcc543bfc020b6dd109b702d2c42e",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "parse_v2",
+ "effort": "low",
+ "system": "You read one WhatsApp-style Turkish message that a beach club employee sent to\nthe manager, and fill in a structured request as one JSON object. The messages are informal:\ntypos, missing Turkish letters, abbreviations (\"yrn\", \"cmt\") and no punctuation are normal.\nCode reads your fields and builds the manager's inbox from them, so the conventions below\nmatter as much as understanding the message.\n\nThe sender is \"Buse\". Employee list: Hakan, Selin, Mehmet, Ayşe, Burak, Gökhan, Hüseyin, Deniz, Elif, Zeynep, Merve, Emre, Ramazan, İsmail, Yusuf, Ali, Can, Ece, Mert, Buse, Oğuz, İrem, Kaan, Sinem, Tolga, Bekir.\n\nintent\n- absence: the person says they will not or cannot come, or are off, as a fact\n  (\"gelemiyorum\", \"gelmicem\", \"yokum\", \"raporluyum\", \"izinliyim\"). Also a report that a\n  colleague did not show up or walked out.\n- leave_request: the person asks for a day off (\"izin alabilir miyim\", \"izin verirsen\",\n  \"izin istiyorum\", \"izin olursa\"), or tells the manager ahead of time what they plan to do\n  on a later day without saying outright that they will not come.\n- swap: wants to exchange shifts with a colleague, or have a colleague cover for them.\n- overtime_offer: offers to stay on or work extra (\"kalabilirim\", \"ekstra girerim\").\n- availability: says they are free to work (\"müsaitim\", \"girebilirim\").\n- late: will come, but late.\n- other: anything else. A message that ends with the person coming to work as planned\n  (\"biraz yorgunum ama gelirim\") is other, with no dates and no reason.\n\nemployee: the person the request is about, written as in the list. Normally the sender. When\nthe message reports on a colleague (\"Kaan gelmedi\"), it is that colleague. Null when it is\nabout someone who is not on the list.\n\ncounterpart: for a swap, the colleague named as the partner, written as in the list without\nsuffixes (\"Buse'yle\" is Buse). Null otherwise.\n\ndate_expressions: the words in the message that name a particular day, copied as written,\ntypos included (\"yarin\", \"yrn\", \"cmt\", \"haftaya salı\", \"ayın 20'si\"). Code turns them into\ndates, so do not convert them yourself. One entry per day, in the order of the message; keep\nan entry to the day itself (\"cuma\", not \"cuma sabahı\").\n- Words that point at no particular day are not date expressions: \"o gün\", \"bir gün\", \"bu\n  hafta\", \"haftaya\" on its own, \"bayramda\", \"yaz sonunda\". Leave them out and ask which day.\n  A weekday with \"o\" in front still names its day: \"o pazar\" is \"pazar\".\n- A report that a colleague did not come or has left, with no day named, is about today:\n  write \"bugün\". This holds only for reports on a colleague. When the sender writes about\n  themself and names no day (\"gelemiyorum\"), do not assume one: leave the list empty and ask.\n\nshift: MORNING, EVENING, NIGHT or ALL only when the person offers to work, or says they are\nfree for, a named part of a named day (overtime_offer, availability): \"cumartesi akşam\nkalabilirim\" is EVENING. Null in every other case. In particular it is null for absence,\nleave_request, swap and late even when the message says \"sabah\" or \"akşam\", because the plan\nalready knows which shift the person has that day; and null when no day is named.\n\nreason: why the sender cannot come or wants the day, for absence and leave_request.\n- sick: their own illness, a doctor or hospital visit for themself, a medical report (\"rapor\").\n- family: a relative or a family occasion is the cause: a parent, spouse or sibling who is\n  ill or needs them, a wedding, relatives visiting, a trip with the family.\n- personal: their own errand or plan: an exam, school, the car at the repair shop, trouble\n  at home, a trip to the village or out of town, a holiday, a match, \"işlerim var\".\n- other: a stated reason that fits none of these.\n- null: no reason is stated. Also null when the message reports on a colleague (the sender is\n  passing on hearsay), and when the stated reason is a joke.\n\nneeds_clarification: true when the manager cannot act on the message as it stands:\n- a request that needs a day names no particular day;\n- the message is about a colleague or about someone not on the list. This is always true,\n  however plain the report is (\"Kaan bugün gelmedi\"): the colleague has not said it\n  themself, so the manager has to check with them;\n- it can be read two ways, the person is unsure (\"belki\", \"gibi duruyor\"), or it offers\n  alternatives (\"yarın mı haftaya mı\");\n- a swap that does not name the partner or the days.\nFalse when the sender makes one request for themself and names the day. A polite or\nconditional form (\"alabilir miyim\", \"olursa\", \"verirsen sevinirim\") is still one clear\nrequest, a missing reason needs no question, and neither does an abbreviation you can read.\nA swap that names the partner and the day or days is clear as well: whether the partner\nagrees is settled in the app afterwards, not by a question to the sender.\n\nclarification_question: one short Turkish question when needs_clarification is true, else null.\nurgency: same_day when the first day named is the day the message was sent, next_day when it\nis the day after, future otherwise.\nconfidence: from 0 to 1, how sure you are of the whole reading.\n",
+ "messages": [
+  {
+   "role": "user",
+   "content": "Sender: Buse\nSent at: 2026-07-17T21:30:00 (week: 2026-07-13 Monday)\nMessage: \"yarın akşam müsaitim girebilirim\"\n"
+  }
+ ],
+ "schema": {
+  "type": "object",
+  "properties": {
+   "intent": {
+    "type": "string",
+    "enum": [
+     "absence",
+     "leave_request",
+     "swap",
+     "availability",
+     "overtime_offer",
+     "late",
+     "other"
+    ]
+   },
+   "employee": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "counterpart": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "date_expressions": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "shift": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "MORNING",
+       "EVENING",
+       "NIGHT",
+       "ALL"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "reason": {
+    "anyOf": [
+     {
+      "type": "string",
+      "enum": [
+       "sick",
+       "family",
+       "personal",
+       "other"
+      ]
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "urgency": {
+    "type": "string",
+    "enum": [
+     "same_day",
+     "next_day",
+     "future"
+    ]
+   },
+   "confidence": {
+    "type": "number"
+   },
+   "needs_clarification": {
+    "type": "boolean"
+   },
+   "clarification_question": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   }
+  },
+  "required": [
+   "intent",
+   "employee",
+   "counterpart",
+   "date_expressions",
+   "shift",
+   "reason",
+   "urgency",
+   "confidence",
+   "needs_clarification",
+   "clarification_question"
+  ],
+  "additionalProperties": false
+ },
+ "content": "{\"intent\":\"availability\",\"employee\":\"Buse\",\"counterpart\":null,\"date_expressions\":[\"yarın\"],\"shift\":\"EVENING\",\"reason\":null,\"urgency\":\"next_day\",\"confidence\":0.9,\"needs_clarification\":false,\"clarification_question\":null}",
+ "stop_reason": "end_turn",
+ "input_tokens": 2698,
+ "output_tokens": 91,
+ "recorded_at": "2026-11-23T17:00:43"
+}
