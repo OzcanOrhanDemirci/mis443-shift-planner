@@ -50,16 +50,14 @@ class WeeklyPlanPage extends ConsumerWidget {
     });
 
     final children = <Widget>[];
+    final Widget hero;
     if (view == null) {
-      children.add(loading
-          ? const Padding(padding: EdgeInsets.all(80), child: Center(child: CircularProgressIndicator(color: Hc.navy)))
-          : _EmptyWeek(week: week ?? mondayOf(ref.watch(clockProvider)), manager: s?.isManager ?? false));
+      hero = loading
+          ? const HeroMessage()
+          : _EmptyWeek(week: week ?? mondayOf(ref.watch(clockProvider)), manager: s?.isManager ?? false);
     } else if (wide) {
+      hero = _DesktopHero(view: view);
       children.addAll([
-        _DesktopHero(view: view),
-        const SizedBox(height: 62),
-        const WeaveBand(),
-        const SizedBox(height: 40),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: RosterTable(view: view, editable: s?.isManager ?? false)),
           const SizedBox(width: 28),
@@ -67,15 +65,14 @@ class WeeklyPlanPage extends ConsumerWidget {
         ]),
       ]);
     } else {
+      hero = _PhoneHero(view: view);
       children.addAll([
-        _PhoneHero(view: view),
-        const SizedBox(height: 22),
         PhoneDayRoster(view: view, editable: s?.isManager ?? false),
         const SizedBox(height: 18),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: PlanSide(view: view, compact: true)),
       ]);
     }
-    return PageFrame(location: '/plan', children: children);
+    return PageFrame(location: '/plan', hero: hero, children: children);
   }
 }
 
@@ -456,6 +453,7 @@ class _PhoneHero extends ConsumerWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: _WeekKicker(view: view, size: 11, rule: 18))),
+          const SizedBox(width: 12),
           _WeekArrows(week: ws),
         ]),
         const SizedBox(height: 8),
@@ -550,7 +548,7 @@ class _EmptyWeek extends ConsumerWidget {
           ),
       ]),
     ]);
-    if (!wide) return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 40), child: text);
+    if (!wide) return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 6), child: text);
     return Padding(
       padding: const EdgeInsets.only(top: 44),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

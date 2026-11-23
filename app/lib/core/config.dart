@@ -21,7 +21,8 @@ abstract final class AppConfig {
       int.tryParse(_env('VARDIYA_DEMO_SCROLL') ?? '') ?? const int.fromEnvironment('DEMO_SCROLL');
 
   /// Desktop runs may also take the screenshot helpers from the environment.
-  static String? _env(String k) => Platform.isWindows ? Platform.environment[k] : null;
+  static String? _env(String k) =>
+      Platform.isWindows || Platform.isMacOS || Platform.isLinux ? Platform.environment[k] : null;
 
   static bool get useFake => pbUrl.isEmpty;
 }

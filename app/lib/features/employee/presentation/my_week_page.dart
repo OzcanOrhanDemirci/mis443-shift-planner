@@ -23,7 +23,9 @@ class MyWeekPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final wide = isWide(context);
-    final s = ref.watch(authProvider)!;
+    // Signing out rebuilds this page once before the router leaves it.
+    final s = ref.watch(authProvider);
+    if (s == null) return const SizedBox.shrink();
     final view = ref.watch(publishedViewProvider);
     final reqs = ref.watch(requestsProvider).value ?? const [];
     final season = ref.watch(seasonOvertimeProvider);
@@ -45,10 +47,9 @@ class MyWeekPage extends ConsumerWidget {
     );
 
     if (view == null || emp == null) {
-      return PageFrame(location: '/haftam', children: [
-        head,
+      return PageFrame(location: '/haftam', hero: head, children: [
         Padding(
-          padding: EdgeInsets.all(wide ? 0 : 14).copyWith(top: 30),
+          padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 14),
           child: PaperCard(padding: const EdgeInsets.all(28), child: Text(l.noPublishedPlan, style: Ht.sans(15, color: Hc.muted))),
         ),
       ]);
@@ -152,9 +153,7 @@ class MyWeekPage extends ConsumerWidget {
       ]),
     );
 
-    return PageFrame(location: '/haftam', children: [
-      head,
-      SizedBox(height: wide ? 36 : 20),
+    return PageFrame(location: '/haftam', hero: head, children: [
       Padding(padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 14), child: days),
       SizedBox(height: wide ? 28 : 16),
       if (wide)

@@ -69,6 +69,7 @@ class AppShell extends ConsumerWidget {
         tile: wide ? 820 : 520,
         child: Stack(children: [
           Positioned.fill(child: child),
+          if (!wide) const Positioned(left: 0, right: 0, top: 0, child: StatusBarScrim()),
           if (!wide)
             Positioned(
               left: 14,
@@ -148,11 +149,16 @@ class _TabItem extends StatelessWidget {
 
 /// Scrolling page body with the concept's header (desktop: brand, nav pill,
 /// live clock, bell, avatar; phone: mark, live pill, avatar) and footer.
+///
+/// The header and the page's [hero] (kicker, big title, intro line, hero
+/// figures) stand on the [Masthead], a clean sheet; [children] are the cards
+/// below it on the page ground. This is where the app's rule lives that the
+/// paper grain is background only and no text sits on it.
 class PageFrame extends ConsumerWidget {
-  const PageFrame({super.key, required this.location, required this.children, this.phoneTopGap = 0});
+  const PageFrame({super.key, required this.location, this.hero, required this.children});
   final String location;
+  final Widget? hero;
   final List<Widget> children;
-  final double phoneTopGap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -160,12 +166,19 @@ class PageFrame extends ConsumerWidget {
     final pad = MediaQuery.paddingOf(context);
     if (!wide) {
       return CustomScrollView(controller: _demoScroll(), slivers: [
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(20, pad.top + 20, 20, 0),
-          sliver: SliverToBoxAdapter(child: PhoneHeader(location: location)),
+        SliverToBoxAdapter(
+          child: Masthead(
+            child: Padding(
+              padding: EdgeInsets.only(top: pad.top + 16, bottom: hero == null ? 16 : 24),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: PhoneHeader(location: location)),
+                ?hero,
+              ]),
+            ),
+          ),
         ),
         SliverPadding(
-          padding: EdgeInsets.only(bottom: 110 + pad.bottom),
+          padding: EdgeInsets.only(top: 18, bottom: 110 + pad.bottom),
           sliver: SliverList.list(children: children),
         ),
       ]);
@@ -176,11 +189,30 @@ class PageFrame extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1456),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
+              // The sheet reaches 24 px past the content column on both
+              // sides, so the hero text lines up with the cards below it.
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                DesktopHeader(location: location),
-                ...children,
-                const _Footer(),
+                Masthead(
+                  inset: true,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(24, 22, 24, hero == null ? 22 : 44),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      DesktopHeader(location: location),
+                      ?hero,
+                    ]),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const SizedBox(height: 30),
+                    const WeaveBand(),
+                    const SizedBox(height: 34),
+                    ...children,
+                    const _Footer(),
+                  ]),
+                ),
               ]),
             ),
           ),
@@ -188,6 +220,30 @@ class PageFrame extends ConsumerWidget {
       ),
     ]);
   }
+}
+
+/// Keeps the phone's status bar on the sheet colour while a page scrolls
+/// under it, so the clock never sits on moving text.
+class StatusBarScrim extends StatelessWidget {
+  const StatusBarScrim({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      IgnorePointer(child: Container(height: MediaQuery.paddingOf(context).top, color: Hc.sheet));
+}
+
+/// A short message in place of a hero (no plan yet, still loading).
+class HeroMessage extends StatelessWidget {
+  const HeroMessage({super.key, this.text});
+  final String? text;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, isWide(context) ? 90 : 48, 20, isWide(context) ? 60 : 30),
+        child: Center(
+          child: text == null
+              ? const CircularProgressIndicator(color: Hc.navy)
+              : Text(text!, textAlign: TextAlign.center, style: Ht.sans(16, color: Hc.muted)),
+        ),
+      );
 }
 
 /// DEMO_SCROLL: jump down once the page has its data (screenshots only).
@@ -210,7 +266,7 @@ class DesktopHeader extends ConsumerWidget {
     final club = ref.watch(clubProvider).value;
     final items = navItems(l, s, openRequestCount(ref));
     return Padding(
-      padding: const EdgeInsets.only(top: 26),
+      padding: EdgeInsets.zero,
       child: Row(children: [
         Tap(
           onTap: () => context.go(items.first.path),
@@ -308,6 +364,7 @@ class _AccountMenu extends ConsumerWidget {
     final l = L10n.of(context);
     final s = session;
     return PopupMenuButton<String>(
+      key: const ValueKey('account-menu'),
       tooltip: s?.name ?? '',
       offset: Offset(0, size + 8),
       color: Hc.paper,
@@ -388,18 +445,16 @@ class _Footer extends ConsumerWidget {
     final club = ref.watch(clubProvider).value;
     final cur = ref.watch(currentScheduleProvider);
     final b = ref.watch(backendProvider);
+    final right = [
+      if (cur != null) l.footerPlanVersion(cur.version),
+      if (cur?.updated != null) l.footerUpdated(dmHm(context, cur!.updated!)),
+      if (b.isFake) l.footerSampleMode,
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 34, 0, 40),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('${l.appName} · ${club?.name ?? ''}'.toUpperCase(), style: Ht.mono(11.5, spacing: .1)),
-        Text(
-          [
-            if (cur != null) l.footerPlanVersion(cur.version),
-            if (cur?.updated != null) l.footerUpdated(dmHm(context, cur!.updated!)),
-            if (b.isFake) l.footerSampleMode,
-          ].join(' · ').toUpperCase(),
-          style: Ht.mono(11.5, spacing: .1),
-        ),
+        GroundLabel(upperTr('${l.appName} · ${club?.name ?? ''}')),
+        if (right.isNotEmpty) GroundLabel(upperTr(right)),
       ]),
     );
   }

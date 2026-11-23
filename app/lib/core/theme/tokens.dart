@@ -39,6 +39,10 @@ abstract final class Hc {
   /// paper grain stays behind; nothing with text is translucent over it.
   static const surface = paper;
 
+  /// Solid fill of the masthead sheet and of labels that stand on the page
+  /// ground: a shade under [paper], so white cards and pills still read on it.
+  static const sheet = cream;
+
   /// Quieter solid fill for secondary panels (notes).
   static const surfaceSoft = Color(0xFFF8F2E8);
 }
@@ -121,6 +125,10 @@ abstract final class Hs {
   static const card = [
     BoxShadow(color: Color(0x14503C1E), spreadRadius: 1, blurRadius: 0),
     BoxShadow(color: Color(0x73462D0F), offset: Offset(0, 30), blurRadius: 60, spreadRadius: -40),
+  ];
+  static const sheet = [
+    BoxShadow(color: Color(0x1A503C1E), spreadRadius: 1, blurRadius: 0),
+    BoxShadow(color: Color(0x4D462D0F), offset: Offset(0, 22), blurRadius: 44, spreadRadius: -30),
   ];
   static const float = [
     BoxShadow(color: Color(0x591E1405), offset: Offset(0, 10), blurRadius: 24, spreadRadius: -12),

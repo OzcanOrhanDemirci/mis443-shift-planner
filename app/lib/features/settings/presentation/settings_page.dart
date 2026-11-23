@@ -24,9 +24,7 @@ class SettingsPage extends ConsumerWidget {
     final staff = ref.watch(staffProvider).value ?? const <Employee>[];
     final accounts = ref.watch(staffAccountsProvider).value ?? const <String, String>{};
     if (club == null) {
-      return const PageFrame(location: '/ayarlar', children: [
-        Padding(padding: EdgeInsets.all(80), child: Center(child: CircularProgressIndicator())),
-      ]);
+      return const PageFrame(location: '/ayarlar', hero: HeroMessage(), children: []);
     }
     final head = Padding(
       padding: EdgeInsets.fromLTRB(wide ? 0 : 20, wide ? 44 : 18, wide ? 0 : 20, 0),
@@ -45,12 +43,8 @@ class SettingsPage extends ConsumerWidget {
       _ShiftsCard(config: club.config),
     ]);
     final team = _StaffCard(staff: staff, accounts: accounts, config: club.config);
-    return PageFrame(location: '/ayarlar', children: [
-      head,
-      SizedBox(height: wide ? 40 : 20),
+    return PageFrame(location: '/ayarlar', hero: head, children: [
       if (wide) ...[
-        const WeaveBand(),
-        const SizedBox(height: 40),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(width: 420, child: left),
           const SizedBox(width: 28),
