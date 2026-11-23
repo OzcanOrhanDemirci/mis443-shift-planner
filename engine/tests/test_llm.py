@@ -41,6 +41,19 @@ def test_date_resolver(expr, expected):
     assert resolve_date(expr, SENT) == expected
 
 
+@pytest.mark.parametrize("expr,expected", [
+    ("CUMARTESİ", date(2026, 7, 18)),     # İ used to lower() to i + U+0307 -> Cuma
+    ("Cumartesi akşamı", date(2026, 7, 18)),
+    ("CUMA", date(2026, 7, 17)),
+    ("SALI", date(2026, 7, 21)),          # I -> ı, not i
+    ("PERŞEMBE", date(2026, 7, 16)),
+    ("YARIN", date(2026, 7, 16)),
+    ("cumartesı", date(2026, 7, 18)),     # chat typo must not fall back to Cuma
+])
+def test_date_resolver_turkish_case(expr, expected):
+    assert resolve_date(expr, SENT) == expected
+
+
 def test_date_resolver_none():
     assert resolve_date("ne zaman", SENT) is None
 
