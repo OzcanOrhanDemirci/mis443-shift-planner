@@ -50,8 +50,11 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
     # but his one OFF; he is not part of the event-night team
     night_workers = {i for i in planned if scenario.is_night_worker(i)}
     team_pool = [i for i in planned if i not in night_workers]
+    # a leave that falls after the season has closed is a closed day like any
+    # other: the checker accepts only OFF there
     leave_days = {
-        i: {d for d in ctx.approved_leaves.get(scenario.employees[i].id, set()) if d < 7}
+        i: {d for d in ctx.approved_leaves.get(scenario.employees[i].id, set())
+            if d < 7 and in_season[d]}
         for i in planned
     }
 

@@ -211,3 +211,18 @@ def test_cpsat_night_team_skips_next_day_leave(scenario):
     plan, info = cpsat.solve(st.ctx, scenario, seed=0, time_limit_s=5)
     assert info.status in ("optimal", "feasible")
     assert violation_counts(plan, st.ctx, scenario)["H9"] == 0
+
+
+def test_cpsat_leave_after_the_season_closed_is_a_closed_day(scenario):
+    # seed 10057 draws the season's last, shortened week with an approved
+    # leave on a day the club is already closed; written into the plan as a
+    # LEAVE it broke H3, the checker accepts only OFF on a closed day
+    pytest.importorskip("ortools")
+    from shiftplanner.rules import validate
+    from shiftplanner.solvers import cpsat
+    st = generate_week(scenario, seed=10057)
+    closed = [d for d in range(7) if not st.ctx.in_season[d]]
+    assert any(set(days) & set(closed) for days in st.ctx.approved_leaves.values())
+    plan, info = cpsat.solve(st.ctx, scenario, seed=10057, time_limit_s=30, workers=8)
+    assert info.status in ("optimal", "feasible")
+    assert validate(plan, st.ctx, scenario) == []
