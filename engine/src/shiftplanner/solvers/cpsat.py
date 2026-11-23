@@ -2,7 +2,8 @@
 
 Same decision variables x[e,d,k,p] and hard rules as the rest of the engine;
 the internal objective is linear (weighted understaffing with PEAK
-multiplier, overtime, owner cash; fairness simplified out). Experiments
+multiplier, overtime, the owner's till/office hours and nights on site;
+fairness simplified out). Experiments
 always compare via the Python evaluator on the returned plan — CP-SAT's own
 objective value and bound are reported alongside.
 """
@@ -45,6 +46,10 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
     peak_mult[pk0:pk1] = float(w["peak_block_multiplier"])
 
     elig = {i: [scenario.pos_index[p] for p in scenario.employees[i].positions] for i in planned}
+    # the night watchman works nights at the watch, every in-season night
+    # but his one OFF; he is not part of the event-night team
+    night_workers = {i for i in planned if scenario.is_night_worker(i)}
+    team_pool = [i for i in planned if i not in night_workers]
     leave_days = {
         i: {d for d in ctx.approved_leaves.get(scenario.employees[i].id, set()) if d < 7}
         for i in planned
@@ -72,7 +77,11 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
                 m.Add(ot[i, d] == 0)
                 continue
             m.Add(work(i, d) <= 1)  # H2 one shift per day
-            if d not in night_days:
+            if i in night_workers:  # H15: nights only
+                for k in (MORNING, EVENING):
+                    for p in elig[i]:
+                        m.Add(x[i, d, k, p] == 0)
+            elif d not in night_days:
                 for p in elig[i]:
                     m.Add(x[i, d, NIGHT, p] == 0)
             m.Add(ot[i, d] <= 3 * work(i, d))
@@ -105,9 +114,9 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
                 m.Add(nb == 0)
             night_bool[i, d] = nb
     for d, required in sorted(night_days.items()):
-        m.Add(sum(night_bool[i, d] for i in planned) == required)
+        m.Add(sum(night_bool[i, d] for i in team_pool) == required)
         m.Add(sum(night_bool[i, d] for i in cashiers) >= 1)
-        for i in planned:
+        for i in team_pool:
             if d + 1 <= 6 and in_season[d + 1]:
                 if (d + 1) in leave_days[i]:
                     # the checker wants an OFF after the night, a LEAVE is not one
@@ -222,6 +231,15 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **params) -> tupl
             obj_terms.append(coeff * u)
     for (d, pi, t), o in over.items():
         obj_terms.append(int(w["overstaffed_per_hour_try"]) * o)
+    # a night nobody holds the watch: the owner sleeps on site
+    if scenario.night_watch:
+        night_w = int(w["owner_night_watch_per_night_try"])
+        wp = scenario.watch_pos
+        for d in range(7):
+            if not in_season[d]:
+                continue
+            held = sum(x[i, d, NIGHT, wp] for i in night_workers if wp in elig[i])
+            obj_terms.append(night_w * (1 - held) if night_workers else night_w)
     for i in planned:
         for d in range(7):
             obj_terms.append(int(w["overtime_per_hour_try"]) * ot[i, d])

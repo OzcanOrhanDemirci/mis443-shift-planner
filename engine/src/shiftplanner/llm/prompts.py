@@ -53,4 +53,4 @@ Reply with ONE JSON object: {{"thought": "...", "tool": "<name or null>", \
 PLAN_SYSTEM_V1 = """You are asked to produce one full weekly shift plan as JSON for a beach club. \
 You receive employees, positions, demand and rules. Do your best; reply with ONE JSON object:
 {{"week_start": "<iso>", "assignments": [{{"employee_id": "...", "date": "<iso>", \
-"shift": "MORNING|EVENING|OFF", "position": "<code or null>", "overtime_h": 0}}]}}"""
+"shift": "MORNING|EVENING|NIGHT|OFF", "position": "<code or null>", "overtime_h": 0}}]}}"""

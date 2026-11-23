@@ -12,8 +12,8 @@ def test_default_scenario_loads(scenario):
     assert scenario.name == "beach_club"
     assert scenario.season_start == date(2026, 6, 1)
     assert scenario.season_end == date(2026, 9, 30)
-    assert scenario.n_employees == 25
-    assert len(scenario.planned_employees) == 24
+    assert scenario.n_employees == 26  # 24 day staff, the night watchman, the owner
+    assert len(scenario.planned_employees) == 25
     owner = scenario.employees[0]
     assert not owner.planned and owner.role == "OWNER"
 

@@ -26,7 +26,7 @@ from shiftplanner.solvers import get_solver  # noqa: E402
 
 
 # the terms CP-SAT's own linear objective contains
-COVERAGE_TERMS = ("understaffed", "overstaffed", "owner_cash", "overtime")
+COVERAGE_TERMS = ("understaffed", "overstaffed", "owner_cash", "owner_night_watch", "overtime")
 
 
 def parse_seeds(text: str) -> list[int]:

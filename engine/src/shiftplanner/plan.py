@@ -152,7 +152,11 @@ class Decoded:
     understaffed: np.ndarray   # [7, P, 13] int16 (demand - coverage - owner fills)
     overstaffed: np.ndarray    # [7, P, 13] int16
     working: np.ndarray        # [E, 7] bool
-    night_team: list[list[int]]  # day -> employee indices
+    night_team: list[list[int]]  # day -> event-night team (employee indices)
+    # night watch: who holds it each night and the nights the owner sleeps
+    # on site because nobody does (in-season nights; zeros without a watch)
+    night_watch: np.ndarray | None = None   # [7] int16
+    owner_night: np.ndarray | None = None   # [7] int16 (0/1)
 
 
 def decode(
@@ -197,7 +201,14 @@ def decode(
     overstaffed = np.maximum(0, coverage - ctx.demand.astype(np.int16))
 
     working = is_m | is_e | (plan.shift == NIGHT)
+    watch = (plan.shift == NIGHT) & (plan.pos == scenario.watch_pos) if scenario.night_watch         else np.zeros_like(working)
     night_team = [
-        sorted(np.where(plan.shift[:, d] == NIGHT)[0].tolist()) for d in range(7)
+        sorted(np.where((plan.shift[:, d] == NIGHT) & ~watch[:, d])[0].tolist()) for d in range(7)
     ]
-    return Decoded(coverage, owner_cash, owner_office, understaffed, overstaffed, working, night_team)
+    night_watch = watch.sum(axis=0).astype(np.int16)
+    owner_night = np.zeros(7, dtype=np.int16)
+    if scenario.night_watch:
+        in_season = np.array([day.in_season for day in ctx.days])
+        owner_night = (in_season & (night_watch == 0)).astype(np.int16)
+    return Decoded(coverage, owner_cash, owner_office, understaffed, overstaffed, working,
+                   night_team, night_watch, owner_night)

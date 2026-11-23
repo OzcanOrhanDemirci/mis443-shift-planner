@@ -77,14 +77,22 @@ def evaluate(
     met["overstaffed_hours"] = float(over.sum())
     met["owner_cash_hours"] = float(dec.owner_cash.sum())
     met["owner_office_hours"] = float(dec.owner_office.sum())
+    # the owner takes no salary: these hours price his time tied to the till
+    # (or the office) while he cannot run the business, not a wage
     br["owner_cash"] = float((dec.owner_cash.sum() + dec.owner_office.sum()) * w["owner_cash_per_hour_try"])
+    # nights nobody holds the watch: the owner sleeps on site (time cost)
+    n_owner_nights = int(dec.owner_night.sum()) if dec.owner_night is not None else 0
+    met["owner_night_watch_nights"] = n_owner_nights
+    br["owner_night_watch"] = float(n_owner_nights * w.get("owner_night_watch_per_night_try", 0.0))
 
     # --- real money: overtime and night premiums ---
     ot_h = plan.ot.astype(float)
     br["overtime"] = float(ot_h.sum() * w["overtime_per_hour_try"])
     met["overtime_hours"] = float(ot_h.sum())
     met["overtime_try"] = br["overtime"]
-    n_night = int((plan.shift == NIGHT).sum())
+    # the premium is the event-night premium; the watchman's nights are his
+    # regular job, paid in his wage
+    n_night = int(sum(len(team) for team in dec.night_team))
     br["night_premium"] = float(n_night * w["night_premium_try"])
     met["night_premium_try"] = br["night_premium"]
 
@@ -180,7 +188,9 @@ def evaluate(
     lowfloor_pos = {scenario.pos_index[p] for p in ("FLOOR_LOW",)}
     weekend_off = (plan.shift == OFF) & weekend[None, :]
     lowfloor = dec.working & np.isin(plan.pos, list(lowfloor_pos))
-    planned_idx = [i for i, e in enumerate(scenario.employees) if e.planned]
+    # fairness compares the day staff; the night worker has another job
+    planned_idx = [i for i, e in enumerate(scenario.employees)
+                   if e.planned and not scenario.is_night_worker(i)]
     f_weekend = float(weekend_off[planned_idx].sum(axis=1).std())
     f_ot = float(ot_h[planned_idx].sum(axis=1).std())
     f_low = float(lowfloor[planned_idx].sum(axis=1).std())

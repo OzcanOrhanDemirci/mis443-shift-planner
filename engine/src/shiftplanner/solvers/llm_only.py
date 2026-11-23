@@ -27,7 +27,9 @@ def _user_prompt(ctx: WeekContext, scenario: Scenario) -> str:
     lines = [f"Week starting {ctx.week_start.isoformat()} (Monday)."]
     lines.append("Employees (id, name, eligible positions, notes):")
     for e in scenario.planned_employees:
-        note = "mornings-only" if e.has_tag("morning_only") else ""
+        note = ("mornings-only" if e.has_tag("morning_only")
+                else "night watch: NIGHT shifts only, every night but one" if e.has_tag("night_only")
+                else "")
         lines.append(f"- {e.id} {e.name}: {', '.join(e.positions)} {note}")
     lines.append("Daily demand (position: morning/evening headcount):")
     for d, day in enumerate(ctx.days):
@@ -37,6 +39,7 @@ def _user_prompt(ctx: WeekContext, scenario: Scenario) -> str:
         lines.append(f"- {day.date.isoformat()} ({day.day_type}): " + ", ".join(row))
     lines.append(
         "Rules: one shift/day; one OFF day/week; HR mornings only; "
+        "the night watchman works NIGHT at NIGHT_WATCH (21:30-05:00) and nothing else; "
         "cashier coverage matters most; 11h rest between shifts.")
     return "\n".join(lines)
 

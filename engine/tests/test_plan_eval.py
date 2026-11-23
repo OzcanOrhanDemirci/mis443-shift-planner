@@ -27,6 +27,8 @@ def _work_plan(scenario):
             pos[i, :] = -1
             continue
         pos[i, :] = scenario.pos_index[e.positions[0]]
+        if e.has_tag("night_only"):
+            shift[i, :] = NIGHT  # the watchman holds the watch every night
         d = i % 7
         shift[i, d] = OFF
         pos[i, d] = -1

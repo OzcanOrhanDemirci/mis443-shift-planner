@@ -4,8 +4,10 @@ Prints, for representative weeks (shoulder, peak with a special day, peak,
 late season):
   * per-day-type demand table (S/A with PEAK = S+A) and eligible headcount,
   * weekly person-shift balance per position,
-  * staffing-group lower bounds (owner-cash shifts, unavoidably open
-    positions, kitchen group slack, pool load).
+  * staffing-group lower bounds (owner-at-the-till shifts, unavoidably open
+    positions, kitchen group slack, pool load),
+  * the night watch: nights to hold vs the watchman's nights; the rest are
+    nights the owner sleeps on site.
 
 Exit code 0 if the aggregate supply covers aggregate demand, 1 otherwise.
 """
@@ -39,6 +41,16 @@ def group_employees(scenario: Scenario, roles: tuple[str, ...]):
     return tuple(e for e in scenario.planned_employees if e.role in roles)
 
 
+def day_positions(scenario: Scenario) -> tuple[str, ...]:
+    """Positions staffed on the day shifts (the night watch is separate)."""
+    watch = scenario.night_watch["position"] if scenario.night_watch else None
+    return tuple(p for p in scenario.positions if p != watch)
+
+
+def day_staff(scenario: Scenario):
+    return tuple(e for e in scenario.planned_employees if not e.has_tag("night_only"))
+
+
 def eligible_count(scenario: Scenario, position: str) -> int:
     return sum(1 for e in scenario.planned_employees if position in e.positions)
 
@@ -48,7 +60,7 @@ def print_day_type_table(scenario: Scenario) -> None:
     header = f"  {'position':<12}{'weekday':>12}{'weekend':>12}{'special':>12}{'elig':>6}"
     print(header)
     print("  " + "-" * (len(header) - 2))
-    for p in scenario.positions:
+    for p in day_positions(scenario):
         cells = []
         for dt in ("weekday", "weekend", "special"):
             s, a = scenario.demand[dt][p]
@@ -72,7 +84,7 @@ def print_week_balance(scenario: Scenario, week_start) -> None:
     supply = cal.weekly_supply_by_position(scenario)
     total_d = total_s = 0
     print(f"  {'position':<12}{'demand':>8}{'supply':>8}{'margin':>8}")
-    for p in scenario.positions:
+    for p in day_positions(scenario):
         total_d += demand[p]
         total_s += supply[p]
         print(f"  {p:<12}{demand[p]:>8}{supply[p]:>8}{supply[p] - demand[p]:>8}")
@@ -87,7 +99,7 @@ def print_group_bounds(scenario: Scenario, demand: dict[str, int]) -> None:
     owner_needed = max(0, demand["CASH"] - cash_supply)
     print(
         f"  CASH: cashier supply {cash_supply} < demand {demand['CASH']} -> "
-        f"owner must cover >= {owner_needed} shifts/week"
+        f"owner tied to the till >= {owner_needed} shifts/week (his time, not a wage)"
     )
 
     for pos, label in (("GROUNDS", "grounds"), ("SECURITY", "security"), ("OFFICE", "office")):
@@ -126,6 +138,21 @@ def print_group_bounds(scenario: Scenario, demand: dict[str, int]) -> None:
     )
 
 
+def print_night_watch(scenario: Scenario) -> None:
+    if not scenario.night_watch:
+        print("\nNight watch: none in this scenario")
+        return
+    watchmen = [e for e in scenario.planned_employees if e.has_tag("night_only")]
+    nights = 7 * int(scenario.night_watch.get("headcount", 1))
+    held = 6 * len(watchmen)
+    names = ", ".join(e.name for e in watchmen) or "nobody"
+    print(
+        f"\nNight watch (21:30-05:00, every night): {nights} nights vs "
+        f"{len(watchmen)} watchman ({names}) x 6 = {held} -> the owner sleeps on site "
+        f">= {max(0, nights - held)} night(s)/week (his time, not a wage)"
+    )
+
+
 def main() -> int:
     scenario = load_scenario()
     print(f"== Capacity check: {scenario.name} ==")
@@ -147,13 +174,14 @@ def main() -> int:
     for label, ws in representative.items():
         print(f"\n--- {label} ---")
         demand = print_week_balance(scenario, ws)
-        total = sum(demand.values())
+        total = sum(demand[p] for p in day_positions(scenario))
         if total > tightest_total:
             tightest_total = total
             tightest = demand
     print_group_bounds(scenario, tightest)
+    print_night_watch(scenario)
 
-    supply_total = 6 * len(scenario.planned_employees)
+    supply_total = 6 * len(day_staff(scenario))
     # By design (plan §4.5): the owner backfills CASH (2) and OFFICE (1);
     # GROUNDS (2) and SECURITY (1) shifts stay knowingly open (low importance).
     owner_backfill = max(0, demand["CASH"] - 6 * len(group_employees(scenario, GROUP_ROLES["cashiers"]))) + max(
@@ -167,7 +195,7 @@ def main() -> int:
     margin = effective_supply - coverable_demand
     print(
         f"\nRaw aggregate: weekly person-shift demand {tightest_total} vs "
-        f"planned supply {supply_total} (24 x 6) -> deficit {tightest_total - supply_total}"
+        f"day-staff supply {supply_total} ({len(day_staff(scenario))} x 6) -> deficit {tightest_total - supply_total}"
     )
     print(
         f"Structural adjustments: owner backfills {owner_backfill} (CASH/OFFICE), "

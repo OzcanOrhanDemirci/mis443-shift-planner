@@ -184,7 +184,7 @@ def test_cpsat_reference(scenario):
 
 def test_cpsat_objective_matches_the_evaluator_core(scenario):
     # CP-SAT's linear objective is the evaluator's staffing, owner backfill
-    # and overtime terms; only the overtime rate is rounded to whole TRY
+    # (till, office, nights on site) and overtime terms; only the overtime rate is rounded to whole TRY
     pytest.importorskip("ortools")
     from shiftplanner.solvers import cpsat
     st = generate_week(scenario, seed=3)
@@ -192,7 +192,8 @@ def test_cpsat_objective_matches_the_evaluator_core(scenario):
     assert info.status in ("optimal", "feasible")
     br = evaluate(plan, st.ctx, scenario, collect_violations=False).breakdown
     assert br["owner_cash"] > 0  # the week exercises the owner backfill
-    core = br["understaffed"] + br["overstaffed"] + br["owner_cash"] + br["overtime"]
+    core = (br["understaffed"] + br["overstaffed"] + br["owner_cash"] + br["overtime"]
+            + br["owner_night_watch"])
     assert info.extra["objective"] == pytest.approx(core, abs=1.0 * plan.ot.sum() + 1e-6)
 
 

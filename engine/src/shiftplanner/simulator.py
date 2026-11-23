@@ -160,7 +160,7 @@ def _synthetic_prev_tail(
         cashiers = [e.name for e in planned if e.role == "CASHIER"]
         forced_sunday.add(cashiers[int(rng.integers(0, len(cashiers)))])
     for e in planned:
-        s = MORNING if e.has_tag("morning_only") else (
+        s = NIGHT if e.has_tag("night_only") else MORNING if e.has_tag("morning_only") else (
             MORNING if role_count.get(e.role, 0) % 2 == 0 else EVENING)
         role_count[e.role] = role_count.get(e.role, 0) + 1
         # pair-constrained roles never rest on Monday: a Monday OFF is outside
@@ -322,6 +322,8 @@ def _excel_rotation(
         e = scenario.employees[i]
         if e.has_tag("morning_only"):
             fixed_shift[i] = MORNING
+        elif e.has_tag("night_only"):
+            fixed_shift[i] = NIGHT  # the watchman: every night but his OFF
         else:
             c = role_counter.get(e.role, 0)
             fixed_shift[i] = MORNING if c % 2 == 0 else EVENING
@@ -429,8 +431,9 @@ def excel_prev_tail(scenario: Scenario, paper: Plan) -> np.ndarray:
     for i in order:
         week[i, :] = fixed_shift[i]
         week[i, off_day[i]] = OFF
+    team_night = (paper.shift == NIGHT) & (paper.pos != scenario.watch_pos)
     for d in range(6):
-        for i in np.where(paper.shift[:, d] == NIGHT)[0]:
+        for i in np.where(team_night[:, d])[0]:
             week[i, :] = fixed_shift[i]
             week[i, d + 1] = OFF
     return week[:, 1:7].copy()
@@ -493,7 +496,8 @@ def run_method(
                "plan_violations": int(plan_eval.metrics["n_hard_violations"]),
                # the terms CP-SAT's own linear objective prices
                "plan_coverage_try": sum(plan_eval.breakdown[k] for k in (
-                   "understaffed", "overstaffed", "owner_cash", "overtime")),
+                   "understaffed", "overstaffed", "owner_cash", "owner_night_watch",
+                   "overtime")),
                "solve_info": info},
     )
 
@@ -723,7 +727,7 @@ def run_today_practice(
 
     # process disruptions in arrival order; the paper plan stays frozen, only
     # the gap-filling reality runs on top of it. An empty register is always
-    # covered by the owner (decode() derives those owner-cash hours).
+    # covered by the owner tied to the till (decode() derives those hours).
     for ev in state.disruptions:
         if ev.kind in ("sickness", "personal"):
             if not ev.employee:
@@ -732,6 +736,11 @@ def run_today_practice(
             if emp is None:
                 continue
             i = scenario.emp_index[emp.id]
+            if scenario.is_night_worker(i) and shift[i, ev.day] == NIGHT:
+                # nobody else can take the watch: the owner sleeps on site
+                shift[i, ev.day] = LEAVE
+                pos[i, ev.day] = -1
+                continue
             if shift[i, ev.day] not in (MORNING, EVENING):
                 continue
             gap_pos = int(pos[i, ev.day])

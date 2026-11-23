@@ -168,6 +168,8 @@ def local_search(
         cands: list[tuple[float, tuple]] = []
 
         for i in planned:
+            if scenario.is_night_worker(i):
+                continue  # the watchman works nights only; day moves do not apply
             shifts_ok = (MORNING,) if i in morning_only else _SHIFTS
             for d in range(7):
                 if d not in tables or frozen[i, d]:
