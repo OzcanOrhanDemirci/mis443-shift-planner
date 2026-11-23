@@ -1,0 +1,688 @@
+{
+  "@@locale": "tr",
+  "appName": "Vardiya",
+  "courseLine": "MIS443 ders projesi",
+  "navPlan": "Haftalık plan",
+  "navPlanShort": "Plan",
+  "navFloors": "Kim nerede",
+  "navRequests": "Talepler",
+  "navTeam": "Ekip",
+  "navReports": "Raporlar",
+  "navMyWeek": "Haftam",
+  "notifications": "Talepler",
+  "live": "CANLI",
+  "liveSample": "ÖRNEK HAFTA",
+  "roleManager": "Yönetici",
+  "roleEmployee": "Çalışan",
+  "signOut": "Çıkış yap",
+  "footerPlanVersion": "Plan v{n}",
+  "@footerPlanVersion": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "footerUpdated": "son değişiklik {when}",
+  "@footerUpdated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "footerSampleMode": "örnek veri, sunucusuz",
+  "dMon": "Pzt",
+  "dTue": "Sal",
+  "dWed": "Çar",
+  "dThu": "Per",
+  "dFri": "Cum",
+  "dSat": "Cmt",
+  "dSun": "Paz",
+  "dlMon": "Pazartesi",
+  "dlTue": "Salı",
+  "dlWed": "Çarşamba",
+  "dlThu": "Perşembe",
+  "dlFri": "Cuma",
+  "dlSat": "Cumartesi",
+  "dlSun": "Pazar",
+  "today": "Bugün",
+  "weekend": "Hafta sonu",
+  "holiday": "Bayram",
+  "shiftMorning": "Sabah",
+  "shiftEvening": "Akşam",
+  "shiftNight": "Gece",
+  "shiftOff": "İzin",
+  "shiftLeave": "Rapor",
+  "morningLower": "sabah",
+  "eveningLower": "akşam",
+  "nightLower": "gece",
+  "allDayLower": "tüm gün",
+  "ownerLower": "patron",
+  "gapLower": "eksik",
+  "floorUp": "Üst kat",
+  "floorMid": "Orta kat",
+  "floorLow": "Alt kat",
+  "floorUpPlaces": "karşılama · güvenlik · meydan · ofis",
+  "floorMidPlaces": "restoran · bar · mutfak · akşam kasası",
+  "floorLowPlaces": "plaj · şezlonglar · sabah kasası",
+  "weekNo": "Hafta {n}",
+  "@weekNo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "peakSeason": "Sezonun zirvesi",
+  "inSeason": "Sezon",
+  "offSeason": "Sezon dışı",
+  "statusDraft": "Taslak",
+  "statusPublished": "Yayında",
+  "prevWeek": "Önceki hafta",
+  "nextWeek": "Sonraki hafta",
+  "prevDay": "Önceki gün",
+  "nextDay": "Sonraki gün",
+  "publishToTeam": "Ekibe yayınla",
+  "publishedToTeam": "Ekipte yayında",
+  "rebuildPlan": "Planı yeniden kur",
+  "buildPlan": "Planı oluştur",
+  "solvedNotice": "Yeni plan kuruldu, taslak olarak kaydedildi.",
+  "publishedNotice": "Plan ekibe yayınlandı.",
+  "publishBlocked": "Kural ihlali olan plan yayınlanamaz. Önce işaretli hücreleri düzelt.",
+  "leadClean": "Plan hazır, hiçbir kural çiğnenmiyor.",
+  "leadViolations": "Planda {n} kural ihlali var.",
+  "@leadViolations": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leadShort": "{n} vardiyada kişi eksik ({where})",
+  "@leadShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "leadOwner": "{n} vardiyada kasaya patron geçiyor",
+  "@leadOwner": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leadAllCovered": "Her vardiya ihtiyacı kadar kişiyle dolu.",
+  "weekdayEvenings": "hafta içi akşamlar",
+  "statViolations": "Kural ihlali",
+  "statViolationsNone": "15 kuralın hepsi sağlandı",
+  "statViolationsSome": "yayından önce düzeltilmeli",
+  "statHoursAll": "Saat, herkes",
+  "statHoursMost": "Saat, çoğunluk",
+  "statHoursNoOt": "{n} kişi, fazla mesai yok",
+  "@statHoursNoOt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "statHoursOt": "{n} kişi fazla mesaide",
+  "@statHoursOt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "statShort": "Eksik vardiya",
+  "statShortNone": "her vardiya dolu",
+  "statOwner": "Patron kasada",
+  "statOwnerNone": "kasa hep kasiyerde",
+  "onFloorNow": "Şu an sahada",
+  "onFloorSample": "Örnek an",
+  "peopleOnFloors": "{n} kişi, üç katta",
+  "@peopleOnFloors": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "emptyWeekTitle": "Bu hafta için plan yok",
+  "emptyWeekBody": "Genetik algoritma ekibi, talep tablosunu ve 15 kuralı hesaba katarak haftayı kurar; kural denetçisi her vardiyayı ayrı kontrol eder. Plan önce taslak olur, sen onaylayınca ekibe yayınlanır.",
+  "emptyWeekEmployee": "Plan henüz yayınlanmadı",
+  "emptyWeekEmployeeBody": "Yönetici planı onaylayınca burada görünecek.",
+  "rosterTitleA": "Vardiya",
+  "rosterTitleB": "tablosu",
+  "rosterSub": "{n} kişi · patron planın dışında",
+  "@rosterSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rosterHint": "anahtar kişi · yoğun saat 13:30–16:30",
+  "showPositions": "Pozisyonları göster",
+  "filterAll": "Tüm ekip",
+  "filterKitchen": "Mutfak",
+  "filterFloor": "Salon",
+  "filterSupport": "Destek",
+  "groupKitchenBar": "Mutfak ve bar",
+  "groupCashHost": "Kasa ve karşılama",
+  "groupFloorPool": "Salon ve garson-runner havuzu",
+  "groupSupport": "Destek",
+  "peopleCount": "{n} kişi",
+  "@peopleCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "team": "Ekip",
+  "hoursCol": "Saat",
+  "peopleVsNeed": "kişi / ihtiyaç",
+  "validating": "kurallar kontrol ediliyor",
+  "keyPerson": "Anahtar kişi",
+  "newcomer": "Yeni",
+  "weekHoursTip": "Haftalık {h} saat",
+  "@weekHoursTip": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "overtimeHours": "{n} saat fazla mesai",
+  "@overtimeHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "editShift": "Vardiya",
+  "editPosition": "Pozisyon ve kat",
+  "editOvertime": "Fazla mesai",
+  "editApply": "Uygula ve kontrol et",
+  "cancel": "Vazgeç",
+  "ownerAtRegister": "Patron kasada",
+  "ownerAtRegisterNone": "Bu hafta kasa hep kasiyerlerde, patronun kasaya geçmesi gerekmiyor.",
+  "isOff": "{names} izinli",
+  "@isOff": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursShort": "{n} saat",
+  "@hoursShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "weekCoverage": "Haftanın kapsaması",
+  "noteQuoteFull": "Her saat, her pozisyon dolu.",
+  "noteQuoteGap": "Hafta boyunca {n} kişi-saat açık; {peak} tanesi yoğun saatte.",
+  "@noteQuoteGap": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "peak": {
+        "type": "int"
+      }
+    }
+  },
+  "noteBodyGa": "Genetik algoritma planı {s} saniyede kurdu.",
+  "@noteBodyGa": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "noteBodyOther": "Planı {solver} yöntemi kurdu.",
+  "@noteBodyOther": {
+    "placeholders": {
+      "solver": {
+        "type": "String"
+      }
+    }
+  },
+  "noteBodyClean": "Kural denetçisi her vardiyayı ayrı ayrı kontrol etti, ihlal yok.",
+  "noteBodyViolations": "Kural denetçisi {n} ihlal buldu; işaretli hücrelerde.",
+  "@noteBodyViolations": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noteBodyCost": "Gerçek maliyet {real}, varsayımlarla toplam {total}.",
+  "@noteBodyCost": {
+    "placeholders": {
+      "real": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "tagGa": "GENETİK ALGORİTMA",
+  "tagRules": "15 KURAL",
+  "pendingRequest": "Bekleyen talep",
+  "pendingRequestMore": "Bekleyen talep · +{n}",
+  "@pendingRequestMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stepUnderstand": "Anla",
+  "stepSolve": "Çöz",
+  "stepCheck": "Doğrula",
+  "stepExplain": "Açıkla",
+  "checkNotYet": "Henüz kontrol edilmedi",
+  "checkClean": "15 kuralın hepsi sağlandı",
+  "checkCleanHours": "15 kuralın hepsi sağlandı · saatler 45'i aşmıyor",
+  "checkViolations": "{n} kural ihlali var",
+  "@checkViolations": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "review": "İncele",
+  "approve": "Onayla",
+  "intentAbsence": "Gelemeyecek",
+  "intentLeave": "İzin isteği",
+  "intentSwap": "Vardiya takası",
+  "intentAvailability": "Müsaitlik",
+  "intentOvertime": "Ek mesai teklifi",
+  "intentLate": "Geç kalacak",
+  "intentOther": "Diğer",
+  "statusPending": "Bekliyor",
+  "statusAwaitingCounterpart": "Karşı tarafın onayında",
+  "statusCounterpartAccepted": "Karşı taraf kabul etti",
+  "statusApproved": "Onaylandı",
+  "statusRejected": "Reddedildi",
+  "statusNeedsClarification": "Netleştirilmeli",
+  "sourceManager": "yönetici girdi",
+  "sourceApp": "uygulama",
+  "shiftOfDay": "{shift} vardiyası",
+  "@shiftOfDay": {
+    "placeholders": {
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "notParsedYet": "Henüz çözümlenmedi",
+  "requestsTitleA": "Talepler",
+  "requestsTitleB": "ve takaslar",
+  "requestsLedeManager": "WhatsApp'tan gelen mesajı yapıştır ya da paylaş; dil modeli ne istendiğini anlar, motor planı onarır, kural denetçisi kontrol eder. Son kararı sen verirsin.",
+  "requestsLedeEmployee": "İzin, takas ya da gelemeyeceğin bir gün için yaz. Takasta önce arkadaşın kabul eder, sonra yönetici onaylar.",
+  "openCount": "{n} açık",
+  "@openCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "swapsToMe": "Bana gelen takaslar",
+  "openRequests": "Açık talepler",
+  "closedRequests": "Kapananlar",
+  "noOpenRequests": "Açık talep yok.",
+  "pickRequest": "Soldan bir talep seç.",
+  "newRequest": "Yeni talep",
+  "fromWhatsApp": "WhatsApp'tan geldi",
+  "composerHintAndroid": "WhatsApp'ta mesaja uzun bas, Paylaş'a dokun ve Vardiya'yı seç; metin buraya gelir. Ya da yaz.",
+  "composerHintDesktop": "WhatsApp'taki mesajı kopyalayıp buraya yapıştır ya da yaz.",
+  "composerPlaceholder": "ör. abi yarın gelemiyorum annem hastanede",
+  "paste": "Yapıştır",
+  "send": "Gönder",
+  "sender": "Gönderen",
+  "pickSender": "Gönderen kim?",
+  "senderIs": "Gönderen: {name}",
+  "@senderIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "parsing": "Dil modeli mesajı okuyor…",
+  "checking": "Motor planı onarıyor, denetçi kontrol ediyor…",
+  "approving": "Yeni plan sürümü yazılıyor…",
+  "working": "Çalışıyor…",
+  "understood": "Anlaşılan",
+  "confidence": "güven %{n}",
+  "@confidence": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "parseNow": "Çözümle",
+  "checkNow": "Kontrol et",
+  "settings": "Ayarlar",
+  "settingsTitleA": "Ayarlar",
+  "settingsTitleB": "ve ekip",
+  "business": "İşletme",
+  "save": "Kaydet",
+  "saved": "Kaydedildi.",
+  "shiftTimes": "Vardiya saatleri",
+  "shiftTimesNote": "İşletme ayarlarından gelir; şimdilik yalnız okunur.",
+  "overtimeRule": "Fazla mesai günde en çok {n}, haftada {week}, sezonda kişi başı {cap} saat.",
+  "@overtimeRule": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "week": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "addPerson": "Kişi ekle",
+  "noAccount": "hesabı yok",
+  "openAccount": "Hesap aç",
+  "accountCreated": "{name} için hesap açıldı.",
+  "@accountCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deactivate": "Planlamadan çıkar",
+  "activate": "Planlamaya al",
+  "yourNamePerson": "Ad",
+  "role": "Görev",
+  "experience": "Deneyim (1–3)",
+  "accountFor": "{name} için hesap",
+  "@accountFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountNote": "Çalışan bu e-posta ve parolayla girer; parolayı ona sen ilet.",
+  "firstPassword": "Parola (en az 8 karakter)",
+  "sampleBusinessName": "Örnek Beach Club",
+  "roleChef": "Şef",
+  "rolePool": "Havuz",
+  "roleHr": "İK · muhasebe",
+  "roleNightWatch": "Gece bekçisi",
+  "roleSecurity": "Güvenlik · depo",
+  "momentNight": "gece",
+  "momentNightNote": "gece nöbeti",
+  "ownerSleepsOnSite": "Patron tesiste uyuyor",
+  "ownerOnSite": "Tesiste · patron",
+  "jumpToSeason": "Sezondan bir hafta aç",
+  "switchLanguage": "English",
+  "ownerTimeCost": "kasaya bağlanma bedeli (maaş değil)",
+  "nightWatch": "Gece nöbeti 21:30–05:00",
+  "clarify": "Netleştirme sorusu: {q}",
+  "@clarify": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "checkAndChange": "Kontrol ve önerilen değişiklik",
+  "checkNeedsDate": "Kontrol için tarih gerekli; yukarıdan gün seç.",
+  "checkNoChange": "Plan değişmiyor; kurallar sağlanıyor.",
+  "checkCleanN": "{n} hücre değişiyor, 15 kuralın hepsi sağlanıyor.",
+  "@checkCleanN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noPlanThatWeek": "O haftanın planı henüz yok; onaylanırsa izin plan kurulurken hesaba katılır.",
+  "explanation": "Açıklama",
+  "decline": "Reddet",
+  "acceptSwap": "Takası kabul et",
+  "reject": "Reddet",
+  "approveAndApply": "Onayla, planı güncelle",
+  "waitingCounterpart": "Karşı tarafı bekliyor",
+  "decidedAt": "Karar: {when}",
+  "@decidedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "change": "Değiştir",
+  "fieldIntent": "İstek",
+  "fieldEmployee": "Kişi",
+  "fieldCounterpart": "Takas edilen",
+  "fieldDate": "Gün",
+  "fieldShift": "Vardiya",
+  "fieldReason": "Sebep",
+  "shiftFromPlan": "plandaki vardiyası",
+  "reasonSick": "hastalık",
+  "reasonFamily": "aile",
+  "reasonPersonal": "kişisel",
+  "reasonOther": "diğer",
+  "noPublishedPlan": "Bu hafta için yayınlanmış plan yok.",
+  "noPlanYet": "Henüz plan yok.",
+  "allPositionsFilled": "Tüm pozisyonlar dolu",
+  "ownerAtRegisterNow": "Patron kasada",
+  "ownerRegister": "Kasa · patron",
+  "missing": "Eksik",
+  "momentPeak": "yoğun",
+  "momentMorning": "sabah",
+  "momentEvening": "akşam",
+  "momentPeakNote": "iki vardiya birlikte",
+  "momentMorningNote": "sabah vardiyası",
+  "momentEveningNote": "akşam vardiyası",
+  "peopleOnSite": "{n} kişi sahada",
+  "@peopleOnSite": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "whoA": "Kim",
+  "whoB": "nerede",
+  "whoLede": "Saati kaydır, katlara kimin hangi pozisyonda olduğuna bak. Eksik pozisyonlar kırmızı, patron kasadaysa turuncu.",
+  "floorEmpty": "Bu saatte kimse yok.",
+  "hoursTitleB": "saat",
+  "hoursLede": "Haftalık normal süre 45 saat; fazla mesai haftada en çok {week} saat, sezon boyunca kişi başı {cap} saat.",
+  "@hoursLede": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "staffN": "{n} kişi",
+  "@staffN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hStatOver": "45 saati aşan",
+  "hStatOverNone": "herkes 45 saatte",
+  "hStatOverSome": "fazla mesai yazılacak",
+  "hStatWeekOt": "Fazla mesai saati",
+  "hStatSeasonMax": "Sezonda en yüksek",
+  "hStatCap": "tavan {cap} saat",
+  "@hStatCap": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "hStatNearCap": "Tavana yakın",
+  "hStatNearCapNote": "tavanın %80'i üstü",
+  "hoursCardA": "Haftalık",
+  "hoursCardB": "saatler",
+  "legendNormal": "normal",
+  "legendOvertime": "fazla mesai",
+  "legendSeason": "sezon / 270",
+  "hoursUnit": "saat",
+  "seasonOf": "sezon {h} / {cap}",
+  "@seasonOf": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursWarn": "Fazla mesai sınırına dikkat",
+  "weeksN": "{n} hafta",
+  "@weeksN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "currencyTry": "TL",
+  "reportsTitleA": "Hafta",
+  "reportsTitleB": "ve sezon",
+  "reportsLede": "Motor her planı aynı değerlendiriciyle puanlar. Gerçek maliyet (fazla mesai, gece primi) ile varsayıma dayanan karşılıklar (eksik personel, patronun kasaya bağlandığı zaman) ayrı tutulur.",
+  "thisWeek": "Bu hafta",
+  "noEvaluation": "Bu sürüm için değerlendirme yok.",
+  "mViolations": "Kural ihlali",
+  "mViolationsNote": "yasal ve işletme kuralları",
+  "mUnderstaffed": "Eksik personel",
+  "mUnderstaffedNote": "{h} saati yoğun saatte",
+  "@mUnderstaffedNote": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "mOwnerCash": "Patron kasada",
+  "mOvertime": "Fazla mesai",
+  "mTurnarounds": "Akşamdan sabaha",
+  "mTurnaroundsNote": "11 saat dinlenmeyle dönüş",
+  "mMaxWeek": "En uzun hafta",
+  "mMaxWeekNote": "tek kişinin haftalık saati",
+  "mRealCost": "Gerçek maliyet",
+  "mRealCostNote": "fazla mesai + gece primi",
+  "mObjective": "Toplam puan",
+  "mObjectiveNote": "varsayımlar dahil, TL karşılığı",
+  "hoursValue": "{h} saat",
+  "@hoursValue": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "seasonSoFar": "Sezon",
+  "publishedWeeks": "yayınlanan haftalar",
+  "sRealCost": "gerçek maliyet",
+  "sOvertime": "fazla mesai",
+  "sOwnerCash": "patronun kasaya bağlanma bedeli (maaş değil)",
+  "sUnderstaffed": "eksik personel",
+  "weeklyCostChart": "Haftalık puan (TL)",
+  "legendReal": "gerçek",
+  "legendAssumed": "varsayım",
+  "costNote": "Patron maaş almaz; kasada geçen saati, başka işe ayıramadığı zamanın bedeli olarak saatte {rate} değerlenir. Eksik personel pozisyonun önemine göre değerlenir; hepsi işletme ayarlarından gelir.",
+  "@costNote": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "hello": "Merhaba {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "myWeekA": "Benim",
+  "myWeekB": "haftam",
+  "myHours": "Saatlerim",
+  "noOvertimeThisWeek": "Bu hafta fazla mesai yok.",
+  "overtimeThisWeek": "Bu hafta {n} saat fazla mesai · {money}",
+  "@overtimeThisWeek": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "money": {
+        "type": "String"
+      }
+    }
+  },
+  "myRequests": "Taleplerim",
+  "noRequestsYet": "Henüz talebin yok.",
+  "swapAsksYou": "{name} seninle vardiya değişmek istiyor",
+  "@swapAsksYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signIn": "Giriş yap",
+  "signUpManager": "Yönetici kaydı",
+  "yourName": "Adın",
+  "businessName": "İşletmenin adı",
+  "email": "E-posta",
+  "password": "Parola",
+  "fillAll": "Tüm alanları doldur.",
+  "passwordShort": "Parola en az 8 karakter olmalı.",
+  "startWithSample": "Örnek beach club verisiyle başla",
+  "startWithSampleNote": "25 kişilik kurgu ekip, üç kat, talep tablosu ve kurallar yüklenir; sonra kendi ekibine göre değiştirirsin.",
+  "createBusiness": "İşletmeyi aç",
+  "sampleModeTitle": "Örnek mod",
+  "sampleModeBody": "Sunucu adresi verilmedi; uygulama örnek beach club verisiyle çalışıyor. Çalışan olarak girmek için e-postaya adını yaz (ör. kaan@ornek).",
+  "tryAsManager": "Yönetici olarak dene",
+  "tryAsEmployee": "Çalışan ({name}) olarak dene",
+  "@tryAsEmployee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signInTitleA": "Hafta",
+  "signInTitleB": "kendini kursun",
+  "signInLede": "Ekipten gelen mesajları dil modeli anlar, genetik algoritma haftayı kurar, kural denetçisi her vardiyayı kontrol eder. Onay her zaman yöneticide."
+}

@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "name": "beach_club",
+    "description": "Three-floor open-air beach club on the Aegean coast (fictional scenario based on operational experience)",
+    "currency": "TRY",
+    "timezone": "Europe/Istanbul"
+  },
+  "season": {
+    "start": "2026-06-01",
+    "end": "2026-09-30"
+  },
+  "special_days": [
+    {"date": "2026-07-15", "name": "Democracy and National Unity Day"},
+    {"date": "2026-08-30", "name": "Victory Day"}
+  ],
+  "peak_months": [7, 8],
+  "customer_hours": {"open": "09:00", "close": "21:00"},
+  "shifts": {
+    "MORNING": {"code_tr": "S", "start": "08:30", "end": "16:30", "net_hours": 7.5},
+    "EVENING": {"code_tr": "A", "start": "13:30", "end": "21:30", "net_hours": 7.5},
+    "NIGHT": {"code_tr": "G", "start": "21:30", "end": "05:00", "net_hours": 7.5, "event_only": true}
+  },
+  "slots": {
+    "first_start": "08:30",
+    "count": 13,
+    "blocks": {"AM": [0, 5], "PEAK": [5, 8], "PM": [8, 13]}
+  },
+  "overtime": {
+    "max_per_day_h": 3,
+    "max_per_week_h": 6,
+    "season_cap_h": 270,
+    "rate_per_hour_try": 266.67,
+    "night_ot_allowed": false
+  },
+  "wages": {
+    "monthly_try": 40000,
+    "monthly_hours_basis": 225,
+    "hourly_try": 177.78,
+    "night_premium_try": 1333.33
+  },
+  "positions": {
+    "KITCHEN":   {"floor": "MID", "label_tr": "Mutfak"},
+    "DISH":      {"floor": "MID", "label_tr": "Bulaşık"},
+    "BAR":       {"floor": "MID", "label_tr": "Bar"},
+    "CASH":      {"floor": "MID", "label_tr": "Kasa", "note": "morning register is on the LOW floor, evening register on the MID floor"},
+    "RECEPTION": {"floor": "UP",  "label_tr": "Karşılama"},
+    "RESTAURANT": {"floor": "MID", "label_tr": "Restoran"},
+    "SECURITY":  {"floor": "UP",  "label_tr": "Güvenlik"},
+    "GROUNDS":   {"floor": "UP",  "label_tr": "Meydancı"},
+    "FLOOR_MID": {"floor": "MID", "label_tr": "Orta kat garsonu"},
+    "FLOOR_LOW": {"floor": "LOW", "label_tr": "Alt kat garsonu"},
+    "RUNNER":    {"floor": "MID", "label_tr": "Runner", "spans_floors": ["MID", "LOW"]},
+    "OFFICE":    {"floor": "UP",  "label_tr": "İdari"}
+  },
+  "demand": {
+    "weekday": {
+      "KITCHEN": [1, 2], "DISH": [0, 1], "BAR": [0, 1], "CASH": [1, 1],
+      "RECEPTION": [1, 0], "RESTAURANT": [0, 1], "SECURITY": [1, 0],
+      "GROUNDS": [1, 1], "FLOOR_MID": [1, 2], "FLOOR_LOW": [1, 1],
+      "RUNNER": [1, 0], "OFFICE": [1, 0]
+    },
+    "weekend": {
+      "KITCHEN": [1, 2], "DISH": [0, 1], "BAR": [0, 1], "CASH": [1, 1],
+      "RECEPTION": [1, 1], "RESTAURANT": [1, 1], "SECURITY": [1, 0],
+      "GROUNDS": [1, 1], "FLOOR_MID": [1, 1], "FLOOR_LOW": [2, 1],
+      "RUNNER": [1, 1], "OFFICE": [1, 0]
+    },
+    "special": {
+      "KITCHEN": [1, 2], "DISH": [0, 1], "BAR": [0, 1], "CASH": [1, 1],
+      "RECEPTION": [1, 1], "RESTAURANT": [1, 1], "SECURITY": [1, 0],
+      "GROUNDS": [1, 1], "FLOOR_MID": [1, 1], "FLOOR_LOW": [2, 1],
+      "RUNNER": [1, 1], "OFFICE": [1, 0]
+    },
+    "peak_add": [
+      {"position": "FLOOR_MID", "day_types": ["weekday"], "shift": "EVENING", "add": 1},
+      {"position": "FLOOR_LOW", "day_types": ["weekend", "special"], "shift": "MORNING", "add": 1}
+    ]
+  },
+  "night_event": {
+    "team_size": 5,
+    "min_cashiers": 1,
+    "saturday_prob": {"peak": 0.6, "other": 0.25}
+  },
+  "employees": [
+    {"id": "e01", "name": "Hakan",  "role": "OWNER", "positions": ["CASH", "OFFICE"], "primary": null, "experience": 3, "is_key": false, "planned": false, "tags": ["owner", "last_resort_cash"]},
+    {"id": "e02", "name": "Selin",  "role": "HR", "positions": ["OFFICE"], "primary": "OFFICE", "experience": 3, "is_key": false, "planned": true, "tags": ["morning_only"]},
+    {"id": "e03", "name": "Mehmet", "role": "COOK", "positions": ["KITCHEN", "DISH", "BAR"], "primary": "KITCHEN", "experience": 3, "is_key": false, "planned": true, "tags": ["chef", "key_call"]},
+    {"id": "e04", "name": "Ayşe",   "role": "COOK", "positions": ["KITCHEN", "DISH", "BAR"], "primary": "KITCHEN", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e05", "name": "Burak",  "role": "COOK", "positions": ["KITCHEN", "DISH", "BAR"], "primary": "KITCHEN", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e06", "name": "Gökhan", "role": "COOK", "positions": ["KITCHEN", "DISH", "BAR"], "primary": "KITCHEN", "experience": 1, "is_key": false, "planned": true, "tags": []},
+    {"id": "e07", "name": "Hüseyin", "role": "DISHWASHER", "positions": ["DISH"], "primary": "DISH", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e08", "name": "Deniz",  "role": "BARTENDER", "positions": ["BAR"], "primary": "BAR", "experience": 3, "is_key": false, "planned": true, "tags": []},
+    {"id": "e09", "name": "Elif",   "role": "CASHIER", "positions": ["CASH"], "primary": "CASH", "experience": 3, "is_key": false, "planned": true, "tags": []},
+    {"id": "e10", "name": "Zeynep", "role": "CASHIER", "positions": ["CASH"], "primary": "CASH", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e11", "name": "Merve",  "role": "HOST", "positions": ["RECEPTION"], "primary": "RECEPTION", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e12", "name": "Emre",   "role": "RESTAURANT_WAITER", "positions": ["RESTAURANT"], "primary": "RESTAURANT", "experience": 3, "is_key": true, "planned": true, "tags": ["key_call"]},
+    {"id": "e13", "name": "Ramazan", "role": "SECURITY", "positions": ["SECURITY", "FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT", "DISH", "GROUNDS"], "primary": "SECURITY", "experience": 2, "is_key": false, "planned": true, "tags": ["help_penalty"]},
+    {"id": "e14", "name": "İsmail", "role": "GROUNDS", "positions": ["GROUNDS"], "primary": "GROUNDS", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e15", "name": "Yusuf",  "role": "GROUNDS", "positions": ["GROUNDS"], "primary": "GROUNDS", "experience": 1, "is_key": false, "planned": true, "tags": []},
+    {"id": "e16", "name": "Ali",    "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 3, "is_key": true, "planned": true, "tags": ["key_call", "indispensable_runner"]},
+    {"id": "e17", "name": "Can",    "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 3, "is_key": false, "planned": true, "tags": []},
+    {"id": "e18", "name": "Ece",    "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e19", "name": "Mert",   "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e20", "name": "Buse",   "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e21", "name": "Oğuz",   "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 2, "is_key": false, "planned": true, "tags": []},
+    {"id": "e22", "name": "İrem",   "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": []},
+    {"id": "e23", "name": "Kaan",   "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": []},
+    {"id": "e24", "name": "Sinem",  "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": []},
+    {"id": "e25", "name": "Tolga",  "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": ["newcomer"]}
+  ],
+  "weights": {
+    "hard_violation_try": 1000000,
+    "understaffed_per_hour_try": {
+      "KITCHEN": 1000, "DISH": 1000, "BAR": 1000, "RESTAURANT": 1000,
+      "FLOOR_MID": 1000, "FLOOR_LOW": 1000, "RUNNER": 1000,
+      "RECEPTION": 500, "GROUNDS": 150, "SECURITY": 100, "OFFICE": 100,
+      "CASH": 2000
+    },
+    "peak_block_multiplier": 1.5,
+    "owner_cash_per_hour_try": 500,
+    "overtime_per_hour_try": 266.67,
+    "night_premium_try": 1333.33,
+    "overstaffed_per_hour_try": 50,
+    "weekend_off_fairness_try": 200,
+    "overtime_fairness_try": 200,
+    "lowfloor_fairness_try": 200,
+    "runner_streak_try": 300,
+    "evening_to_morning_try": 150,
+    "key_person_gap_try": 800,
+    "peak_inexperience_gap_try": 300,
+    "preference_unmet_try": 300,
+    "help_pulled_try": 100,
+    "change_try": 400
+  },
+  "hard_rules": {
+    "daily_max_hours": 11,
+    "weekly_off_days": 1,
+    "min_rest_hours_between_shifts": 11,
+    "min_rest_days_per_7d_window": 1
+  },
+  "disruptions": {
+    "sickness_lambda_week": 1.0,
+    "personal_lambda_week": 1.5,
+    "swap_lambda_week": 3.0,
+    "hot_day_prob_weekend_day": 0.2,
+    "hot_day_add": {"FLOOR_LOW": [1, 1]}
+  },
+  "today_practice": {
+    "double_shift_prob": 0.45,
+    "work_on_off_day_prob": 0.30,
+    "uncovered_prob": 0.25,
+    "key_call_weight": 3.0,
+    "key_call_employees": ["Ali", "Emre", "Mehmet"],
+    "swap_blind_accept_prob": 0.85
+  }
+}

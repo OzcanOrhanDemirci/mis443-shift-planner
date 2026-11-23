@@ -1,0 +1,147 @@
+/// The app's single seam to the outside world: PocketBase records and the
+/// engine's HTTP API. The UI talks to this interface only; [FakeBackend]
+/// serves the sample club from memory, [PbBackend] the real servers.
+library;
+
+import '../../features/club/domain/club.dart';
+import '../../features/requests/domain/request.dart';
+import '../../features/schedule/domain/plan.dart';
+
+enum UserRole { manager, employee }
+
+class Session {
+  const Session({
+    required this.userId,
+    required this.name,
+    required this.email,
+    required this.role,
+    this.businessId,
+    this.employeeId,
+    this.token = '',
+  });
+
+  final String userId;
+  final String name;
+  final String email;
+  final UserRole role;
+  final String? businessId;
+
+  /// Engine id (e.g. e16) of the employee this account belongs to.
+  final String? employeeId;
+  final String token;
+
+  bool get isManager => role == UserRole.manager;
+}
+
+class Club {
+  const Club({required this.id, required this.name, required this.config, required this.employees});
+  final String id;
+  final String name;
+  final ClubConfig config;
+  final List<Employee> employees;
+
+  Employee? byId(String? id) => employees.where((e) => e.id == id).firstOrNull;
+  Employee? byName(String? name) {
+    if (name == null) return null;
+    final n = name.toLowerCase();
+    return employees.where((e) => e.name.toLowerCase() == n).firstOrNull;
+  }
+
+  Employee? get owner => employees.where((e) => e.isOwner).firstOrNull;
+  List<Employee> get planned => [for (final e in employees) if (e.planned && !e.isOwner) e];
+}
+
+class OvertimeEntry {
+  const OvertimeEntry(this.employeeId, this.date, this.hours);
+  final String employeeId;
+  final DateTime date;
+  final double hours;
+}
+
+/// Week context the engine needs besides the plan (docs/api.md /solve).
+class WeekContext {
+  const WeekContext({
+    required this.weekStart,
+    this.approvedLeaves = const {},
+    this.seasonOtSoFar = const {},
+    this.prevTail,
+  });
+  final DateTime weekStart;
+  final Map<String, List<int>> approvedLeaves;
+  final Map<String, double> seasonOtSoFar;
+  final Map<String, List<int>>? prevTail;
+
+  Map<String, dynamic> toJson() => {
+        'week_start': isoDate(weekStart),
+        'event_nights': <String, int>{},
+        'approved_leaves': approvedLeaves,
+        'season_ot_so_far': seasonOtSoFar,
+        if (prevTail != null) 'prev_tail': prevTail,
+      };
+}
+
+class RepairResult {
+  const RepairResult(this.plan, this.diff, this.accepted, this.violations);
+  final WeekPlan plan;
+  final List<DiffRow> diff;
+  final bool accepted;
+  final List<Violation> violations;
+}
+
+/// A readable failure for the UI (server down, rate limit, rights).
+class BackendError implements Exception {
+  const BackendError(this.message, {this.status});
+  final String message;
+  final int? status;
+  @override
+  String toString() => message;
+}
+
+abstract interface class Backend {
+  bool get isFake;
+
+  // --- auth
+  Session? get session;
+  Stream<Session?> get sessionChanges;
+  Future<Session> signIn(String email, String password);
+  Future<Session> signUpManager({
+    required String name,
+    required String email,
+    required String password,
+    required String businessName,
+    required bool withSample,
+  });
+  Future<void> signOut();
+
+  // --- records
+  Future<Club> loadClub();
+  Future<List<Schedule>> schedules();
+  Future<Schedule> saveSchedule(Schedule s, {bool asNew = false});
+  Future<List<ShiftRequest>> requests();
+  Future<ShiftRequest> saveRequest(ShiftRequest r, {bool asNew = false});
+
+  /// Status-only update (the swap counterpart may change nothing else).
+  Future<void> setRequestStatus(String id, RequestStatus status);
+  Future<List<OvertimeEntry>> overtimeLog();
+  Future<void> audit(String action, String target, Map<String, dynamic> diff);
+
+  // --- settings (manager)
+  /// All staff records, inactive ones included.
+  Future<List<Employee>> staff();
+  Future<Employee> saveEmployee(Employee e, {bool asNew = false});
+  Future<void> renameBusiness(String name);
+
+  /// Staff id -> e-mail of the account linked to it.
+  Future<Map<String, String>> accounts();
+  Future<void> createEmployeeAccount(Employee e, String email, String password);
+
+  /// Fires when records change elsewhere (realtime), so screens reload.
+  Stream<String> get changes;
+
+  // --- engine
+  Future<SolveResult> solve(WeekContext week, {String method = 'ga', int seed = 0});
+  Future<List<Violation>> validate(WeekPlan plan);
+  Future<RepairResult> repair(WeekContext week, WeekPlan plan, Map<String, dynamic> event);
+  Future<ParsedRequest> parseRequest(String message, String sender, DateTime sentAt);
+  Future<String> explain(Map<String, dynamic> facts);
+}
