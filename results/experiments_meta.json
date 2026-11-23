@@ -1,7 +1,7 @@
 {
   "commit": "90ec1595c24fb4eb9e5448a81178198d2de2c1b4",
   "uncommitted_engine_changes": false,
-  "command": "python run_experiments.py --weeks 200 --out C:\\Users\\<user>\\AppData\\Local\\Temp\\vardiya_scratch\\run200c\\experiments.csv",
+  "command": "python run_experiments.py --weeks 200 --out <scratch>/experiments.csv",
   "n_weeks": 200,
   "seeds": [
     10000,
