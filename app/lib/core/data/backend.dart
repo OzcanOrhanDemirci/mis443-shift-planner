@@ -44,7 +44,23 @@ class Club {
   Employee? byName(String? name) {
     if (name == null) return null;
     final n = name.toLowerCase();
-    return employees.where((e) => e.name.toLowerCase() == n).firstOrNull;
+    final exact = employees.where((e) => e.name.toLowerCase() == n).firstOrNull;
+    if (exact != null) return exact;
+    // Messages are often typed without Turkish letters ("Oguz", "Irem"):
+    // accept that spelling when it points to one person only.
+    final loose = employees.where((e) => _plain(e.name) == _plain(name)).toList();
+    return loose.length == 1 ? loose.first : null;
+  }
+
+  static String _plain(String s) {
+    const from = 'çğıöşüâîûÇĞİÖŞÜI', to = 'cgiosuaiucgiosui';
+    final b = StringBuffer();
+    for (final r in s.runes) {
+      final c = String.fromCharCode(r);
+      final i = from.indexOf(c);
+      b.write(i < 0 ? c.toLowerCase() : to[i]);
+    }
+    return b.toString();
   }
 
   Employee? get owner => employees.where((e) => e.isOwner).firstOrNull;

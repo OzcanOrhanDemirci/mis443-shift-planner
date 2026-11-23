@@ -417,6 +417,9 @@ class _SenderPicker extends StatelessWidget {
     final cur = people.where((e) => e.id == value).firstOrNull;
     return PopupMenuButton<String>(
       tooltip: l.sender,
+      // Let go of the text box first: otherwise the keyboard comes back
+      // when the menu closes and covers the send button.
+      onOpened: () => FocusManager.instance.primaryFocus?.unfocus(),
       onSelected: onChanged,
       itemBuilder: (_) => [for (final e in people) PopupMenuItem(value: e.id, child: Text(e.name, style: Ht.sans(14.5)))],
       child: Container(
