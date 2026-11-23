@@ -329,10 +329,18 @@ class _Phone extends StatelessWidget {
     final cfg = view.club.config;
     final ppl = snap.on(floor);
     final gaps = snap.gapsOn(floor);
-    final sheetMin = (180 + pad.bottom) / size.height;
+    // Collapsed sheet: its title shows above the tab bar (16 + 66 + inset).
+    final sheetPx = 160 + pad.bottom;
+    final sheetMin = sheetPx / size.height;
+    // The model shrinks on short screens so the time card and the open
+    // positions stay above the collapsed sheet.
+    final chips = snap.gaps.length + (snap.ownerAtRegister ? 1 : 0);
+    final alertsH = chips == 0 ? 24.0 : 36.0 * ((chips + 1) / 3).ceil();
+    final stageH = (size.height - sheetPx - pad.top - 358 - alertsH).clamp(150.0, 306.0);
+    final s = stageH / 306;
     return Stack(children: [
       ListView(
-        padding: EdgeInsets.fromLTRB(0, pad.top + 20, 0, size.height * sheetMin + 20),
+        padding: EdgeInsets.fromLTRB(0, pad.top + 20, 0, sheetPx + 16),
         children: [
           const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: PhoneHeader(location: '/kim-nerede')),
           const SizedBox(height: 18),
@@ -363,17 +371,17 @@ class _Phone extends StatelessWidget {
             ]), style: Ht.serif(46, weight: 380, height: .95, spacing: -1.4)),
           ),
           SizedBox(
-            height: 306,
+            height: stageH,
             child: Stack(clipBehavior: Clip.none, children: [
-              const Positioned(right: -70, top: -36, child: WickerDisc()),
+              Positioned(right: -70 * s, top: -36 * s, child: WickerDisc(size: 330 * s)),
               Positioned.fill(
                 child: DioramaScene(
                   image: 'assets/img/diorama.png',
                   anchors: 'assets/img/diorama.json',
                   naturalWidth: 1170,
-                  imageLeft: -30,
-                  imageWidth: 430,
-                  imageTop: -34,
+                  imageLeft: -30 * s,
+                  imageWidth: 430 * s,
+                  imageTop: -34 * s,
                   compact: true,
                   tags: _tags(l, snap, floor, setFloor, compact: true),
                 ),
