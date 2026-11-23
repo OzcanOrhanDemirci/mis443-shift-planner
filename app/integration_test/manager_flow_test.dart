@@ -238,10 +238,10 @@ void main() {
     await tapText(t, 'Talepler');
     await tapText(t, 'Tolga & Ece');
     await tapText(t, 'Takası kabul et');
-    await waitFor(t, find.textContaining('KARŞI TARAF KABUL ETTİ'), what: 'her acceptance on the request');
+    await waitFor(t, find.textContaining('KABUL ETTİN'), what: 'her acceptance on the request');
     await tapText(t, 'Kaan & Ece');
     await tapText(t, 'Reddet');
-    await waitFor(t, find.textContaining('KARŞI TARAF KABUL ETMEDİ'), what: 'her refusal on the request');
+    await waitFor(t, find.textContaining('KABUL ETMEDİN'), what: 'her refusal on the request');
     await tapText(t, 'Haftam');
     await signOut(t);
 

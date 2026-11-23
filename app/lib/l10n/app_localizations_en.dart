@@ -525,6 +525,15 @@ class L10nEn extends L10n {
   String get statusCounterpartAccepted => 'Colleague accepted';
 
   @override
+  String get statusAwaitingYou => 'Waiting for your answer';
+
+  @override
+  String get statusYouAccepted => 'You accepted, waiting for the manager';
+
+  @override
+  String get statusYouDeclined => 'You declined';
+
+  @override
   String get statusCounterpartDeclined => 'Declined by colleague';
 
   @override

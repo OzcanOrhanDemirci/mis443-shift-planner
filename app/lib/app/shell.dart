@@ -63,6 +63,9 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wide = isWide(context);
+    // The tab bar steps aside while the keyboard is up instead of riding
+    // on top of it over the page.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       backgroundColor: Hc.plaster,
       body: PlasterBackground(
@@ -70,7 +73,7 @@ class AppShell extends ConsumerWidget {
         child: Stack(children: [
           Positioned.fill(child: child),
           if (!wide) const Positioned(left: 0, right: 0, top: 0, child: StatusBarScrim()),
-          if (!wide)
+          if (!wide && !typing)
             Positioned(
               left: 14,
               right: 14,

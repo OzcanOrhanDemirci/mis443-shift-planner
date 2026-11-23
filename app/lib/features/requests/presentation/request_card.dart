@@ -23,14 +23,19 @@ String intentName(L10n l, ReqIntent i) => switch (i) {
       ReqIntent.other => l.intentOther,
     };
 
-String statusName(L10n l, ShiftRequest r) => switch (r.status) {
-      RequestStatus.pending => r.isSwap ? l.statusAwaitingCounterpart : l.statusPending,
-      RequestStatus.counterpartAccepted => l.statusCounterpartAccepted,
-      RequestStatus.counterpartDeclined => l.statusCounterpartDeclined,
+/// [viewer] is the signed-in employee, if any: the colleague a swap is
+/// addressed to reads it from their own side.
+String statusName(L10n l, ShiftRequest r, {String? viewer}) {
+  final mine = viewer != null && viewer == r.counterpartId;
+  return switch (r.status) {
+      RequestStatus.pending => !r.isSwap ? l.statusPending : (mine ? l.statusAwaitingYou : l.statusAwaitingCounterpart),
+      RequestStatus.counterpartAccepted => mine ? l.statusYouAccepted : l.statusCounterpartAccepted,
+      RequestStatus.counterpartDeclined => mine ? l.statusYouDeclined : l.statusCounterpartDeclined,
       RequestStatus.approved => l.statusApproved,
       RequestStatus.rejected => l.statusRejected,
       RequestStatus.needsClarification => l.statusNeedsClarification,
     };
+}
 
 String sourceName(L10n l, RequestSource s) => switch (s) {
       RequestSource.share => 'WhatsApp',

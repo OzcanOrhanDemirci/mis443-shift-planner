@@ -183,15 +183,16 @@ class _ListTitle extends StatelessWidget {
       );
 }
 
-class _Row extends StatelessWidget {
+class _Row extends ConsumerWidget {
   const _Row({required this.r, required this.club, required this.selected, required this.onTap});
   final ShiftRequest r;
   final Club club;
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
+    final viewer = ref.watch(authProvider)?.employeeId;
     final a = club.byId(r.employeeId);
     final b = club.byId(r.counterpartId);
     final statusColor = switch (r.status) {
@@ -239,7 +240,7 @@ class _Row extends StatelessWidget {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      '${statusName(l, r)}${r.parsed != null ? ' · ${intentName(l, r.parsed!.intent)}' : ''}',
+                      '${statusName(l, r, viewer: viewer)}${r.parsed != null ? ' · ${intentName(l, r.parsed!.intent)}' : ''}',
                       overflow: TextOverflow.ellipsis,
                       style: Ht.sans(12.5, weight: 600, color: selected ? const Color(0xFFD7E0E8) : Hc.muted),
                     ),
@@ -361,6 +362,7 @@ class _ComposerState extends ConsumerState<_Composer> {
                       // Only what was sent is cleared: a next message typed
                       // while this one was being checked stays.
                       if (text.text == sent) {
+                        FocusManager.instance.primaryFocus?.unfocus();
                         setState(() {
                           text.clear();
                           fromShare = false;
@@ -472,10 +474,8 @@ class RequestDetail extends ConsumerWidget {
           color: Hc.navyDeep,
           padding: EdgeInsets.fromLTRB(pad, pad - 4, pad, pad - 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text(upperTr('${statusName(l, r)} · ${sourceName(l, r.source)} · ${dmHm(context, r.created)}'),
-                  style: Ht.mono(11, spacing: .14, color: Hc.sunPale)),
-            ]),
+            Text(upperTr('${statusName(l, r, viewer: s.employeeId)} · ${sourceName(l, r.source)} · ${dmHm(context, r.created)}'),
+                style: Ht.mono(11, spacing: .14, color: Hc.sunPale, height: 1.5)),
             const SizedBox(height: 10),
             Text.rich(
               TextSpan(children: [
@@ -607,6 +607,29 @@ class _DiffLine extends StatelessWidget {
     final l = L10n.of(context);
     Shift sh(String code) => Shift.parse(code.split('/').first);
     final from = sh(d.from), to = sh(d.to);
+    if (compact) {
+      // A phone has no room for both cells side by side with their position
+      // names: before on one line, after on the next.
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hc.line2))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text.rich(TextSpan(children: [
+            TextSpan(text: d.employee, style: Ht.sans(14.5, weight: 650)),
+            TextSpan(text: '  ${dayLong(l)[d.day.clamp(0, 6)]}', style: Ht.sans(12.5, color: Hc.muted)),
+          ])),
+          const SizedBox(height: 8),
+          ShiftChip(shift: from, label: diffCell(l, club.config, d.from), height: 30, fontSize: 12.5),
+          const SizedBox(height: 6),
+          Row(children: [
+            const SizedBox(width: 6),
+            const HIconView(HIcon.arrowRight, size: 16, color: Hc.muted),
+            const SizedBox(width: 8),
+            Expanded(child: ShiftChip(shift: to, label: diffCell(l, club.config, d.to), height: 30, fontSize: 12.5, changed: true)),
+          ]),
+        ]),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hc.line2))),

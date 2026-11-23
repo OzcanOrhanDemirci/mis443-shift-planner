@@ -527,6 +527,15 @@ class L10nTr extends L10n {
   String get statusCounterpartAccepted => 'Karşı taraf kabul etti';
 
   @override
+  String get statusAwaitingYou => 'Senin cevabını bekliyor';
+
+  @override
+  String get statusYouAccepted => 'Kabul ettin, yönetici onayında';
+
+  @override
+  String get statusYouDeclined => 'Kabul etmedin';
+
+  @override
   String get statusCounterpartDeclined => 'Karşı taraf kabul etmedi';
 
   @override
