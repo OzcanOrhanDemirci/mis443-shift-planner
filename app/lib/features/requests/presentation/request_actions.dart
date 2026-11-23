@@ -167,7 +167,10 @@ class RequestActions extends _$RequestActions {
           baseScheduleId: base.id,
         );
       case ReqIntent.absence || ReqIntent.leaveRequest:
-        final sent = r.created;
+        // The record's created time is the server's clock; a pinned demo
+        // clock (or a skewed device) must not freeze the whole week.
+        final now = ref.read(clockProvider);
+        final sent = r.created.isAfter(now) ? now : r.created;
         final arriveDay = dateOnly(sent).difference(week).inDays;
         final event = {
           'kind': p.reason == 'sick' ? 'sickness' : 'personal',

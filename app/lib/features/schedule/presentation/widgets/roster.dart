@@ -376,10 +376,13 @@ class _HoursBar extends StatelessWidget {
   static const width = 44.0;
   @override
   Widget build(BuildContext context) {
-    final base = (hours.clamp(0, 45) / 45) * width;
-    final extra = ((hours - 45).clamp(0, 6) / 45) * width;
+    // The bar keeps its width; above 45 h the overtime takes a terracotta
+    // share of it.
+    final over = hours > 45;
+    final base = over ? width * 45 / hours - 2 : (hours.clamp(0, 45) / 45) * width;
+    final extra = over ? width - base - 2 : 0.0;
     return SizedBox(
-      width: width + (hours > 45 ? extra + 2 : 0),
+      width: width,
       height: 4,
       child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
         Container(

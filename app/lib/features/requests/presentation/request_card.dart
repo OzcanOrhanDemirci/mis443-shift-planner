@@ -227,7 +227,7 @@ class StepRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = dark ? Hc.navyDeep : Hc.paper;
     return SizedBox(
-      height: 52,
+      height: 56,
       child: LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth / labels.length;
         return Stack(children: [
