@@ -102,16 +102,22 @@ def _checks(plan: Plan, ctx: WeekContext, scenario: Scenario) -> dict[str, Any]:
     daily_hours = 7.5 * working + ot
     out["H5"] = daily_hours > 11.0
 
-    # H6: >= 11 h rest between shifts -> night followed by a working day
+    # H6: >= 11 h rest between shifts. A night ends at 05:00, so a MORNING
+    # (08:30) or EVENING (13:30) shift the next day is too soon; the next
+    # night (21:30, 16.5 h later) is fine, as for the night watchman.
     h6 = np.zeros((n, 7), dtype=bool)
     night = shift == NIGHT
+    day_shift = (shift == MORNING) | (shift == EVENING)
     for d in range(7):
         if d == 0:
             prev_night = (tail[:, 5] == NIGHT) if ctx.prev_tail is not None else np.zeros(n, dtype=bool)
         else:
             prev_night = night[:, d - 1]
-        h6[:, d] = prev_night & working[:, d]
+        h6[:, d] = prev_night & day_shift[:, d]
     out["H6"] = h6
+    # the night watch is not part of the event team (H9 is about the team)
+    watch = night & (pos == scenario.watch_pos) if scenario.night_watch else np.zeros_like(night)
+    team_night = night & ~watch
 
     # H7: season overtime cap
     week_ot = ot.sum(axis=1).astype(float)
@@ -122,11 +128,12 @@ def _checks(plan: Plan, ctx: WeekContext, scenario: Scenario) -> dict[str, Any]:
     # H8: no overtime on night shifts (representation guards; check anyway)
     out["H8"] = night & (ot > 0)
 
-    # H9: night teams and next-day OFF
+    # H9: event-night teams (size, cashier, only on event nights) and the
+    # OFF day after an event night; the night watch is outside the team
     cashiers = [i for i, e in enumerate(scenario.employees) if e.role == "CASHIER"]
     h9_days: dict[int, str] = {}
     for d in range(7):
-        team = np.where(night[:, d])[0]
+        team = np.where(team_night[:, d])[0]
         required = ctx.event_nights.get(d)
         if required is None:
             if len(team):
@@ -139,10 +146,10 @@ def _checks(plan: Plan, ctx: WeekContext, scenario: Scenario) -> dict[str, Any]:
             h9_days[d] = "cashier"
     next_off_bad = np.zeros((n, 7), dtype=bool)
     for d in range(7):
-        if not night[:, d].any():
+        if not team_night[:, d].any():
             continue
         if d + 1 <= 6 and in_season[d + 1]:
-            next_off_bad[:, d + 1] = night[:, d] & (shift[:, d + 1] != OFF)
+            next_off_bad[:, d + 1] = team_night[:, d] & (shift[:, d + 1] != OFF)
     out["H9"] = next_off_bad
     out["_h9_days"] = h9_days
     out["_night"] = night
@@ -179,13 +186,19 @@ def _checks(plan: Plan, ctx: WeekContext, scenario: Scenario) -> dict[str, Any]:
     # H14: weekly overtime cap
     out["H14"] = week_ot > float(scenario.overtime["max_per_week_h"])
 
-    # H15: HR mornings only; owner never scheduled
+    # H15: role constraints. HR mornings only; the owner is never scheduled;
+    # the night watchman works only night shifts at the watch, and the watch
+    # position is only ever held on a night shift
     h15 = np.zeros((n, 7), dtype=bool)
     for i, e in enumerate(scenario.employees):
         if e.has_tag("morning_only"):
             h15[i] = working[i] & (shift[i] != MORNING)
+        if e.has_tag("night_only"):
+            h15[i] = working[i] & ~watch[i]
         if not e.planned:
             h15[i] = working[i]
+    if scenario.night_watch:
+        h15 |= working & (pos == scenario.watch_pos) & (shift != NIGHT)
     out["H15"] = h15
     out["_working"] = working
     return out
@@ -248,8 +261,8 @@ def validate(plan: Plan, ctx: WeekContext, scenario: Scenario) -> list[Violation
                         f"{emps[i].name}, day {d + 1}: assignment on an approved leave day.", {}),
                 "H11": (f"{emps[i].name}, {day_date(d)}: özel günlerde haftalık izin verilmez.",
                         f"{emps[i].name}, {day_date(d)}: no weekly OFF on special days.", {}),
-                "H15": (f"{emps[i].name}, gün {d + 1}: rol kısıtı ihlali (İK sabah / patron planlanmaz).",
-                        f"{emps[i].name}, day {d + 1}: role constraint (HR mornings only / owner unplanned).", {}),
+                "H15": (f"{emps[i].name}, gün {d + 1}: rol kısıtı ihlali (İK sabah / gece bekçisi yalnız gece / patron planlanmaz).",
+                        f"{emps[i].name}, day {d + 1}: role constraint (HR mornings only / night watch nights only / owner unplanned).", {}),
             }
             tr, en, values = tr_map[rule]
             add(rule, i, d, tr, en, values)
@@ -271,12 +284,12 @@ def validate(plan: Plan, ctx: WeekContext, scenario: Scenario) -> list[Violation
             {"week_ot": total, "cap": 6})
 
     tr_h9 = {
-        "no_event": ("etkinlik gecesi olmayan güne gece vardiyası konmuş",
-                     "night shift scheduled on a non-event day"),
-        "size": ("gece ekibi kişi sayısı talebe eşit değil",
-                 "night team size does not match the requirement"),
-        "cashier": ("gece ekibinde en az bir kasiyer olmalı",
-                    "night team must contain at least one cashier"),
+        "no_event": ("etkinlik gecesi olmayan güne etkinlik ekibi konmuş",
+                     "event-team night shift on a non-event day"),
+        "size": ("etkinlik gecesi ekibi kişi sayısı talebe eşit değil",
+                 "event-night team size does not match the requirement"),
+        "cashier": ("etkinlik gecesi ekibinde en az bir kasiyer olmalı",
+                    "event-night team must contain at least one cashier"),
     }
     for d, why in checks["_h9_days"].items():
         tr, en = tr_h9[why]
@@ -284,8 +297,8 @@ def validate(plan: Plan, ctx: WeekContext, scenario: Scenario) -> list[Violation
             {"required": ctx.event_nights.get(d), "why": why})
     for i, d in zip(*np.where(checks["H9"])):
         add("H9", int(i), int(d),
-            f"{emps[int(i)].name}: gece vardiyasından sonraki gün izin olmalı.",
-            f"{emps[int(i)].name}: the day after a night shift must be OFF.", {})
+            f"{emps[int(i)].name}: etkinlik gecesinden sonraki gün izin olmalı.",
+            f"{emps[int(i)].name}: the day after an event night must be OFF.", {})
 
     for d in np.where(checks["H12"])[0]:
         add("H12", None, int(d),

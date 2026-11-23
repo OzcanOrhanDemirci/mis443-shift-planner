@@ -50,31 +50,37 @@
     "FLOOR_MID": {"floor": "MID", "label_tr": "Orta kat garsonu"},
     "FLOOR_LOW": {"floor": "LOW", "label_tr": "Alt kat garsonu"},
     "RUNNER":    {"floor": "MID", "label_tr": "Runner", "spans_floors": ["MID", "LOW"]},
-    "OFFICE":    {"floor": "UP",  "label_tr": "İdari"}
+    "OFFICE":    {"floor": "UP",  "label_tr": "İdari"},
+    "NIGHT_WATCH": {"floor": "UP", "label_tr": "Gece bekçisi", "note": "night only: waters the lawns and walks the grounds 21:30-05:00"}
   },
   "demand": {
     "weekday": {
       "KITCHEN": [1, 2], "DISH": [0, 1], "BAR": [0, 1], "CASH": [1, 1],
       "RECEPTION": [1, 0], "RESTAURANT": [0, 1], "SECURITY": [1, 0],
       "GROUNDS": [1, 1], "FLOOR_MID": [1, 2], "FLOOR_LOW": [1, 1],
-      "RUNNER": [1, 0], "OFFICE": [1, 0]
+      "RUNNER": [1, 0], "OFFICE": [1, 0], "NIGHT_WATCH": [0, 0]
     },
     "weekend": {
       "KITCHEN": [1, 2], "DISH": [0, 1], "BAR": [0, 1], "CASH": [1, 1],
       "RECEPTION": [1, 1], "RESTAURANT": [1, 1], "SECURITY": [1, 0],
       "GROUNDS": [1, 1], "FLOOR_MID": [1, 1], "FLOOR_LOW": [2, 1],
-      "RUNNER": [1, 1], "OFFICE": [1, 0]
+      "RUNNER": [1, 1], "OFFICE": [1, 0], "NIGHT_WATCH": [0, 0]
     },
     "special": {
       "KITCHEN": [1, 2], "DISH": [0, 1], "BAR": [0, 1], "CASH": [1, 1],
       "RECEPTION": [1, 1], "RESTAURANT": [1, 1], "SECURITY": [1, 0],
       "GROUNDS": [1, 1], "FLOOR_MID": [1, 1], "FLOOR_LOW": [2, 1],
-      "RUNNER": [1, 1], "OFFICE": [1, 0]
+      "RUNNER": [1, 1], "OFFICE": [1, 0], "NIGHT_WATCH": [0, 0]
     },
     "peak_add": [
       {"position": "FLOOR_MID", "day_types": ["weekday"], "shift": "EVENING", "add": 1},
       {"position": "FLOOR_LOW", "day_types": ["weekend", "special"], "shift": "MORNING", "add": 1}
     ]
+  },
+  "night_watch": {
+    "position": "NIGHT_WATCH",
+    "headcount": 1,
+    "note": "every in-season night 21:30-05:00 (7.5 h); the daytime demand rows hold 0 for this position. On a night nobody holds the watch the owner sleeps on site."
   },
   "night_event": {
     "team_size": 5,
@@ -106,18 +112,21 @@
     {"id": "e22", "name": "İrem",   "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": []},
     {"id": "e23", "name": "Kaan",   "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": []},
     {"id": "e24", "name": "Sinem",  "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": []},
-    {"id": "e25", "name": "Tolga",  "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": ["newcomer"]}
+    {"id": "e25", "name": "Tolga",  "role": "POOL", "positions": ["FLOOR_MID", "FLOOR_LOW", "RUNNER", "RECEPTION", "RESTAURANT"], "primary": "FLOOR_LOW", "experience": 1, "is_key": false, "planned": true, "tags": ["newcomer"]},
+    {"id": "e26", "name": "Bekir",  "role": "NIGHT_WATCH", "positions": ["NIGHT_WATCH"], "primary": "NIGHT_WATCH", "experience": 2, "is_key": false, "planned": true, "tags": ["night_only"]}
   ],
+  "owner_costs_note": "The owner takes no salary. owner_cash_per_hour_try is the time cost of the owner tied to the till (or the office) while he cannot run the business, not a wage. owner_night_watch_per_night_try is the time cost of a night he sleeps on site because nobody holds the night watch (assumed 200 TRY/h x 7.5 h), also not a wage.",
   "weights": {
     "hard_violation_try": 1000000,
     "understaffed_per_hour_try": {
       "KITCHEN": 1000, "DISH": 1000, "BAR": 1000, "RESTAURANT": 1000,
       "FLOOR_MID": 1000, "FLOOR_LOW": 1000, "RUNNER": 1000,
       "RECEPTION": 500, "GROUNDS": 150, "SECURITY": 100, "OFFICE": 100,
-      "CASH": 2000
+      "CASH": 2000, "NIGHT_WATCH": 0
     },
     "peak_block_multiplier": 1.5,
     "owner_cash_per_hour_try": 500,
+    "owner_night_watch_per_night_try": 1500,
     "overtime_per_hour_try": 266.67,
     "night_premium_try": 1333.33,
     "overstaffed_per_hour_try": 50,

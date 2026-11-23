@@ -6,6 +6,17 @@ individuals; tournament selection (k=3) with 2 elites; row-uniform or
 day-column crossover (0.8); mutation (0.3/individual) using the shared
 neighborhood moves followed by the structural repair operator. Stopping on
 generation count only, so runs are deterministic.
+
+With ``ls_every > 0`` the same loop becomes a **memetic GA**: every
+``ls_every`` generations the ``ls_count`` best individuals are improved by
+the coverage-directed local search (``local_search.py``) and written back
+into the population (Lamarckian learning), and the final best gets one more
+local search. ``memetic_ga.py`` holds those settings; the plain GA keeps
+``ls_every = 0`` so the two can be compared side by side.
+
+The history records, per generation, the best and mean fitness and the
+population diversity (mean pairwise share of (employee, day) cells whose
+shift or position differ, 0 = clones, 1 = all different).
 """
 from __future__ import annotations
 
@@ -19,6 +30,7 @@ from ..scenario import EVENING, MORNING, OFF, Scenario
 from ..solvers import SolveInfo
 from . import greedy as greedy_mod
 from .common import eligible_matrix, random_move, structural_repair
+from .local_search import local_search
 
 DEFAULTS = {
     "population": 40,
@@ -28,7 +40,27 @@ DEFAULTS = {
     "mutation_rate": 0.3,
     "elite": 2,
     "tournament_k": 3,
+    # memetic part, off in the plain GA (see memetic_ga.py)
+    "ls_every": 0,
+    "ls_count": 0,
+    "ls_budget": 0,
+    "ls_final_budget": 0,
 }
+
+
+def diversity(population: list[Plan], planned: np.ndarray) -> float:
+    """Mean pairwise Hamming distance over planned (employee, day) cells,
+    a cell counting as different when its shift or position differs."""
+    if len(population) < 2:
+        return 0.0
+    codes = np.stack([
+        (p.shift[planned].astype(np.int16) * 32 + p.pos[planned]).ravel() for p in population
+    ])
+    n, cells = codes.shape
+    total = 0.0
+    for a in range(n - 1):
+        total += float((codes[a + 1:] != codes[a]).sum())
+    return total / (n * (n - 1) / 2) / cells
 
 
 def _random_individual(ctx: WeekContext, scenario: Scenario, rng: np.random.Generator,
@@ -121,15 +153,31 @@ def solve(
         _enforce_frozen(r, ctx)
         population.append(r)
     scores = [fitness(p) for p in population]
+    planned = np.array([e.planned for e in scenario.employees])
+    ls_evals = 0
 
-    history: list[tuple[float, float]] = []
+    def improve(population: list[Plan], scores: list[float]) -> int:
+        """Memetic step: local search on the ls_count best, in place."""
+        used_total = 0
+        for idx in np.argsort(scores)[: cfg["ls_count"]]:
+            idx = int(idx)
+            better, score, used = local_search(
+                population[idx], ctx, scenario, fitness, budget=cfg["ls_budget"], elig=elig)
+            used_total += used
+            if score < scores[idx]:
+                population[idx], scores[idx] = better, score
+        return used_total
+
+    if cfg["ls_every"] > 0:
+        ls_evals += improve(population, scores)
+
+    # history rows: (best fitness, mean fitness, diversity)
+    history: list[tuple[float, float, float]] = []
     best_i = int(np.argmin(scores))
     best = population[best_i].copy()
     best_score = scores[best_i]
-    history.append((best_score, float(np.mean(scores))))
+    history.append((best_score, float(np.mean(scores)), diversity(population, planned)))
     no_improve = 0
-
-    planned = np.array([e.planned for e in scenario.employees])
 
     for gen in range(cfg["max_generations"]):
         order = np.argsort(scores)
@@ -159,8 +207,10 @@ def solve(
 
         population = new_pop
         scores = [fitness(p) for p in population]
+        if cfg["ls_every"] > 0 and (gen + 1) % cfg["ls_every"] == 0:
+            ls_evals += improve(population, scores)
         gen_best = float(np.min(scores))
-        history.append((gen_best, float(np.mean(scores))))
+        history.append((gen_best, float(np.mean(scores)), diversity(population, planned)))
         if gen_best < best_score - 1e-6:
             best = population[int(np.argmin(scores))].copy()
             best_score = gen_best
@@ -170,10 +220,15 @@ def solve(
             if no_improve >= cfg["patience"]:
                 break
 
+    if cfg["ls_final_budget"] > 0:
+        best, best_score, used = local_search(
+            best, ctx, scenario, fitness, budget=cfg["ls_final_budget"], elig=elig)
+        ls_evals += used
+
     _enforce_frozen(best, ctx)
     info = SolveInfo(
-        "ga", time.perf_counter() - t0, len(history),
-        extra={"best": best_score, "evals": fitness.n_evals,
+        "memetic_ga" if cfg["ls_every"] > 0 else "ga", time.perf_counter() - t0, len(history),
+        extra={"best": best_score, "evals": fitness.n_evals, "ls_evals": ls_evals,
                "history": history, "params": cfg},
     )
     return best, info

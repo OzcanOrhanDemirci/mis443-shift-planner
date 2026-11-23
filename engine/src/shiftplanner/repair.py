@@ -23,20 +23,45 @@ class RepairOutcome:
     diff: list[dict] = field(default_factory=list)
     violations: list[Violation] = field(default_factory=list)
     n_changed: int = 0
+    # the week context after this event (leaves, demand), for the next event
+    context: WeekContext | None = None
+
+
+def absence_needs_repair(plan: Plan | None, scenario: Scenario, ev: Disruption) -> bool:
+    """An absence matters only if the employee works that day in the current
+    plan. Someone who is already OFF (for example on the protected day after
+    a night shift) has nothing to cover; turning that OFF into a LEAVE would
+    only break the weekly-OFF and post-night rules (H3, H9)."""
+    if ev.kind not in ("sickness", "personal"):
+        return False
+    emp = scenario.employee_by_name(ev.employee) if ev.employee else None
+    if emp is None:
+        return False
+    if plan is None:
+        return True
+    from .scenario import EVENING, MORNING, NIGHT
+    return int(plan.shift[scenario.emp_index[emp.id], ev.day]) in (MORNING, EVENING, NIGHT)
 
 
 def apply_disruption_to_context(
-    ctx: WeekContext, scenario: Scenario, ev: Disruption, hot_days: set[int]
+    ctx: WeekContext, scenario: Scenario, ev: Disruption, hot_days: set[int],
+    plan: Plan | None = None,
 ) -> WeekContext:
-    """A context copy updated for a disruption: absence days become approved
-    leaves; hot days raise FLOOR_LOW demand."""
+    """A context copy updated for a disruption: absence days on which the
+    employee works in `plan` become approved leaves; an absence on a day the
+    employee is already off is kept as a day-off preference instead, so later
+    repairs do not move work onto it. Hot days raise FLOOR_LOW demand."""
     from .simulator import apply_hot_day
 
     approved = {k: set(v) for k, v in ctx.approved_leaves.items()}
+    preferences = {k: set(v) for k, v in ctx.preferences.items()}
     if ev.kind in ("sickness", "personal"):
         emp = scenario.employee_by_name(ev.employee) if ev.employee else None
         if emp is not None and ev.day not in approved.get(emp.id, set()):
-            approved.setdefault(emp.id, set()).add(ev.day)
+            if absence_needs_repair(plan, scenario, ev):
+                approved.setdefault(emp.id, set()).add(ev.day)
+            else:
+                preferences.setdefault(emp.id, set()).add(ev.day)
     demand = ctx.demand
     if ev.kind == "hot_day" or hot_days:
         demand = apply_hot_day(ctx.demand, scenario, hot_days)
@@ -45,7 +70,7 @@ def apply_disruption_to_context(
         event_nights=dict(ctx.event_nights), approved_leaves=approved,
         prev_tail=ctx.prev_tail, season_ot_so_far=ctx.season_ot_so_far,
         frozen=np.zeros((scenario.n_employees, 7), dtype=bool),
-        reference_plan=None, preferences=ctx.preferences,
+        reference_plan=None, preferences=preferences,
     )
 
 
@@ -56,7 +81,7 @@ def repair_for_event(
     ev: Disruption,
     seed: int = 0,
     hot_days: set[int] | None = None,
-    solver: str = "ga",
+    solver: str = "memetic_ga",
     **solver_params,
 ) -> RepairOutcome:
     """Re-plan after one disruption with minimum change.
@@ -68,16 +93,27 @@ def repair_for_event(
     # morning arrivals (before the 08:30 shift start) still allow that day
     frozen_days = ev.arrive_day + 1 if ev.arrive_hour >= 12 else ev.arrive_day
     hot = hot_days or set()
-    new_ctx = apply_disruption_to_context(ctx, scenario, ev, hot)
+    new_ctx = apply_disruption_to_context(ctx, scenario, ev, hot, plan=plan)
+    after_ctx = apply_disruption_to_context(ctx, scenario, ev, hot, plan=plan)
+    after_ctx.frozen = None
+    if ev.kind in ("sickness", "personal") and not absence_needs_repair(plan, scenario, ev):
+        # nothing to cover: the plan stands as it is
+        return RepairOutcome(plan, True, [], validate(plan, after_ctx, scenario), 0,
+                             context=after_ctx)
     n = scenario.n_employees
     frozen = np.zeros((n, 7), dtype=bool)
     frozen[:, : max(0, min(7, frozen_days))] = True
     new_ctx.frozen = frozen
     new_ctx.reference_plan = plan
 
-    if solver == "ga":
-        params = {"population": 24, "max_generations": 50, "patience": 12,
-                  "elite": 2, **solver_params}
+    if solver in ("ga", "memetic_ga"):
+        # a small GA seeded from the current plan; the memetic variant adds
+        # the coverage-directed local search (see solvers/local_search.py)
+        params = {"population": 24, "max_generations": 50, "patience": 12, "elite": 2}
+        if solver == "memetic_ga":
+            params.update({"ls_every": 5, "ls_count": 1, "ls_budget": 40,
+                           "ls_final_budget": 150})
+        params.update(solver_params)
         candidate, info = ga.solve(new_ctx, scenario, seed=seed, seed_plan=plan, **params)
     else:
         from .solvers import get_solver
@@ -100,7 +136,7 @@ def repair_for_event(
                 })
     violations = validate(candidate, new_ctx, scenario)
     accepted = not violations
-    return RepairOutcome(candidate, accepted, diff, violations, changed)
+    return RepairOutcome(candidate, accepted, diff, violations, changed, context=after_ctx)
 
 
 def _fmt(assignment: tuple[int, int, int], scenario: Scenario) -> str:

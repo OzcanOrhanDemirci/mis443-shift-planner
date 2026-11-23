@@ -160,7 +160,7 @@ def _synthetic_prev_tail(
         cashiers = [e.name for e in planned if e.role == "CASHIER"]
         forced_sunday.add(cashiers[int(rng.integers(0, len(cashiers)))])
     for e in planned:
-        s = MORNING if e.has_tag("morning_only") else (
+        s = NIGHT if e.has_tag("night_only") else MORNING if e.has_tag("morning_only") else (
             MORNING if role_count.get(e.role, 0) % 2 == 0 else EVENING)
         role_count[e.role] = role_count.get(e.role, 0) + 1
         # pair-constrained roles never rest on Monday: a Monday OFF is outside
@@ -322,6 +322,8 @@ def _excel_rotation(
         e = scenario.employees[i]
         if e.has_tag("morning_only"):
             fixed_shift[i] = MORNING
+        elif e.has_tag("night_only"):
+            fixed_shift[i] = NIGHT  # the watchman: every night but his OFF
         else:
             c = role_counter.get(e.role, 0)
             fixed_shift[i] = MORNING if c % 2 == 0 else EVENING
@@ -429,8 +431,9 @@ def excel_prev_tail(scenario: Scenario, paper: Plan) -> np.ndarray:
     for i in order:
         week[i, :] = fixed_shift[i]
         week[i, off_day[i]] = OFF
+    team_night = (paper.shift == NIGHT) & (paper.pos != scenario.watch_pos)
     for d in range(6):
-        for i in np.where(paper.shift[:, d] == NIGHT)[0]:
+        for i in np.where(team_night[:, d])[0]:
             week[i, :] = fixed_shift[i]
             week[i, d + 1] = OFF
     return week[:, 1:7].copy()
@@ -438,14 +441,17 @@ def excel_prev_tail(scenario: Scenario, paper: Plan) -> np.ndarray:
 
 # ------------------------------------------------------------- today practice
 def run_method(
-    state: WeekState, scenario: Scenario, method: str = "ga", **solver_params
+    state: WeekState, scenario: Scenario, method: str = "ga",
+    repair_solver: str = "memetic_ga", **solver_params,
 ) -> MethodResult:
     """Plan at week start with `method`, then repair as disruptions arrive.
 
     Algorithmic methods share the repair machinery: absences become approved
-    leaves and trigger minimum-change GA re-solves (frozen past); swaps are
-    accepted only when the rule checker reports no new violation; hot days
-    raise FLOOR_LOW demand before the repair.
+    leaves and trigger minimum-change re-solves (frozen past) by
+    `repair_solver` ("ga" or "memetic_ga"); swaps are accepted only when the
+    rule checker reports no new violation; hot days raise FLOOR_LOW demand
+    before the repair. `extra["plan_objective_try"]` keeps the score of the
+    week-start plan before any disruption, the planner's own quality.
     """
     import time as _time
 
@@ -456,6 +462,7 @@ def run_method(
     ctx = state.ctx
     solver = get_solver(method)
     plan, info = solver.solve(ctx, scenario, seed=state.seed, **solver_params)
+    plan_eval = evaluate(plan, ctx, scenario, collect_violations=False)
     changes = 0
 
     cur_ctx = ctx
@@ -468,23 +475,30 @@ def run_method(
         elif ev.kind in ("sickness", "personal", "hot_day"):
             outcome = repair_for_event(
                 plan, cur_ctx, scenario, ev, seed=state.seed * 31 + ev.day,
-                hot_days=state.hot_days)
+                hot_days=state.hot_days, solver=repair_solver)
             plan = outcome.plan
-            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            cur_ctx = outcome.context
             changes += outcome.n_changed
 
     final_ctx = WeekContext(
         week_start=ctx.week_start, days=ctx.days, demand=cur_ctx.demand,
         event_nights=ctx.event_nights, approved_leaves=cur_ctx.approved_leaves,
         prev_tail=ctx.prev_tail, season_ot_so_far=ctx.season_ot_so_far,
-        frozen=None, reference_plan=None, preferences=ctx.preferences,
+        frozen=None, reference_plan=None, preferences=cur_ctx.preferences,
     )
     evaluation = evaluate(plan, final_ctx, scenario, collect_violations=True)
     return MethodResult(
         method=method, realized=plan, evaluation=evaluation,
         final_demand=cur_ctx.demand, runtime_s=_time.perf_counter() - t0,
         changes=changes,
-        extra={"solver_status": info.status, "solve_runtime_s": info.runtime_s},
+        extra={"solver_status": info.status, "solve_runtime_s": info.runtime_s,
+               "plan_objective_try": plan_eval.objective_try,
+               "plan_violations": int(plan_eval.metrics["n_hard_violations"]),
+               # the terms CP-SAT's own linear objective prices
+               "plan_coverage_try": sum(plan_eval.breakdown[k] for k in (
+                   "understaffed", "overstaffed", "owner_cash", "owner_night_watch",
+                   "overtime")),
+               "solve_info": info},
     )
 
 
@@ -542,7 +556,8 @@ def run_season(scenario: Scenario, seed: int = 0, method: str = "ga", llm=None,
 
 
 def run_llm_ga(
-    state: WeekState, scenario: Scenario, llm=None, method: str = "ga", **solver_params
+    state: WeekState, scenario: Scenario, llm=None, method: str = "ga",
+    repair_solver: str = "memetic_ga", **solver_params,
 ) -> MethodResult:
     """LLM+GA hybrid (plan SS8.5-7): the LLM reads each disruption message,
     code validates the structured request, GA repairs with minimum change,
@@ -567,9 +582,9 @@ def run_llm_ga(
         if ev.kind == "hot_day":
             outcome = repair_for_event(plan, cur_ctx, scenario, ev,
                                        seed=state.seed * 31 + ev.day,
-                                       hot_days=state.hot_days)
+                                       hot_days=state.hot_days, solver=repair_solver)
             plan = outcome.plan
-            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            cur_ctx = outcome.context
             changes += outcome.n_changed
             continue
         sent_at = datetime.combine(
@@ -596,9 +611,9 @@ def run_llm_ga(
         else:
             outcome = repair_for_event(
                 plan, cur_ctx, scenario, ev, seed=state.seed * 31 + ev.day,
-                hot_days=state.hot_days)
+                hot_days=state.hot_days, solver=repair_solver)
             plan = outcome.plan
-            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            cur_ctx = outcome.context
             changes += outcome.n_changed
             expl = explain_facts(build_repair_facts(outcome, scenario), scenario, llm)
             n_fallbacks += int(expl.used_template_fallback)
@@ -607,7 +622,7 @@ def run_llm_ga(
         week_start=ctx.week_start, days=ctx.days, demand=cur_ctx.demand,
         event_nights=ctx.event_nights, approved_leaves=cur_ctx.approved_leaves,
         prev_tail=ctx.prev_tail, season_ot_so_far=ctx.season_ot_so_far,
-        frozen=None, reference_plan=None, preferences=ctx.preferences,
+        frozen=None, reference_plan=None, preferences=cur_ctx.preferences,
     )
     evaluation = evaluate(plan, final_ctx, scenario, collect_violations=True)
     return MethodResult(
@@ -622,12 +637,6 @@ def run_llm_ga(
             "llm": "mock" if llm is None or type(llm).__name__ == "MockLLM" else "llm",
         },
     )
-
-
-def _accumulate(ctx: WeekContext, scenario: Scenario, ev, hot_days: set[int]) -> WeekContext:
-    from .repair import apply_disruption_to_context
-
-    return apply_disruption_to_context(ctx, scenario, ev, hot_days)
 
 
 def run_today_practice(
@@ -718,7 +727,7 @@ def run_today_practice(
 
     # process disruptions in arrival order; the paper plan stays frozen, only
     # the gap-filling reality runs on top of it. An empty register is always
-    # covered by the owner (decode() derives those owner-cash hours).
+    # covered by the owner tied to the till (decode() derives those hours).
     for ev in state.disruptions:
         if ev.kind in ("sickness", "personal"):
             if not ev.employee:
@@ -727,6 +736,11 @@ def run_today_practice(
             if emp is None:
                 continue
             i = scenario.emp_index[emp.id]
+            if scenario.is_night_worker(i) and shift[i, ev.day] == NIGHT:
+                # nobody else can take the watch: the owner sleeps on site
+                shift[i, ev.day] = LEAVE
+                pos[i, ev.day] = -1
+                continue
             if shift[i, ev.day] not in (MORNING, EVENING):
                 continue
             gap_pos = int(pos[i, ev.day])

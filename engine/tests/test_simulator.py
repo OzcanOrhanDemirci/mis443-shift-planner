@@ -77,9 +77,12 @@ def test_baseline_paper_properties(scenario):
             i = scenario.emp_index[eid]
             for d in days:
                 assert plan.shift[i, d] == LEAVE
-        # night teams: next day OFF
+        # event-night teams: next day OFF; the watchman is not in the team
+        watch = (plan.shift == NIGHT) & (plan.pos == scenario.watch_pos)
+        bekir = scenario.emp_index[scenario.employee_by_name("Bekir").id]
+        assert watch[bekir].sum() == int((plan.shift[bekir] == NIGHT).sum())
         for d in st.ctx.event_nights:
-            team = np.where(plan.shift[:, d] == NIGHT)[0]
+            team = np.where((plan.shift[:, d] == NIGHT) & ~watch[:, d])[0]
             assert len(team) == st.ctx.event_nights[d]
             if d + 1 <= 6:
                 assert all(plan.shift[team, d + 1] == OFF)

@@ -33,8 +33,18 @@ _ORDINAL_SUFFIX = re.compile(r"\b(\d{1,2})['’]?(?:i|si|sı|ü|üü|u|ı)\b")
 
 
 def _normalize(text: str) -> str:
-    s = text.lower().replace("İ", "i").replace("I", "ı").casefold()
+    # Turkish dotted/dotless capitals first: str.lower() would turn "İ" into
+    # "i" + a combining dot (so "CUMARTESİ" no longer matched "cumartesi")
+    # and "I" into "i" instead of "ı"
+    s = text.replace("İ", "i").replace("I", "ı").lower().replace("̇", "")
     return " ".join(s.split())
+
+
+_FOLD = str.maketrans("ıışçğöü", "iiscgou")
+
+
+def _fold(word: str) -> str:
+    return word.translate(_FOLD)
 
 
 def resolve_date(expression: str, sent_at: datetime) -> date | None:
@@ -64,8 +74,12 @@ def resolve_date(expression: str, sent_at: datetime) -> date | None:
         if tok in WEEKDAY_VARIANTS:
             weekday = WEEKDAYS_TR[WEEKDAY_VARIANTS[tok]]
             break
-        for canon, wd in WEEKDAYS_TR.items():
-            if len(tok) >= 4 and (tok in canon or canon in tok):
+        # longest names first, so "cumartesi" is tried before its prefix
+        # "cuma"; compared without Turkish diacritics ("cumartesı", "carsamba")
+        ft = _fold(tok)
+        for canon, wd in sorted(WEEKDAYS_TR.items(), key=lambda kv: -len(kv[0])):
+            fc = _fold(canon)
+            if len(tok) >= 4 and (ft in fc or fc in ft):
                 weekday = wd
                 break
         if weekday is not None:

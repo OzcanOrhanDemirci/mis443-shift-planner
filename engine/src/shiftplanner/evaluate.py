@@ -77,14 +77,22 @@ def evaluate(
     met["overstaffed_hours"] = float(over.sum())
     met["owner_cash_hours"] = float(dec.owner_cash.sum())
     met["owner_office_hours"] = float(dec.owner_office.sum())
+    # the owner takes no salary: these hours price his time tied to the till
+    # (or the office) while he cannot run the business, not a wage
     br["owner_cash"] = float((dec.owner_cash.sum() + dec.owner_office.sum()) * w["owner_cash_per_hour_try"])
+    # nights nobody holds the watch: the owner sleeps on site (time cost)
+    n_owner_nights = int(dec.owner_night.sum()) if dec.owner_night is not None else 0
+    met["owner_night_watch_nights"] = n_owner_nights
+    br["owner_night_watch"] = float(n_owner_nights * w.get("owner_night_watch_per_night_try", 0.0))
 
     # --- real money: overtime and night premiums ---
     ot_h = plan.ot.astype(float)
     br["overtime"] = float(ot_h.sum() * w["overtime_per_hour_try"])
     met["overtime_hours"] = float(ot_h.sum())
     met["overtime_try"] = br["overtime"]
-    n_night = int((plan.shift == NIGHT).sum())
+    # the premium is the event-night premium; the watchman's nights are his
+    # regular job, paid in his wage
+    n_night = int(sum(len(team) for team in dec.night_team))
     br["night_premium"] = float(n_night * w["night_premium_try"])
     met["night_premium_try"] = br["night_premium"]
 
@@ -131,26 +139,36 @@ def evaluate(
     br["key_person_gap"] = float(key_gaps * w["key_person_gap_try"])
     met["key_person_gaps"] = key_gaps
 
-    # each floor at PEAK should have at least one experienced (>=2) employee
-    pos_on_floor = np.zeros((scenario.n_positions, 3), dtype=bool)  # UP, MID, LOW
+    # each floor should have at least one experienced (>= 2) employee at the
+    # PEAK block (plan §5.4): one gap per in-season day and floor without one.
+    # Everyone on a MORNING or EVENING shift is present at PEAK (13:30-16:30);
+    # a runner serves MID and LOW, the morning register is on LOW and the
+    # evening register on MID (scenario note), every other position sits on
+    # its own floor.
+    floors = ("UP", "MID", "LOW")
+    on_floor = np.zeros((2, scenario.n_positions, 3), dtype=bool)  # [M/E, P, floor]
     for p in scenario.positions:
-        floors = ("MID", "LOW") if p in ("CASH", "RUNNER") else (scenario.position_floor[p],)
-        for f in floors:
-            pos_on_floor[scenario.pos_index[p], ("UP", "MID", "LOW").index(f)] = True
+        pi = scenario.pos_index[p]
+        for k in range(2):
+            if p == "RUNNER":
+                fl = ("MID", "LOW")
+            elif p == "CASH":
+                fl = ("LOW",) if k == 0 else ("MID",)
+            else:
+                fl = (scenario.position_floor[p],)
+            for f in fl:
+                on_floor[k, pi, floors.index(f)] = True
     exp2 = np.array([e.experience >= 2 for e in scenario.employees])
     inexperience_gaps = 0
     for d, day in enumerate(ctx.days):
         if not day.in_season:
             continue
-        exp_staff_pos = dec.working[:, d] & exp2 & (plan.pos[:, d] >= 0)
-        if not exp_staff_pos.any():
-            inexperience_gaps += 3
-            continue
-        onehot = np.zeros((scenario.n_employees, scenario.n_positions), dtype=bool)
-        rows = np.where(exp_staff_pos)[0]
-        onehot[rows, plan.pos[rows, d]] = True
-        covered = onehot.any(axis=0)
-        inexperience_gaps += int((~covered @ pos_on_floor).sum())
+        covered = np.zeros(3, dtype=bool)
+        for k, s_code in enumerate((MORNING, EVENING)):
+            rows = np.where((plan.shift[:, d] == s_code) & exp2 & (plan.pos[:, d] >= 0))[0]
+            if len(rows):
+                covered |= on_floor[k, plan.pos[rows, d]].any(axis=0)
+        inexperience_gaps += int((~covered).sum())
     br["peak_inexperience"] = float(inexperience_gaps * w["peak_inexperience_gap_try"])
     met["peak_inexperience_gaps"] = inexperience_gaps
 
@@ -170,7 +188,9 @@ def evaluate(
     lowfloor_pos = {scenario.pos_index[p] for p in ("FLOOR_LOW",)}
     weekend_off = (plan.shift == OFF) & weekend[None, :]
     lowfloor = dec.working & np.isin(plan.pos, list(lowfloor_pos))
-    planned_idx = [i for i, e in enumerate(scenario.employees) if e.planned]
+    # fairness compares the day staff; the night worker has another job
+    planned_idx = [i for i, e in enumerate(scenario.employees)
+                   if e.planned and not scenario.is_night_worker(i)]
     f_weekend = float(weekend_off[planned_idx].sum(axis=1).std())
     f_ot = float(ot_h[planned_idx].sum(axis=1).std())
     f_low = float(lowfloor[planned_idx].sum(axis=1).std())

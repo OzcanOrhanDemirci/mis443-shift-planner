@@ -51,6 +51,19 @@ def structural_repair(
     in_season = ctx.in_season
     special = np.array([d.is_special and d.in_season for d in ctx.days])
 
+    night_worker = np.array([scenario.is_night_worker(i) for i in range(n)])
+    watch_pos = scenario.watch_pos
+
+    def work_shift(i: int) -> int:
+        """The shift a converted work day gets: the watchman's is a night."""
+        return NIGHT if night_worker[i] else (MORNING if rng.random() < 0.5 else EVENING)
+
+    def works_day(i: int, d: int) -> bool:
+        """A regular working day (an event-team night is not one)."""
+        if night_worker[i]:
+            return shift[i, d] == NIGHT
+        return shift[i, d] in (MORNING, EVENING)
+
     def give_position(i: int, d: int, s: int) -> None:
         """Set shift s on day d with an eligible position."""
         e = scenario.employees[i]
@@ -67,6 +80,8 @@ def structural_repair(
             ot[i, d] = 0
 
     def _night_position(i: int, scenario: Scenario, elig: np.ndarray, rng: np.random.Generator) -> int:
+        if night_worker[i]:
+            return watch_pos
         return random_eligible_position(i, elig, rng)
 
     # owner + out-of-season + approved leaves + HR morning-only
@@ -82,6 +97,8 @@ def structural_repair(
                 give_position(i, d, LEAVE)
             elif scenario.employees[i].has_tag("morning_only") and shift[i, d] not in (OFF, LEAVE, MORNING):
                 give_position(i, d, MORNING)
+            elif night_worker[i] and shift[i, d] not in (OFF, LEAVE) and                     not (shift[i, d] == NIGHT and pos[i, d] == watch_pos):
+                give_position(i, d, NIGHT)  # the watchman: a night at the watch
 
     # overtime bounds
     ot = np.clip(ot, 0, 3)
@@ -101,8 +118,8 @@ def structural_repair(
         if d in ctx.event_nights:
             continue
         for i in range(n):
-            if shift[i, d] == NIGHT:
-                give_position(i, d, MORNING if rng.random() < 0.5 else EVENING)
+            if shift[i, d] == NIGHT and not night_worker[i]:
+                give_position(i, d, work_shift(i))
 
     # event-night team size and cashier requirement; the day after a night is
     # a protected OFF. Employees with approved leave the next day are not
@@ -136,11 +153,14 @@ def structural_repair(
             for i in np.where(shift[:, d] == NIGHT)[0]:
                 give_position(int(i), d, OFF)
             continue
-        team = [int(i) for i in np.where(shift[:, d] == NIGHT)[0] if planned[i]]
+        # the event team: night shifts of everyone but the watchman
+        team = [int(i) for i in np.where(shift[:, d] == NIGHT)[0]
+                if planned[i] and not night_worker[i]]
         team = [i for i in team if not leave_next_day(i, d) and joinable(i, d)]
         for i in [x for x in np.where(shift[:, d] == NIGHT)[0]
-                  if planned[x] and (leave_next_day(x, d) or not joinable(x, d))]:
-            give_position(int(i), d, MORNING if rng.random() < 0.5 else EVENING)
+                  if planned[x] and not night_worker[x]
+                  and (leave_next_day(x, d) or not joinable(x, d))]:
+            give_position(int(i), d, work_shift(int(i)))
         team.sort(key=lambda i: not rested_prev_sunday(i))
         cashiers = [i for i in range(n) if scenario.employees[i].role == "CASHIER" and planned[i]]
         if not any(i in cashiers for i in team):
@@ -155,11 +175,12 @@ def structural_repair(
                 give_position(pick, d, NIGHT)
         while len(team) > required:
             i = team.pop()
-            give_position(i, d, MORNING if rng.random() < 0.5 else EVENING)
+            give_position(i, d, work_shift(i))
         if len(team) < required:
             base_cands = [i for i in range(n)
                           if planned[i] and shift[i, d] in (MORNING, EVENING, OFF) and i not in team
                           and not scenario.employees[i].has_tag("morning_only")
+                          and not night_worker[i]
                           and not leave_next_day(i, d)]
             # ordered relaxation: rested non-cashiers first, then any
             # joinable, then anyone (a late Saturday repair may be forced to
@@ -196,7 +217,7 @@ def structural_repair(
         if protected is not None:
             for d in off_days:
                 if d != protected:
-                    give_position(i, d, MORNING if rng.random() < 0.5 else EVENING)
+                    give_position(i, d, work_shift(i))
             continue  # exactly one OFF: the protected day
         if ctx.partial:
             continue
@@ -204,7 +225,7 @@ def structural_repair(
             pass
         else:
             for d in off_days:
-                give_position(i, d, MORNING if rng.random() < 0.5 else EVENING)
+                give_position(i, d, work_shift(i))
             leave_days_i = ctx.approved_leaves.get(scenario.employees[i].id, set())
             candidates = [d for d in range(7)
                           if in_season[d] and not special[d] and d not in leave_days_i
@@ -223,11 +244,11 @@ def structural_repair(
         for d in [d for d in range(7) if in_season[d] and shift[i, d] == OFF and special[d]]:
             candidates = [x for x in range(7)
                           if in_season[x] and not special[x]
-                          and shift[i, x] in (MORNING, EVENING) and not conflicts(i, x)]
+                          and works_day(i, x) and not conflicts(i, x)]
             if candidates:
                 new_d = candidates[int(rng.integers(0, len(candidates)))]
                 give_position(i, new_d, OFF)
-                give_position(i, d, MORNING if rng.random() < 0.5 else EVENING)
+                give_position(i, d, work_shift(i))
 
     # H12/H13 same-day OFF conflicts; never move a protected post-night OFF
     for group in (cashiers_all, dish_bar):
@@ -244,12 +265,12 @@ def structural_repair(
             for i in movers:
                 cands = [x for x in range(7)
                          if in_season[x] and not special[x]
-                         and shift[i, x] in (MORNING, EVENING) and not conflicts(i, x)
+                         and works_day(i, x) and not conflicts(i, x)
                          and protected_off.get(i) != x]
                 if cands:
                     new_d = cands[int(rng.integers(0, len(cands)))]
                     give_position(i, new_d, OFF)
-                    give_position(i, d, MORNING if rng.random() < 0.5 else EVENING)
+                    give_position(i, d, work_shift(i))
 
     # rolling-rest (H4): windows without rest -> move OFF earlier if possible
     # (employees with a protected post-night OFF keep it; their early windows
@@ -281,11 +302,11 @@ def structural_repair(
                 give_position(i, new_d, OFF)
                 for x in off_d:
                     if x != new_d:
-                        give_position(i, x, MORNING if rng.random() < 0.5 else EVENING)
+                        give_position(i, x, work_shift(i))
             else:
                 # no OFF at all (partial week): rest inside the window
                 work_days = [x for x in range(0, d + 1)
-                             if shift[i, x] in (MORNING, EVENING) and x not in leave_days_i]
+                             if works_day(i, x) and x not in leave_days_i]
                 if not work_days:
                     continue
                 give_position(i, work_days[-1], OFF)
@@ -308,9 +329,10 @@ def random_move(
     working = working_mask(shift)
     in_season = ctx.in_season
 
+    work_codes = (NIGHT,) if scenario.is_night_worker(i) else (MORNING, EVENING)
     if kind == 0:  # move the OFF day
         day_off = [d for d in range(7) if in_season[d] and shift[i, d] == OFF]
-        day_work = [d for d in range(7) if in_season[d] and shift[i, d] in (MORNING, EVENING)]
+        day_work = [d for d in range(7) if in_season[d] and shift[i, d] in work_codes]
         if day_off and day_work:
             a, b = day_off[int(rng.integers(0, len(day_off)))], day_work[int(rng.integers(0, len(day_work)))]
             shift[i, a], shift[i, b] = shift[i, b], shift[i, a]

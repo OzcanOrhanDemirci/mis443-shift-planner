@@ -55,7 +55,8 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **_) -> tuple[Pla
     # base shifts: balance S/A within roles
     role_count: dict[str, int] = {}
     for e in planned:
-        s = MORNING if e.has_tag("morning_only") else (
+        night_worker = scenario.is_night_worker(scenario.emp_index[e.id])
+        s = NIGHT if night_worker else MORNING if e.has_tag("morning_only") else (
             MORNING if role_count.get(e.role, 0) % 2 == 0 else EVENING)
         role_count[e.role] = role_count.get(e.role, 0) + 1
         for d in range(7):
@@ -67,6 +68,8 @@ def solve(ctx: WeekContext, scenario: Scenario, seed: int = 0, **_) -> tuple[Pla
                 shift[scenario.emp_index[e.id], d] = OFF
             else:
                 shift[scenario.emp_index[e.id], d] = s
+                if night_worker:  # the watchman holds the night watch
+                    pos[scenario.emp_index[e.id], d] = scenario.watch_pos
 
     # fill positions by importance for each (day, shift)
     am0 = scenario.blocks["AM"][0]

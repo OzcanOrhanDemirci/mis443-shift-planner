@@ -90,6 +90,9 @@ class Scenario:
     hard_rules: dict[str, Any]
     disruptions: dict[str, Any]
     today_practice: dict[str, Any]
+    # the nightly watch (21:30-05:00, every in-season night): position code
+    # and headcount, or None when the scenario has no night watch
+    night_watch: dict[str, Any] | None = None
 
     # --- derived lookups (built in __post_init__ via object.__setattr__) ---
     pos_index: dict[str, int] = field(default_factory=dict)
@@ -121,6 +124,18 @@ class Scenario:
     def employee_by_id(self, eid: str) -> Employee | None:
         i = self.emp_index.get(eid)
         return None if i is None else self.employees[i]
+
+    @property
+    def watch_pos(self) -> int:
+        """Index of the night-watch position, -1 without a night watch."""
+        if not self.night_watch:
+            return -1
+        return self.pos_index[self.night_watch["position"]]
+
+    def is_night_worker(self, i: int) -> bool:
+        """A dedicated night worker (the watchman): works only NIGHT shifts
+        at the night-watch position, never in the event team or the pool."""
+        return self.employees[i].has_tag("night_only")
 
     def understaffed_weight(self, position: str) -> float:
         return float(self.weights["understaffed_per_hour_try"][position])
@@ -235,6 +250,22 @@ def scenario_from_dict(raw: dict[str, Any]) -> Scenario:
                 tags=tuple(e.get("tags", [])),
             )
         )
+    # night watch: a scenario may have none; when it has one, only
+    # dedicated night workers ("night_only") may hold the watch position
+    night_watch = raw.get("night_watch")
+    if night_watch is not None and night_watch.get("position") not in positions:
+        night_watch = None  # e.g. a business whose positions predate the watch
+    watch_code = night_watch["position"] if night_watch else None
+    if night_watch is not None:
+        _require(int(night_watch.get("headcount", 1)) == 1, "night watch headcount must be 1")
+    for e in employees:
+        if e.has_tag("night_only"):
+            _require(watch_code is not None and e.positions == (watch_code,),
+                     f"employee {e.name}: night_only needs exactly the night-watch position")
+            _require(e.planned, f"employee {e.name}: a night worker must be planned")
+        elif watch_code is not None:
+            _require(watch_code not in e.positions,
+                     f"employee {e.name}: only night_only staff may hold {watch_code}")
     _require(len(employees) >= 2, "scenario needs at least 2 employees")
     _require(sum(1 for e in employees if not e.planned) == 1, "exactly one unplanned employee (the owner) expected")
 
@@ -246,6 +277,8 @@ def scenario_from_dict(raw: dict[str, Any]) -> Scenario:
         "key_person_gap_try", "peak_inexperience_gap_try", "preference_unmet_try",
         "help_pulled_try", "change_try",
     }
+    if night_watch is not None:
+        needed_weights.add("owner_night_watch_per_night_try")
     missing_w = needed_weights - set(weights)
     _require(not missing_w, f"missing weights: {sorted(missing_w)}")
     uw = weights["understaffed_per_hour_try"]
@@ -274,4 +307,5 @@ def scenario_from_dict(raw: dict[str, Any]) -> Scenario:
         hard_rules=raw.get("hard_rules", {}),
         disruptions=raw.get("disruptions", {}),
         today_practice=raw.get("today_practice", {}),
+        night_watch=dict(night_watch) if night_watch else None,
     )
