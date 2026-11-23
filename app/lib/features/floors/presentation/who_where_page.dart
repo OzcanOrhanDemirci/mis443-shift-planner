@@ -282,7 +282,7 @@ class _TimeCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(compact ? 18 : 28, compact ? 16 : 24, compact ? 18 : 28, compact ? 14 : 20),
       decoration: BoxDecoration(
-        color: const Color(0xDBFFFDF9),
+        color: Hc.surface,
         borderRadius: BorderRadius.circular(compact ? 26 : 30),
         boxShadow: const [
           BoxShadow(color: Color(0x14503C1E), spreadRadius: 1),
@@ -550,7 +550,7 @@ class _DayPills extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               height: 58,
               decoration: BoxDecoration(
-                color: i == day ? Hc.navyDeep : const Color(0xB8FFFDF9),
+                color: i == day ? Hc.navyDeep : Hc.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: i == day ? Hc.navyDeep : (i == view.todayIndex ? Hc.sun : const Color(0x1214212F)),
                     width: i == view.todayIndex && i != day ? 1.6 : 1),

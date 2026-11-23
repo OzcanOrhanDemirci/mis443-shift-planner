@@ -31,7 +31,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       );
 
   return GoRouter(
-    initialLocation: AppConfig.demoRoute.isEmpty ? '/plan' : AppConfig.demoRoute,
+    initialLocation: AppConfig.demoRoute.isNotEmpty
+        ? AppConfig.demoRoute
+        : (ref.read(authProvider)?.isManager ?? true)
+            ? '/plan'
+            : '/haftam',
     refreshListenable: listen,
     redirect: (context, state) {
       final s = ref.read(authProvider);

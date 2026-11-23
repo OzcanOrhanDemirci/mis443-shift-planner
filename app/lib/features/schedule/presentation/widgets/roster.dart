@@ -506,7 +506,7 @@ class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
                 duration: const Duration(milliseconds: 180),
                 width: 50,
                 decoration: BoxDecoration(
-                  color: on ? Hc.navyDeep : const Color(0xB8FFFDF9),
+                  color: on ? Hc.navyDeep : Hc.surface,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: on ? Hc.navyDeep : (today ? Hc.sun : const Color(0x1214212F)), width: today && !on ? 1.6 : 1),
                 ),

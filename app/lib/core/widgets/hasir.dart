@@ -39,8 +39,10 @@ class PlasterBackground extends StatelessWidget {
             ),
           ),
         ),
-        child,
+        // The paper grain is decoration of the page only: it sits under the
+        // content, and every surface that carries text is a solid fill.
         const IgnorePointer(child: Grain()),
+        child,
       ],
     );
   }
@@ -99,11 +101,7 @@ class NotePanel extends StatelessWidget {
         padding: padding,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x8CFFFDF9), Color(0x59FFFDF9)],
-          ),
+          color: Hc.surfaceSoft,
           border: Border.all(color: const Color(0x38785F3C)),
         ),
         child: child,
@@ -256,7 +254,7 @@ class GhostPill extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: height * .44),
           alignment: expand ? Alignment.center : null,
           decoration: BoxDecoration(
-            color: dark ? Colors.transparent : const Color(0xB3FFFDF9),
+            color: dark ? Colors.transparent : Hc.surface,
             borderRadius: BorderRadius.circular(height),
             border: Border.all(color: dark ? const Color(0x38FFFFFF) : const Color(0x2414212F)),
           ),
@@ -446,7 +444,7 @@ class LivePill extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: const Color(0xB8FFFDF9),
+          color: Hc.surface,
           borderRadius: BorderRadius.circular(height),
           border: Border.all(color: const Color(0x1214212F)),
         ),
@@ -482,7 +480,7 @@ class RoundIconButton extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xB8FFFDF9),
+          color: Hc.surface,
           shape: BoxShape.circle,
           border: Border.all(color: const Color(0x1214212F)),
         ),

@@ -97,7 +97,7 @@ class _TabBar extends ConsumerWidget {
           height: 66,
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: const Color(0xF00F2539),
+            color: Hc.navyDeep,
             borderRadius: BorderRadius.circular(33),
           ),
           child: Row(children: [
@@ -250,7 +250,7 @@ class _NavPill extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: const Color(0xB8FFFDF9),
+            color: Hc.surface,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: const Color(0x1214212F)),
           ),

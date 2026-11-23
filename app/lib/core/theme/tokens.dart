@@ -34,6 +34,13 @@ abstract final class Hc {
   static const ownerA = Color(0xFFC8692F);
   static const ownerB = Color(0xFF9D4416);
   static const gold = Color(0xFF8A5A0E);
+
+  /// Solid fill for every surface that carries text or controls. The page's
+  /// paper grain stays behind; nothing with text is translucent over it.
+  static const surface = paper;
+
+  /// Quieter solid fill for secondary panels (notes).
+  static const surfaceSoft = Color(0xFFF8F2E8);
 }
 
 /// Font families bundled in assets/fonts (SIL OFL 1.1).
