@@ -15,7 +15,7 @@ from ..scenario import Scenario, normalize_name
 from .client import LLMClient, LLMError
 from .dates import resolve_expressions
 from .parse_baseline import parse_baseline
-from .prompts import PARSE_SYSTEM_V1, PARSE_USER_V1
+from .prompts import PARSE_SCHEMA, PARSE_SYSTEM_V1, PARSE_USER_V1
 
 INTENTS = ("absence", "leave_request", "swap", "availability",
            "overtime_offer", "late", "other")
@@ -77,9 +77,12 @@ def parse_message(
         try:
             resp = llm.chat(
                 [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                prompt_version="parse_v1", json_mode=True,
+                prompt_version="parse_v1", schema=PARSE_SCHEMA,
+                effort="low",  # one short message, a fixed set of fields
             )
             data = _extract_json(resp.content)
+            if not isinstance(data, dict):
+                raise ValueError("reply is not a JSON object")
         except (LLMError, json.JSONDecodeError, ValueError):
             data = parse_baseline(message, sender, sent_at, scenario)
             source = "baseline_fallback"

@@ -82,7 +82,11 @@ def check_change(ac: AgentContext, employee: str, date_expr: str,
         return {"error": "unknown employee or date"}
     i = ac.scenario.emp_index[emp.id]
     cand = ac.plan.copy()
-    code = {"MORNING": MORNING, "EVENING": EVENING, "NIGHT": NIGHT, "OFF": OFF}[shift]
+    code = {"MORNING": MORNING, "EVENING": EVENING, "NIGHT": NIGHT, "OFF": OFF}.get(shift)
+    if code is None:
+        return {"error": f"unknown shift {shift}"}
+    if position and position not in ac.scenario.pos_index:
+        return {"error": f"unknown position {position}"}
     cand.shift[i, d] = code
     cand.pos[i, d] = ac.scenario.pos_index[position] if position else -1
     cand.ot[i, d] = 0
@@ -99,7 +103,8 @@ def propose_repair(ac: AgentContext, employee: str, date_expr: str,
     d = _day_index(ac, date_expr)
     if d is None:
         return {"error": "date not resolved"}
-    ev = Disruption(reason, d, max(0, d - 1), 21, emp.name, None, "tool request")
+    kind = reason if reason in ("sickness", "personal") else "personal"
+    ev = Disruption(kind, d, max(0, d - 1), 21, emp.name, None, "tool request")
     out = repair_for_event(ac.plan, ac.ctx, ac.scenario, ev, seed=7)
     return {
         "applied": False,

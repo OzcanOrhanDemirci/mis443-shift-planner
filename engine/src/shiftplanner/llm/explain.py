@@ -74,7 +74,7 @@ def explain_facts(
                 [{"role": "system", "content": EXPLAIN_SYSTEM_V1},
                  {"role": "user", "content": EXPLAIN_USER_V1.format(
                      facts=json.dumps(facts, ensure_ascii=False))}],
-                prompt_version="explain_v1",
+                prompt_version="explain_v1", effort="low",
             )
             text = resp.content.strip()
             if validate_explanation(text, facts, scenario):

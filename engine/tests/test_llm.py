@@ -59,37 +59,356 @@ def test_date_resolver_none():
 
 
 # ------------------------------------------------------------------ client
+class _Obj:
+    def __init__(self, **kw):
+        self.__dict__.update(kw)
+
+
+def fake_message(text="ok", stop_reason="end_turn", tokens=(10, 5), category=None):
+    """A Messages API reply as the SDK returns it: a thinking block first
+    (thinking is on by default), then the text."""
+    content = [_Obj(type="thinking", thinking="", signature="sig")]
+    if text is not None:
+        content.append(_Obj(type="text", text=text))
+    return _Obj(
+        content=content, stop_reason=stop_reason, model="claude-haiku-5-5",
+        usage=_Obj(input_tokens=tokens[0], output_tokens=tokens[1]),
+        stop_details=_Obj(category=category) if stop_reason == "refusal" else None)
+
+
+class FakeSDK:
+    """Stands in for anthropic.Anthropic: no network, no key, no SDK."""
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.requests: list[dict] = []
+        self.messages = self
+
+    def stream(self, **request):
+        self.requests.append(request)
+        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        return _FakeStream(reply)
+
+
+class _FakeStream:
+    def __init__(self, reply):
+        self.reply = reply
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        return self.reply
+
+
+HI = [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi"}]
+
+
 def test_client_replay_miss_raises(tmp_path):
     client = LLMClient(mode="replay", cache_dir=tmp_path)
-    with pytest.raises(LLMError, match="replay cache miss"):
+    with pytest.raises(LLMError, match="replay cache miss") as err:
         client.chat([{"role": "user", "content": "hi"}], prompt_version="t")
+    assert err.value.reason == "cache_miss"
 
 
-def test_client_record_roundtrip(tmp_path, monkeypatch):
-    class FakeAPI(LLMClient):
-        def _call_api(self, messages, json_mode, params):
-            return "cached-answer", {"prompt_tokens": 10, "completion_tokens": 5}
+def test_client_sends_a_messages_api_request(tmp_path, monkeypatch):
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    sdk = FakeSDK(fake_message('{"a": 1}'))
+    schema = {"type": "object", "properties": {"a": {"type": "integer"}},
+              "required": ["a"], "additionalProperties": False}
+    client = LLMClient(mode="live", cache_dir=tmp_path, sdk_client=sdk)
+    r = client.chat(HI, prompt_version="t", schema=schema, effort="medium", max_tokens=900)
+    assert r.content == '{"a": 1}' and not r.cached  # the text block, not the thinking block
+    req = sdk.requests[0]
+    assert req["model"] == "claude-haiku-5-5"
+    assert req["system"] == "be brief"
+    assert req["messages"] == [{"role": "user", "content": "hi"}]
+    assert req["max_tokens"] == 900
+    assert req["output_config"] == {
+        "effort": "medium", "format": {"type": "json_schema", "schema": schema}}
+    # not accepted by this model: sampling parameters, a thinking budget, a prefill
+    assert not {"temperature", "top_p", "top_k", "thinking"} & set(req)
+    assert req["messages"][-1]["role"] == "user"
+    assert list(tmp_path.glob("*.json")) == []  # live mode records nothing
 
-    c1 = FakeAPI(mode="record", cache_dir=tmp_path / "c")
-    r = c1.chat([{"role": "user", "content": "hi"}], prompt_version="t")
+
+def test_client_model_from_env_and_plain_text(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "claude-sonnet-5-5")
+    sdk = FakeSDK(fake_message("merhaba"))
+    client = LLMClient(mode="live", cache_dir=tmp_path, sdk_client=sdk)
+    client.chat([{"role": "user", "content": "hi"}])
+    req = sdk.requests[0]
+    assert req["model"] == "claude-sonnet-5-5"
+    assert req["output_config"] == {"effort": "low"}  # no schema: no format
+    assert "system" not in req
+
+
+def test_client_record_roundtrip(tmp_path):
+    sdk = FakeSDK(fake_message("cached-answer", tokens=(10, 5)))
+    c1 = LLMClient(mode="record", cache_dir=tmp_path / "c", sdk_client=sdk)
+    r = c1.chat(HI, prompt_version="t")
     assert r.content == "cached-answer" and not r.cached
+    assert (r.input_tokens, r.output_tokens) == (10, 5)
     files = list((tmp_path / "c").glob("*.json"))
     assert len(files) == 1
+    import json
+    rec = json.loads(files[0].read_text(encoding="utf-8"))
+    assert rec["input_tokens"] == 10 and rec["output_tokens"] == 5
+    assert rec["model"] == "claude-haiku-5-5" and rec["effort"] == "low"
+    assert rec["system"] == "be brief" and rec["content"] == "cached-answer"
+
+    # replay needs neither a key nor the SDK
     c2 = LLMClient(mode="replay", cache_dir=tmp_path / "c")
-    r2 = c2.chat([{"role": "user", "content": "hi"}], prompt_version="t")
+    r2 = c2.chat(HI, prompt_version="t")
     assert r2.content == "cached-answer" and r2.cached
+    assert (r2.input_tokens, r2.output_tokens) == (10, 5)
+
+    # recording again skips what is already there
+    again = c1.chat(HI, prompt_version="t")
+    assert again.cached and len(sdk.requests) == 1
+    assert c1.n_calls == 1 and (c1.input_tokens, c1.output_tokens) == (10, 5)
+    assert c1.cost_usd == pytest.approx((10 * 0.10 + 5 * 0.50) / 1e6)
 
 
-def test_cache_key_depends_on_prompt_version():
+def test_client_refusal_is_an_error_and_is_not_recorded(tmp_path):
+    sdk = FakeSDK(fake_message(None, stop_reason="refusal", tokens=(12, 0),
+                               category="general_harms"))
+    client = LLMClient(mode="record", cache_dir=tmp_path, sdk_client=sdk)
+    with pytest.raises(LLMError, match="declined") as err:
+        client.chat(HI, prompt_version="t")
+    assert err.value.reason == "refusal" and "general_harms" in str(err.value)
+    assert client.last_error is err.value
+    assert list(tmp_path.glob("*.json")) == []
+    assert client.n_calls == 1 and client.input_tokens == 12  # billed all the same
+
+
+def test_client_cut_off_reply_is_an_error(tmp_path):
+    # thinking can use the whole budget: the reply then has no text at all
+    for text in (None, '{"assignments": [{"employee_id": "e0'):
+        sdk = FakeSDK(fake_message(text, stop_reason="max_tokens"))
+        client = LLMClient(mode="record", cache_dir=tmp_path, sdk_client=sdk)
+        with pytest.raises(LLMError, match="max_tokens") as err:
+            client.chat(HI, prompt_version="t", max_tokens=64)
+        assert err.value.reason == "max_tokens"
+    assert list(tmp_path.glob("*.json")) == []
+
+
+def test_client_reply_without_text_is_an_error(tmp_path):
+    client = LLMClient(mode="live", cache_dir=tmp_path, sdk_client=FakeSDK(fake_message(None)))
+    with pytest.raises(LLMError) as err:
+        client.chat(HI)
+    assert err.value.reason == "empty"
+
+
+def test_client_without_key_or_sdk_raises_llm_error(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    client = LLMClient(mode="live", cache_dir=tmp_path)
+    with pytest.raises(LLMError) as err:
+        client.chat(HI)
+    # "config" when the optional anthropic package is not installed
+    assert err.value.reason in ("auth", "config")
+
+
+def test_cache_key_covers_everything_that_changes_the_reply():
     msgs = [{"role": "user", "content": "x"}]
-    k1 = cache_key("m", "v1", msgs, {}, False)
-    k2 = cache_key("m", "v2", msgs, {}, False)
-    assert k1 != k2
+    schema = {"type": "object"}
+    base = dict(model="m", prompt_version="v1", system="s", messages=msgs,
+                schema=schema, effort="low")
+    changed = dict(
+        model="m2", prompt_version="v2", system="s2",
+        messages=[{"role": "user", "content": "y"}],
+        schema={"type": "array"}, effort="high")
+    keys = {cache_key(**base)}
+    for field, value in changed.items():
+        keys.add(cache_key(**{**base, field: value}))
+    assert len(keys) == 1 + len(changed)
+    assert cache_key(**base) != cache_key(**{**base, "schema": None})
+    assert cache_key(**base) == cache_key(**dict(base))  # stable
 
 
-def test_client_rejects_bad_mode():
+def test_cache_key_is_the_recorded_file_name(tmp_path):
+    client = LLMClient(mode="record", cache_dir=tmp_path, model="m",
+                       sdk_client=FakeSDK(fake_message("x")))
+    client.chat(HI, prompt_version="t", schema={"type": "object"}, effort="high")
+    key = cache_key("m", "t", "be brief", [{"role": "user", "content": "hi"}],
+                    {"type": "object"}, "high")
+    assert (tmp_path / f"{key}.json").exists()
+
+
+def test_default_cache_dir_is_the_repository_data_folder():
+    from shiftplanner.llm.client import DEFAULT_CACHE_DIR
+    from shiftplanner.llm.metrics import DEFAULT_PATH
+    assert DEFAULT_CACHE_DIR == DEFAULT_PATH.parent / "llm_cache"
+
+
+def test_client_rejects_bad_mode_and_effort(tmp_path):
     with pytest.raises(ValueError):
         LLMClient(mode="bogus")
+    with pytest.raises(ValueError):
+        LLMClient(mode="replay", cache_dir=tmp_path).chat(HI, effort="extreme")
+
+
+def test_real_sdk_request_and_reply(tmp_path):
+    """The real anthropic SDK against a canned HTTP reply: checks that the
+    installed SDK accepts the request and that its reply is read correctly."""
+    anthropic = pytest.importorskip("anthropic")
+    httpx2 = pytest.importorskip("httpx2")
+    import json
+
+    def event(name, data):
+        return f"event: {name}\ndata: {json.dumps({'type': name, **data})}\n\n"
+
+    sse = "".join([
+        event("message_start", {"message": {
+            "id": "msg_1", "type": "message", "role": "assistant", "content": [],
+            "model": "claude-haiku-5-5", "stop_reason": None, "stop_sequence": None,
+            "usage": {"input_tokens": 321, "output_tokens": 1}}}),
+        event("content_block_start", {"index": 0, "content_block": {
+            "type": "thinking", "thinking": "", "signature": ""}}),
+        event("content_block_delta", {"index": 0, "delta": {
+            "type": "signature_delta", "signature": "abc"}}),
+        event("content_block_stop", {"index": 0}),
+        event("content_block_start", {"index": 1, "content_block": {
+            "type": "text", "text": ""}}),
+        event("content_block_delta", {"index": 1, "delta": {
+            "type": "text_delta", "text": '{"intent": '}}),
+        event("content_block_delta", {"index": 1, "delta": {
+            "type": "text_delta", "text": '"late"}'}}),
+        event("content_block_stop", {"index": 1}),
+        event("message_delta", {"delta": {"stop_reason": "end_turn", "stop_sequence": None},
+                                "usage": {"output_tokens": 45}}),
+        event("message_stop", {}),
+    ])
+    seen: list[dict] = []
+
+    def handler(request):
+        seen.append({"url": str(request.url), "body": json.loads(request.content),
+                     "key": request.headers.get("x-api-key")})
+        return httpx2.Response(200, headers={"content-type": "text/event-stream"},
+                               content=sse.encode("utf-8"))
+
+    sdk = anthropic.Anthropic(
+        api_key="test-key", max_retries=0,
+        http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler)))
+    schema = {"type": "object", "properties": {"intent": {"type": "string"}},
+              "required": ["intent"], "additionalProperties": False}
+    client = LLMClient(mode="record", cache_dir=tmp_path, sdk_client=sdk)
+    r = client.chat(HI, prompt_version="t", schema=schema)
+    assert r.content == '{"intent": "late"}'
+    assert (r.input_tokens, r.output_tokens) == (321, 45)
+    body = seen[0]["body"]
+    assert seen[0]["url"].endswith("/v1/messages") and body["stream"] is True
+    assert body["model"] == "claude-haiku-5-5" and body["system"] == "be brief"
+    assert body["output_config"] == {
+        "effort": "low", "format": {"type": "json_schema", "schema": schema}}
+    # the key travels in a header and never reaches the recording
+    assert "test-key" not in next(tmp_path.glob("*.json")).read_text(encoding="utf-8")
+
+
+def test_real_sdk_auth_error_becomes_llm_error(tmp_path):
+    anthropic = pytest.importorskip("anthropic")
+    httpx2 = pytest.importorskip("httpx2")
+
+    def handler(request):
+        return httpx2.Response(401, json={"type": "error", "error": {
+            "type": "authentication_error", "message": "invalid x-api-key"}})
+
+    sdk = anthropic.Anthropic(
+        api_key="wrong", max_retries=0,
+        http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler)))
+    client = LLMClient(mode="live", cache_dir=tmp_path, sdk_client=sdk)
+    with pytest.raises(LLMError) as err:
+        client.chat(HI)
+    assert err.value.reason == "auth" and "wrong" not in str(err.value)
+
+
+# ------------------------------------------- refusal / cut-off at call sites
+def _failing(tmp_path, stop_reason):
+    sdk = FakeSDK(fake_message(None, stop_reason=stop_reason))
+    return LLMClient(mode="live", cache_dir=tmp_path, sdk_client=sdk), sdk
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
+def test_parse_falls_back_to_baseline(scenario, tmp_path, stop_reason):
+    client, sdk = _failing(tmp_path, stop_reason)
+    pr = parse_message("bugün biraz geç kalcam", "Kaan", SENT, scenario, client)
+    assert pr.parse_source == "baseline_fallback" and pr.intent == "late"
+    assert client.last_error.reason == stop_reason
+    assert sdk.requests[0]["output_config"]["format"]["type"] == "json_schema"
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
+def test_explain_falls_back_to_template(scenario, tmp_path, stop_reason):
+    client, _ = _failing(tmp_path, stop_reason)
+    facts = {"changes": [{"employee": "Can", "day": 6, "from": "MORNING", "to": "OFF"}],
+             "n_changed": 1, "violations": []}
+    res = explain_facts(facts, scenario, client)
+    assert res.source == "template" and "Can" in res.text
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
+def test_llm_only_reports_no_plan(scenario, tmp_path, stop_reason):
+    client, sdk = _failing(tmp_path, stop_reason)
+    state = generate_week(scenario, seed=3)
+    plan, info = llm_only.solve(state.ctx, scenario, seed=3, llm=client)
+    assert info.status == "llm_error" and info.extra["reason"] == stop_reason
+    assert (plan.shift == 0).all()
+    assert len(sdk.requests) == 1  # the same request again would not help
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
+def test_agent_says_it_is_unavailable(scenario, tmp_path, stop_reason):
+    client, _ = _failing(tmp_path, stop_reason)
+    state = generate_week(scenario, seed=9)
+    plan, _info = greedy.solve(state.ctx, scenario, seed=9)
+    reply = run_agent("Ali kaç saatte?", AgentContext(scenario, state.ctx, plan), client)
+    assert "kullanılamıyor" in reply.answer and reply.proposed_action is None
+
+
+def test_parse_reads_a_schema_reply(scenario, tmp_path):
+    sdk = FakeSDK(fake_message(
+        '{"intent": "absence", "employee": "Ece", "counterpart": null, '
+        '"date_expressions": ["yarın"], "shift": null, "reason": "family", '
+        '"urgency": "next_day", "confidence": 0.9, '
+        '"needs_clarification": false, "clarification_question": null}'))
+    client = LLMClient(mode="live", cache_dir=tmp_path, sdk_client=sdk)
+    pr = parse_message("abi yarın gelemiyorum annem hastanede", "Ece", SENT, scenario, client)
+    assert pr.parse_source == "llm" and pr.intent == "absence"
+    assert pr.resolved_dates == ["2026-07-16"] and pr.reason == "family"
+    req = sdk.requests[0]
+    assert req["output_config"]["effort"] == "low"
+    assert "Ece" in req["system"] and req["messages"][0]["role"] == "user"
+
+
+def test_reply_schemas_fit_structured_outputs():
+    """Every object closes with additionalProperties false and requires all
+    its properties; none of the unsupported keywords appear."""
+    from shiftplanner.llm.prompts import AGENT_SCHEMA, PARSE_SCHEMA, PLAN_SCHEMA
+    from shiftplanner.llm.tools import TOOLS
+
+    def walk(node):
+        if isinstance(node, dict):
+            assert not {"minimum", "maximum", "minLength", "maxLength",
+                        "multipleOf", "pattern"} & set(node)
+            if node.get("type") == "object":
+                assert node["additionalProperties"] is False
+                assert set(node["required"]) == set(node["properties"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    for schema in (PARSE_SCHEMA, AGENT_SCHEMA, PLAN_SCHEMA):
+        walk(schema)
+    assert set(AGENT_SCHEMA["properties"]["tool"]["anyOf"][0]["enum"]) == set(TOOLS)
+    import inspect
+    arg_names = set(AGENT_SCHEMA["properties"]["tool_args"]["properties"])
+    for fn in TOOLS.values():
+        assert set(inspect.signature(fn).parameters) - {"ac"} <= arg_names
 
 
 # ------------------------------------------------------------------ parse
@@ -196,20 +515,26 @@ def test_agent_end_to_end_with_mock(scenario):
         def chat(self, messages, **kw):
             from shiftplanner.llm.client import LLMResponse
             if len(messages) == 2:  # first turn -> call a tool
+                # the reply schema carries every argument; unused ones are null
                 return LLMResponse(
-                    '{"thought": "look", "tool": "employee_hours", '
-                    '"tool_args": {"name": "Ali"}, "final_answer": null, '
-                    '"proposed_action": null}', "mock", cached=True)
+                    '{"tool": "employee_hours", '
+                    '"tool_args": {"date_expr": null, "shift": null, "name": "Ali", '
+                    '"employee": null, "position": null, "reason": null, "rule": null}, '
+                    '"final_answer": null, "proposed_action": null}', "mock", cached=True)
+            # the model's own turn and the tool result came back, in that order
+            assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
             return LLMResponse(
-                '{"thought": "done", "tool": null, "final_answer": "Ali bu hafta 45 saatte.", '
-                '"proposed_action": {"type": "none", "summary": "no action"}}',
+                '{"tool": null, "tool_args": {}, "final_answer": "Ali bu hafta 45 saatte.", '
+                '"proposed_action": {"type": "repair", "summary": "Ali için onarım"}}',
                 "mock", cached=True)
 
     reply = run_agent("Ali kaç saatte bu hafta?", ac, AgentMock())
     assert isinstance(reply, AgentReply)
     assert reply.answer
-    assert reply.proposed_action["type"] == "none"
+    assert reply.proposed_action["type"] == "repair"
     assert reply.tool_trace and reply.tool_trace[0]["tool"] == "employee_hours"
+    assert reply.tool_trace[0]["args"] == {"name": "Ali"}
+    assert reply.tool_trace[0]["result"]["employee"] == "Ali"
 
 
 def test_agent_tools_direct(scenario):
