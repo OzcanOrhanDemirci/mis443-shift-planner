@@ -172,12 +172,23 @@ class PbBackend implements Backend {
     try {
       final biz = await pb.collection('businesses').getOne(_biz);
       final settings = (biz.get<Map<String, dynamic>>('settings', const {}));
-      final emps = await pb.collection('employees').getFullList(filter: 'business = "$_biz" && active = true', sort: 'created');
+      final all = await pb.collection('employees').getFullList(filter: 'business = "$_biz"', sort: 'created');
+      final emps = [for (final r in all) if (r.getBoolValue('active')) r];
       _staffRecords = [for (final r in emps) r.toJson()];
       _settings = settings;
-      final employees = [
-        for (final r in emps)
-          Employee(
+      final employees = [for (final r in emps) _employee(r)];
+      return _club = Club(
+        id: biz.id,
+        name: biz.getStringValue('name'),
+        config: ClubConfig.fromSettings(settings),
+        employees: employees,
+      );
+    } on ClientException catch (e) {
+      throw _err(e);
+    }
+  }
+
+  Employee _employee(RecordModel r) => Employee(
             id: r.id,
             name: r.getStringValue('display_name'),
             role: r.getStringValue('role'),
@@ -188,16 +199,83 @@ class PbBackend implements Backend {
             planned: r.data.containsKey('planned') ? r.getBoolValue('planned') : r.getStringValue('role') != 'OWNER',
             tags: r.getListValue<String>('tags'),
             recordId: r.id,
-          ),
-      ];
-      return _club = Club(
-        id: biz.id,
-        name: biz.getStringValue('name'),
-        config: ClubConfig.fromSettings(settings),
-        employees: employees,
-      );
+            active: r.getBoolValue('active'),
+          );
+
+  // -------------------------------------------------------------- settings
+  @override
+  Future<List<Employee>> staff() async {
+    try {
+      final all = await pb.collection('employees').getFullList(filter: 'business = "$_biz"', sort: 'created');
+      return [for (final r in all) _employee(r)];
     } on ClientException catch (e) {
       throw _err(e);
+    }
+  }
+
+  @override
+  Future<Employee> saveEmployee(Employee e, {bool asNew = false}) async {
+    final body = {
+      'business': _biz,
+      'display_name': e.name,
+      'role': e.role,
+      'positions': e.positions,
+      'primary': e.primary ?? '',
+      'experience': e.experience,
+      'is_key': e.isKey,
+      'planned': e.planned,
+      'tags': e.tags,
+      'active': e.active,
+    };
+    try {
+      final r = asNew
+          ? await pb.collection('employees').create(body: body)
+          : await pb.collection('employees').update(e.id, body: body);
+      _changes.add('employees');
+      return _employee(r);
+    } on ClientException catch (err) {
+      throw _err(err);
+    }
+  }
+
+  @override
+  Future<void> renameBusiness(String name) async {
+    try {
+      await pb.collection('businesses').update(_biz, body: {'name': name});
+      _changes.add('employees');
+    } on ClientException catch (e) {
+      throw _err(e);
+    }
+  }
+
+  @override
+  Future<Map<String, String>> accounts() async {
+    try {
+      final users = await pb.collection('users').getFullList(filter: 'business = "$_biz"');
+      return {
+        for (final u in users)
+          if (u.getStringValue('employee').isNotEmpty) u.getStringValue('employee'): u.getStringValue('email'),
+      };
+    } on ClientException catch (e) {
+      throw _err(e);
+    }
+  }
+
+  @override
+  Future<void> createEmployeeAccount(Employee e, String email, String password) async {
+    try {
+      await pb.collection('users').create(body: {
+        'email': email,
+        'password': password,
+        'passwordConfirm': password,
+        'name': e.name,
+        'role': 'employee',
+        'business': _biz,
+        'employee': e.id,
+      });
+      _changes.add('employees');
+    } on ClientException catch (err) {
+      throw _err(err);
     }
   }
 

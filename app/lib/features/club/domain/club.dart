@@ -31,6 +31,7 @@ class Employee {
     this.tags = const [],
     this.recordId,
     this.userId,
+    this.active = true,
   });
 
   /// Engine id (e01..e25); plans refer to employees by this id.
@@ -47,6 +48,9 @@ class Employee {
   /// PocketBase record id of the employee and of the linked user, if any.
   final String? recordId;
   final String? userId;
+
+  /// Inactive staff stay on record but are left out of planning.
+  final bool active;
 
   bool get isOwner => role == 'OWNER';
   bool get isNightWatch => role == 'NIGHT_WATCH';
@@ -80,8 +84,8 @@ class Employee {
         'tags': tags,
       };
 
-  Employee copyWith({String? recordId, String? userId}) => Employee(
-        id: id,
+  Employee copyWith({String? id, String? recordId, String? userId, bool? active}) => Employee(
+        id: id ?? this.id,
         name: name,
         role: role,
         positions: positions,
@@ -92,6 +96,7 @@ class Employee {
         tags: tags,
         recordId: recordId ?? this.recordId,
         userId: userId ?? this.userId,
+        active: active ?? this.active,
       );
 }
 

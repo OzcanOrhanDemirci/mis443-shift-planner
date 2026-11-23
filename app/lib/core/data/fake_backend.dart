@@ -27,6 +27,8 @@ class FakeBackend implements Backend {
   final List<ShiftRequest> _requests = [];
   final List<OvertimeEntry> _overtime = [];
   List<SolveResult> _season = const [];
+  List<Employee> _staff = const [];
+  final Map<String, String> _accounts = {};
   var _seq = 100;
   bool _seeded = false;
 
@@ -41,7 +43,8 @@ class FakeBackend implements Backend {
     final employees = [
       for (final e in settings['employees'] as List) Employee.fromScenario((e as Map).cast()),
     ];
-    _club = Club(id: 'biz1', name: 'Beach Club Ege', config: config, employees: employees);
+    _staff = employees;
+    _club = Club(id: 'biz1', name: 'Örnek Beach Club', config: config, employees: employees);
     final season = jsonDecode(await rootBundle.loadString('assets/data/sample_season.json'))
         as Map<String, dynamic>;
     _season = [
@@ -283,6 +286,50 @@ class FakeBackend implements Backend {
     }
     _changes.add('requests');
     return out;
+  }
+
+  // -------------------------------------------------------------- settings
+  @override
+  Future<List<Employee>> staff() async {
+    await _seed();
+    return List.of(_staff);
+  }
+
+  void _syncClub() {
+    _club = Club(id: _club!.id, name: _club!.name, config: _club!.config, employees: [for (final e in _staff) if (e.active) e]);
+  }
+
+  @override
+  Future<Employee> saveEmployee(Employee e, {bool asNew = false}) async {
+    await _seed();
+    final out = asNew ? e.copyWith(id: 'e${_seq++}') : e;
+    final i = _staff.indexWhere((x) => x.id == out.id);
+    _staff = [..._staff];
+    if (i >= 0) {
+      _staff[i] = out;
+    } else {
+      _staff.add(out);
+    }
+    _syncClub();
+    _changes.add('employees');
+    return out;
+  }
+
+  @override
+  Future<void> renameBusiness(String name) async {
+    await _seed();
+    _club = Club(id: _club!.id, name: name, config: _club!.config, employees: _club!.employees);
+    _changes.add('employees');
+  }
+
+  @override
+  Future<Map<String, String>> accounts() async => Map.of(_accounts);
+
+  @override
+  Future<void> createEmployeeAccount(Employee e, String email, String password) async {
+    if (password.length < 8) throw const BackendError('Parola en az 8 karakter olmalı.');
+    _accounts[e.id] = email;
+    _changes.add('employees');
   }
 
   @override

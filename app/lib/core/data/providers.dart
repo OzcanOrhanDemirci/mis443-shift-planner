@@ -5,6 +5,7 @@ import 'dart:ui' show Locale;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
 import '../config.dart';
@@ -72,7 +73,10 @@ Stream<String> recordChanges(Ref ref) => ref.watch(backendProvider).changes;
 Future<Club> club(Ref ref) async {
   final s = ref.watch(authProvider);
   if (s == null) throw const BackendError('Oturum yok.');
-  return ref.watch(backendProvider).loadClub();
+  final b = ref.watch(backendProvider);
+  final sub = b.changes.where((c) => c == 'employees').listen((_) => ref.invalidateSelf());
+  ref.onDispose(sub.cancel);
+  return b.loadClub();
 }
 
 @Riverpod(keepAlive: true)
@@ -212,4 +216,18 @@ class AppLocale extends _$AppLocale {
     state = Locale(state.languageCode == 'tr' ? 'en' : 'tr');
     (await SharedPreferences.getInstance()).setString(_key, state.languageCode);
   }
+}
+
+/// Every staff record, inactive ones included (settings screen).
+@riverpod
+Future<List<Employee>> staff(Ref ref) async {
+  ref.watch(clubProvider);
+  return ref.watch(backendProvider).staff();
+}
+
+/// Staff id -> e-mail of their account.
+@riverpod
+Future<Map<String, String>> staffAccounts(Ref ref) async {
+  ref.watch(clubProvider);
+  return ref.watch(backendProvider).accounts();
 }

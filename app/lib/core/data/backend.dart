@@ -125,6 +125,16 @@ abstract interface class Backend {
   Future<List<OvertimeEntry>> overtimeLog();
   Future<void> audit(String action, String target, Map<String, dynamic> diff);
 
+  // --- settings (manager)
+  /// All staff records, inactive ones included.
+  Future<List<Employee>> staff();
+  Future<Employee> saveEmployee(Employee e, {bool asNew = false});
+  Future<void> renameBusiness(String name);
+
+  /// Staff id -> e-mail of the account linked to it.
+  Future<Map<String, String>> accounts();
+  Future<void> createEmployeeAccount(Employee e, String email, String password);
+
   /// Fires when records change elsewhere (realtime), so screens reload.
   Stream<String> get changes;
 

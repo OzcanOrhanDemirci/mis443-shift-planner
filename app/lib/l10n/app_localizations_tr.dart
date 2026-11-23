@@ -644,6 +644,80 @@ class L10nTr extends L10n {
   String get checkNow => 'Kontrol et';
 
   @override
+  String get settings => 'Ayarlar';
+
+  @override
+  String get settingsTitleA => 'Ayarlar';
+
+  @override
+  String get settingsTitleB => 've ekip';
+
+  @override
+  String get business => 'İşletme';
+
+  @override
+  String get save => 'Kaydet';
+
+  @override
+  String get saved => 'Kaydedildi.';
+
+  @override
+  String get shiftTimes => 'Vardiya saatleri';
+
+  @override
+  String get shiftTimesNote =>
+      'İşletme ayarlarından gelir; şimdilik yalnız okunur.';
+
+  @override
+  String overtimeRule(int n, int week, int cap) {
+    return 'Fazla mesai günde en çok $n, haftada $week, sezonda kişi başı $cap saat.';
+  }
+
+  @override
+  String get addPerson => 'Kişi ekle';
+
+  @override
+  String get noAccount => 'hesabı yok';
+
+  @override
+  String get openAccount => 'Hesap aç';
+
+  @override
+  String accountCreated(String name) {
+    return '$name için hesap açıldı.';
+  }
+
+  @override
+  String get deactivate => 'Planlamadan çıkar';
+
+  @override
+  String get activate => 'Planlamaya al';
+
+  @override
+  String get yourNamePerson => 'Ad';
+
+  @override
+  String get role => 'Görev';
+
+  @override
+  String get experience => 'Deneyim (1–3)';
+
+  @override
+  String accountFor(String name) {
+    return '$name için hesap';
+  }
+
+  @override
+  String get accountNote =>
+      'Çalışan bu e-posta ve parolayla girer; parolayı ona sen ilet.';
+
+  @override
+  String get firstPassword => 'Parola (en az 8 karakter)';
+
+  @override
+  String get sampleBusinessName => 'Örnek Beach Club';
+
+  @override
   String get roleChef => 'Şef';
 
   @override

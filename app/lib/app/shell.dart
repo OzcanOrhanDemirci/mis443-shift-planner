@@ -315,6 +315,7 @@ class _AccountMenu extends ConsumerWidget {
       onSelected: (v) async {
         if (v == 'out') await ref.read(authProvider.notifier).signOut();
         if (v == 'lang') await ref.read(appLocaleProvider.notifier).toggle();
+        if (v == 'settings' && context.mounted) context.go('/ayarlar');
       },
       itemBuilder: (_) => [
         PopupMenuItem<String>(
@@ -324,6 +325,15 @@ class _AccountMenu extends ConsumerWidget {
             Text(s?.isManager ?? false ? l.roleManager : l.roleEmployee, style: Ht.sans(12.5, color: Hc.muted)),
           ]),
         ),
+        if (s?.isManager ?? false)
+          PopupMenuItem<String>(
+            value: 'settings',
+            child: Row(children: [
+              const HIconView(HIcon.edit, size: 18),
+              const SizedBox(width: 10),
+              Text(l.settings, style: Ht.sans(14.5, weight: 550)),
+            ]),
+          ),
         PopupMenuItem<String>(
           value: 'lang',
           child: Row(children: [

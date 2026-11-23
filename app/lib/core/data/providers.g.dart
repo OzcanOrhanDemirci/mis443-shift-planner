@@ -231,7 +231,7 @@ final class ClubProvider
   }
 }
 
-String _$clubHash() => r'38871b4ad7656bdcbd5f4bc22b56bc28d593e91d';
+String _$clubHash() => r'd660e49443473f66cb6ee9a72bf9587d21e1cc22';
 
 @ProviderFor(Schedules)
 final schedulesProvider = SchedulesProvider._();
@@ -726,3 +726,93 @@ abstract class _$AppLocale extends $Notifier<Locale> {
     element.handleCreate(ref, build);
   }
 }
+
+/// Every staff record, inactive ones included (settings screen).
+
+@ProviderFor(staff)
+final staffProvider = StaffProvider._();
+
+/// Every staff record, inactive ones included (settings screen).
+
+final class StaffProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Employee>>,
+          List<Employee>,
+          FutureOr<List<Employee>>
+        >
+    with $FutureModifier<List<Employee>>, $FutureProvider<List<Employee>> {
+  /// Every staff record, inactive ones included (settings screen).
+  StaffProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'staffProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$staffHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Employee>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Employee>> create(Ref ref) {
+    return staff(ref);
+  }
+}
+
+String _$staffHash() => r'd9bbdd2e26d0b9f2400689ae8b1d8daa08cbe2d6';
+
+/// Staff id -> e-mail of their account.
+
+@ProviderFor(staffAccounts)
+final staffAccountsProvider = StaffAccountsProvider._();
+
+/// Staff id -> e-mail of their account.
+
+final class StaffAccountsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, String>>,
+          Map<String, String>,
+          FutureOr<Map<String, String>>
+        >
+    with
+        $FutureModifier<Map<String, String>>,
+        $FutureProvider<Map<String, String>> {
+  /// Staff id -> e-mail of their account.
+  StaffAccountsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'staffAccountsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$staffAccountsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<Map<String, String>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Map<String, String>> create(Ref ref) {
+    return staffAccounts(ref);
+  }
+}
+
+String _$staffAccountsHash() => r'792ea3a7f0df43c8ce8b6cc48928c3e2fb78dd2c';

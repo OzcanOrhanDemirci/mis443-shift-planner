@@ -1243,6 +1243,138 @@ abstract class L10n {
   /// **'Kontrol et'**
   String get checkNow;
 
+  /// No description provided for @settings.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayarlar'**
+  String get settings;
+
+  /// No description provided for @settingsTitleA.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayarlar'**
+  String get settingsTitleA;
+
+  /// No description provided for @settingsTitleB.
+  ///
+  /// In tr, this message translates to:
+  /// **'ve ekip'**
+  String get settingsTitleB;
+
+  /// No description provided for @business.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşletme'**
+  String get business;
+
+  /// No description provided for @save.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydet'**
+  String get save;
+
+  /// No description provided for @saved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydedildi.'**
+  String get saved;
+
+  /// No description provided for @shiftTimes.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vardiya saatleri'**
+  String get shiftTimes;
+
+  /// No description provided for @shiftTimesNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşletme ayarlarından gelir; şimdilik yalnız okunur.'**
+  String get shiftTimesNote;
+
+  /// No description provided for @overtimeRule.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fazla mesai günde en çok {n}, haftada {week}, sezonda kişi başı {cap} saat.'**
+  String overtimeRule(int n, int week, int cap);
+
+  /// No description provided for @addPerson.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kişi ekle'**
+  String get addPerson;
+
+  /// No description provided for @noAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'hesabı yok'**
+  String get noAccount;
+
+  /// No description provided for @openAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesap aç'**
+  String get openAccount;
+
+  /// No description provided for @accountCreated.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} için hesap açıldı.'**
+  String accountCreated(String name);
+
+  /// No description provided for @deactivate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planlamadan çıkar'**
+  String get deactivate;
+
+  /// No description provided for @activate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planlamaya al'**
+  String get activate;
+
+  /// No description provided for @yourNamePerson.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ad'**
+  String get yourNamePerson;
+
+  /// No description provided for @role.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görev'**
+  String get role;
+
+  /// No description provided for @experience.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deneyim (1–3)'**
+  String get experience;
+
+  /// No description provided for @accountFor.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} için hesap'**
+  String accountFor(String name);
+
+  /// No description provided for @accountNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalışan bu e-posta ve parolayla girer; parolayı ona sen ilet.'**
+  String get accountNote;
+
+  /// No description provided for @firstPassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Parola (en az 8 karakter)'**
+  String get firstPassword;
+
+  /// No description provided for @sampleBusinessName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örnek Beach Club'**
+  String get sampleBusinessName;
+
   /// No description provided for @roleChef.
   ///
   /// In tr, this message translates to:

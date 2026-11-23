@@ -644,6 +644,79 @@ class L10nEn extends L10n {
   String get checkNow => 'Check now';
 
   @override
+  String get settings => 'Settings';
+
+  @override
+  String get settingsTitleA => 'Settings';
+
+  @override
+  String get settingsTitleB => 'and team';
+
+  @override
+  String get business => 'Business';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saved => 'Saved.';
+
+  @override
+  String get shiftTimes => 'Shift times';
+
+  @override
+  String get shiftTimesNote => 'From the business settings; read-only for now.';
+
+  @override
+  String overtimeRule(int n, int week, int cap) {
+    return 'Overtime at most $n h a day, $week h a week and $cap h per person a season.';
+  }
+
+  @override
+  String get addPerson => 'Add person';
+
+  @override
+  String get noAccount => 'no account';
+
+  @override
+  String get openAccount => 'Open account';
+
+  @override
+  String accountCreated(String name) {
+    return 'Account opened for $name.';
+  }
+
+  @override
+  String get deactivate => 'Take off the roster';
+
+  @override
+  String get activate => 'Put on the roster';
+
+  @override
+  String get yourNamePerson => 'Name';
+
+  @override
+  String get role => 'Role';
+
+  @override
+  String get experience => 'Experience (1–3)';
+
+  @override
+  String accountFor(String name) {
+    return 'Account for $name';
+  }
+
+  @override
+  String get accountNote =>
+      'The employee signs in with this email and password; pass the password on yourself.';
+
+  @override
+  String get firstPassword => 'Password (at least 8 characters)';
+
+  @override
+  String get sampleBusinessName => 'Sample Beach Club';
+
+  @override
   String get roleChef => 'Chef';
 
   @override

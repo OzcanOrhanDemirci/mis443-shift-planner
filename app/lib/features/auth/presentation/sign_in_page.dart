@@ -24,7 +24,14 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   final email = TextEditingController();
   final password = TextEditingController();
   final name = TextEditingController();
-  final business = TextEditingController(text: 'Beach Club Ege');
+  final business = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The sample club gets a Turkish name in the Turkish UI.
+    if (business.text.isEmpty) business.text = L10n.of(context).sampleBusinessName;
+  }
 
   @override
   void dispose() {

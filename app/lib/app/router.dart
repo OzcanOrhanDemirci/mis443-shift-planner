@@ -11,6 +11,7 @@ import '../features/hours/presentation/team_hours_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/requests/presentation/requests_page.dart';
 import '../features/schedule/presentation/weekly_plan_page.dart';
+import '../features/settings/presentation/settings_page.dart';
 import 'shell.dart';
 
 /// Rebuilds the router's redirect when the session changes.
@@ -42,7 +43,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final atLogin = state.matchedLocation == '/giris';
       if (s == null) return atLogin ? null : '/giris';
       if (atLogin) return s.isManager ? '/plan' : '/haftam';
-      final managerOnly = ['/ekip', '/raporlar'];
+      final managerOnly = ['/ekip', '/raporlar', '/ayarlar'];
       if (!s.isManager && managerOnly.any(state.matchedLocation.startsWith)) return '/haftam';
       if (s.isManager && state.matchedLocation.startsWith('/haftam')) return '/plan';
       return null;
@@ -60,6 +61,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/ekip', pageBuilder: (_, s) => fade(s, const TeamHoursPage())),
           GoRoute(path: '/raporlar', pageBuilder: (_, s) => fade(s, const ReportsPage())),
+          GoRoute(path: '/ayarlar', pageBuilder: (_, s) => fade(s, const SettingsPage())),
           GoRoute(path: '/haftam', pageBuilder: (_, s) => fade(s, const MyWeekPage())),
         ],
       ),
