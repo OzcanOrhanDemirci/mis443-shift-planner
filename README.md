@@ -1,6 +1,6 @@
 # Beach Shift Planner · MIS443 course project
 
-> **A course assignment, not a product.** This is the term project for MIS443 Applied AI in Business at İzmir Bakırçay University (Fall 2026): a concept that applies the course's techniques to a realistic business problem. The beach club, its staff and its data are fictional, and nothing here is deployed or finished.
+> **A course assignment, not a product.** This is the term project for MIS443 Applied AI in Business at İzmir Bakırçay University (Fall 2026): a concept that applies the course's techniques to a realistic business problem. The beach club, its staff and its data are fictional, and nothing here is offered as a finished or deployed product.
 
 A hybrid **LLM + Genetic Algorithm** shift planner for a three-floor beach club on the Aegean coast (a scenario based on real operational experience, simplified for the course). The weekly roster is legally sound on paper, but day-to-day changes happen over WhatsApp: hidden shift swaps, 55-60 hour weeks, missed days off and 13-hour double shifts. The project studies a pipeline that an LLM cannot break:
 
@@ -19,12 +19,25 @@ A hybrid **LLM + Genetic Algorithm** shift planner for a three-floor beach club 
 
 ## Status
 
-The base of the assignment is in place: the planning engine and a design concept for the interface.
+- **Engine:** the planning engine is complete and tested: scenario, rule checker (H1-H15), evaluator, simulator, six solvers and the repair after disruptions. The main solver is a memetic GA (a GA with a coverage-aimed local search). The engine was audited and fixed on 2026-10-27; the audit is at the top of [`docs/PROGRESS.md`](docs/PROGRESS.md).
+- **Study:** 200 simulated weeks, every method on the same weeks and disruptions. The results and their limits are in [`docs/results.md`](docs/results.md); the notebook [`notebooks/shift_planner_study.ipynb`](notebooks/shift_planner_study.ipynb) walks through them and runs without a key in about a minute.
+- **LLM:** Claude (`claude-haiku-5-5`) through the Anthropic API. Its replies for the study were recorded once into `data/llm_cache/` and are replayed, so the notebook and the tests need no key. The service calls the live model when it is given a key and runs on a keyword baseline without one.
+- **App and server:** a Flutter app for Windows and Android on the design in [`design/`](design/), a PocketBase server (schema and access rules as migrations, tested against a real PocketBase) and the stateless engine service. They run together on a local development server ([`docs/deploy.md`](docs/deploy.md)); there is no public deployment.
 
-- **Engine:** audited and fixed on 2026-10-27 (GA crossover, the today-practice baseline and two CP-SAT model errors). The audit and what it voided are at the top of [`docs/PROGRESS.md`](docs/PROGRESS.md).
-- **Interface:** the first Flutter app and its PocketBase setup were removed; the app is rebuilt from scratch on the concept in [`design/`](design/).
-- **Results:** none published yet. The earlier 200-week numbers were made before the engine fixes and were removed; they come back from a fresh run.
-- **LLM:** every LLM path runs on the deterministic MockLLM or on recorded replies; no live LLM has been recorded yet (`scripts/record_llm.py`). The live model is Claude (`claude-haiku-5-5`) through the Anthropic API.
+## Results in short
+
+Measured on simulated weeks with assumption-based TRY weights; the full tables, the method and the limits are in [`docs/results.md`](docs/results.md).
+
+| Week-start plan, 200 weeks | Cost on the full evaluator, TRY/week | Gap to CP-SAT |
+|---|---|---|
+| Plain GA | 56,978 | +84% |
+| **Memetic GA** | **38,677** | **+25%** |
+| CP-SAT (exact reference) | 30,894 | 0 |
+
+- The plain GA does not come close to the exact reference. The memetic GA closes most of that gap in under four seconds, but it is not on par with CP-SAT.
+- Against the simulated practice of today (a fixed Excel rotation, changes over WhatsApp) the memetic GA's realized week costs about 80% less in the study's TRY terms and is the cheaper week in 200 of 200 weeks. Today's practice ends 70.5% of its weeks with a hard violation.
+- **The saving is not cash.** The money that actually leaves the till is about 1,900 TRY a week *higher* with the planner, because its overtime is recorded and paid. The saving is in assumed costs: posts left empty and the owner's time at the till.
+- With the real model, all fields of a WhatsApp-style message are read correctly in 76.7% of 60 held-out messages (keyword baseline 46.7%). A week written by the model alone breaks 15 to 41 hard rules; the memetic GA's breaks none.
 
 ## Design concept
 
@@ -36,12 +49,16 @@ The interface concept was made for this assignment. Its beach club is fictional 
 
 | Path | Contents |
 |---|---|
-| `engine/` | Python package `shiftplanner`: scenario, calendar, plan codec, rule checker (H1-H15), evaluator, simulator, solvers (greedy, hill climbing, simulated annealing, **GA**, CP-SAT), repair, LLM layer |
+| `engine/` | Python package `shiftplanner`: scenario, calendar, plan codec, rule checker (H1-H15), evaluator, simulator, solvers (greedy, hill climbing, simulated annealing, **GA and memetic GA**, CP-SAT), repair, LLM layer |
 | `service/` | Thin stateless FastAPI wrapper around the engine |
-| `scripts/` | Experiment run, capacity check, console demo, message dataset and LLM recording |
+| `server/` | PocketBase: schema and access rules as migrations, their tests, development seed |
+| `app/` | Flutter app for Windows and Android |
+| `scripts/` | Experiment run and its summary, notebook builder, LLM recording and its summary, message dataset, Windows start and stop scripts |
+| `results/` | The 200-week result file and its run record |
+| `notebooks/` | The study notebook, committed with its outputs |
 | `data/` | Labeled Turkish WhatsApp-style message dataset, recorded LLM replies |
 | `design/` | Interface concept: pages, 3D club model, previews |
-| `docs/` | Problem definition, API, technical decisions, progress log and audit |
+| `docs/` | Problem definition, results, API, schema, deployment, technical decisions, progress log and audit |
 
 ## Local setup
 
@@ -53,13 +70,19 @@ python -m venv .venv
 .venv/Scripts/python -m pytest                    # engine tests
 .venv/Scripts/python -m pytest ../service/tests   # service tests (TestClient, no server)
 
-# Experiments: 200 weeks, all methods, same disruptions (~1 h)
+# The study's tables, from the committed results and recorded replies (no key)
+.venv/Scripts/python ../scripts/summarize_results.py
+.venv/Scripts/python ../scripts/summarize_llm.py
+
+# Experiments again: 200 weeks, all methods, same disruptions (about 100 minutes)
 .venv/Scripts/python ../scripts/run_experiments.py --weeks 200
 ```
 
+The app, the PocketBase server and the Windows scripts that start them are described in [`docs/deploy.md`](docs/deploy.md).
+
 ## Notes
 
-- The service checks PocketBase tokens; PocketBase comes back with the new app, so today the service runs only under its tests.
+- The engine service is stateless and never touches the database: the app sends it the business's own staff and settings, and it checks the caller's PocketBase token.
 - Calibration: the simulated WhatsApp week is checked to put someone over 50 hours in most weeks (32 of 50 seeded weeks). The plan's first target, 55-60 hour weeks, appears only once in 50 weeks with correct hours, so it was revised.
 - The scenario uses synthetic data and assumption-based penalty weights; it is a course study, **not legal or HR advice**.
 

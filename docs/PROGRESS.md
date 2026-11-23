@@ -87,6 +87,11 @@ per §0.2 so they can be reviewed in one place:
 | D25 | Engine 2026-11-23 | All algorithmic methods share one repair after disruptions: the minimum-change **memetic** GA (was the plain GA) | it cut the realized soft cost by about 25-35k TRY a week for every planner on 10 weeks (commit e0ec5ef); shared, so the comparison still isolates the planners; the week-start plan is also scored on its own (plan_* columns) |
 | D26 | Engine 2026-11-23 | An absence on a day the employee does not work is a no-op (kept as a day-off preference) | absences are drawn independently of the plan; turning an OFF into a LEAVE cost the weekly OFF (H3) and, after an event night, broke H9 |
 | D27 | Engine 2026-11-23 | The 500 TRY/h owner weight is named "owner tied to the till": the time cost of his being held at the register, not a wage | the owner takes no salary (Özcan, via the leader) |
+| D28 | Study 2026-11-23 | The CP-SAT reference runs with 8 workers and interleaved search (60 s limit) | with its default parallel search CP-SAT returned a different, equally optimal plan on every run, and the full evaluator scored them very differently (the same week 81,796 and 56,715 TRY); the fixed setting repeats exactly as long as optimality is proven inside the limit, which it was in 200 of 200 weeks |
+| D29 | Study 2026-11-23 | The experiment run journals every finished week and resumes from it | the first 200-week run died at week 85 when the session that started it closed, with nothing written; weeks are independent, each built from its own seed |
+| D30 | LLM 2026-11-23 | Every LLM call goes to Claude (`claude-haiku-5-5`) through the Anthropic SDK; replies for the study are recorded once and replayed | decided by Özcan; the notebook and the tests stay keyless and deterministic. Recording 0.10 USD, one prompt-tuning round 0.09 USD, the notebook's walkthrough 0.0005 USD |
+| D31 | Study 2026-11-23 | The two MockLLM rows of the 200-week file are reported apart from the methods, and the real-model figures come from the recording | the mock holds no language model, and the LLM+GA row equals the memetic GA row by construction: the simulator repairs from the true event, which models the manager confirming every request |
+| D32 | Engine 2026-11-23 | The explanation check also accepts numbers quoted from inside a fact; CP-SAT writes OFF for a leave on a day after the season closed | the check rejected correct texts that quoted the "+3h" of an overtime change; CP-SAT's LEAVE on a closed day broke H3 in 4 of its 200 week-start plans. Both found while the results were written up; the 200 weeks were run again after the fixes |
 
 ## Phase log
 
@@ -498,3 +503,29 @@ Commands and results:
 Notes: ambient animations are disabled under FLUTTER_TEST (D21); tests
 pump bounded frames instead of pumpAndSettle. No new package
 dependencies (all charts/logos hand-painted with CustomPainter).
+
+### Study and results (2026-11-23)
+
+Done:
+
+- 200 simulated weeks, seeds 10000-10199, nine rows a week (today's
+  practice, greedy, hill climbing, annealing, GA, memetic GA, CP-SAT and
+  the two MockLLM pipeline rows): `results/experiments.csv` and its run
+  record. `scripts/summarize_results.py` prints every table of
+  `docs/results.md`.
+- Real model: 130 recorded replies in `data/llm_cache/` (120 message
+  parses with the tuned prompt, 5 explanations, 3 LLM-only weeks, 2 for
+  the notebook's walkthrough). `scripts/summarize_llm.py` prints the
+  real-LLM tables without a key.
+- `notebooks/shift_planner_study.ipynb`, built and executed by
+  `scripts/make_notebook.py --execute` in about one minute, no key: its
+  language-model section replays the recording.
+- `docs/results.md`: the results, what holds and what does not hold of
+  the proposal's expectations, and the limits.
+
+Findings written up there, in short: the plain GA stays 84% above the
+exact reference and the memetic GA 25%; every planner beats the simulated
+practice of today in every week; the saving is in assumed costs, and real
+money is about 1,900 TRY a week higher with the planner; the remaining
+hard violations after disruptions are one case (a stand-in on the event
+night ends the week with two days off).
