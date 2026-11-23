@@ -131,26 +131,36 @@ def evaluate(
     br["key_person_gap"] = float(key_gaps * w["key_person_gap_try"])
     met["key_person_gaps"] = key_gaps
 
-    # each floor at PEAK should have at least one experienced (>=2) employee
-    pos_on_floor = np.zeros((scenario.n_positions, 3), dtype=bool)  # UP, MID, LOW
+    # each floor should have at least one experienced (>= 2) employee at the
+    # PEAK block (plan §5.4): one gap per in-season day and floor without one.
+    # Everyone on a MORNING or EVENING shift is present at PEAK (13:30-16:30);
+    # a runner serves MID and LOW, the morning register is on LOW and the
+    # evening register on MID (scenario note), every other position sits on
+    # its own floor.
+    floors = ("UP", "MID", "LOW")
+    on_floor = np.zeros((2, scenario.n_positions, 3), dtype=bool)  # [M/E, P, floor]
     for p in scenario.positions:
-        floors = ("MID", "LOW") if p in ("CASH", "RUNNER") else (scenario.position_floor[p],)
-        for f in floors:
-            pos_on_floor[scenario.pos_index[p], ("UP", "MID", "LOW").index(f)] = True
+        pi = scenario.pos_index[p]
+        for k in range(2):
+            if p == "RUNNER":
+                fl = ("MID", "LOW")
+            elif p == "CASH":
+                fl = ("LOW",) if k == 0 else ("MID",)
+            else:
+                fl = (scenario.position_floor[p],)
+            for f in fl:
+                on_floor[k, pi, floors.index(f)] = True
     exp2 = np.array([e.experience >= 2 for e in scenario.employees])
     inexperience_gaps = 0
     for d, day in enumerate(ctx.days):
         if not day.in_season:
             continue
-        exp_staff_pos = dec.working[:, d] & exp2 & (plan.pos[:, d] >= 0)
-        if not exp_staff_pos.any():
-            inexperience_gaps += 3
-            continue
-        onehot = np.zeros((scenario.n_employees, scenario.n_positions), dtype=bool)
-        rows = np.where(exp_staff_pos)[0]
-        onehot[rows, plan.pos[rows, d]] = True
-        covered = onehot.any(axis=0)
-        inexperience_gaps += int((~covered @ pos_on_floor).sum())
+        covered = np.zeros(3, dtype=bool)
+        for k, s_code in enumerate((MORNING, EVENING)):
+            rows = np.where((plan.shift[:, d] == s_code) & exp2 & (plan.pos[:, d] >= 0))[0]
+            if len(rows):
+                covered |= on_floor[k, plan.pos[rows, d]].any(axis=0)
+        inexperience_gaps += int((~covered).sum())
     br["peak_inexperience"] = float(inexperience_gaps * w["peak_inexperience_gap_try"])
     met["peak_inexperience_gaps"] = inexperience_gaps
 
