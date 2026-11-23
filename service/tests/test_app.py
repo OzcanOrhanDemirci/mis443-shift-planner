@@ -210,7 +210,7 @@ def test_sample_endpoint(client, auth):
     assert r.status_code == 200
     body = r.json()
     assert "employees" not in body["settings"]
-    assert len(body["employees"]) == 25
+    assert len(body["employees"]) == 26  # 25 day staff + the night watchman
     first = body["employees"][0]
     assert {"display_name", "role", "positions", "primary", "experience",
             "is_key", "planned", "tags", "active"} <= set(first)

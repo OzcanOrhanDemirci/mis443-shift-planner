@@ -35,3 +35,6 @@ Thumbs.db
 
 # Design textures (CC0, fetched by design/tools/fetch_textures.py)
 design/site/tex/
+
+# Claude Code working copies
+.claude/worktrees/
