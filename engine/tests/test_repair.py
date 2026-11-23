@@ -16,23 +16,39 @@ def _week(scenario, seed=5):
 def test_repair_freezes_past_days(scenario):
     st = _week(scenario)
     plan, _ = greedy.solve(st.ctx, scenario, seed=5)
-    ev = Disruption("personal", 4, 3, 21, "Buse", None, "yarın gelemiyorum")
+    ev = Disruption("personal", 4, 3, 21, "Mert", None, "yarın gelemiyorum")
     out = repair_for_event(plan, st.ctx, scenario, ev, seed=1)
     # days 0..3 identical to the original plan
     np.testing.assert_array_equal(out.plan.shift[:, :4], plan.shift[:, :4])
     np.testing.assert_array_equal(out.plan.pos[:, :4], plan.pos[:, :4])
     np.testing.assert_array_equal(out.plan.ot[:, :4], plan.ot[:, :4])
     # the absent employee is on LEAVE that day
-    buse = scenario.emp_index[scenario.employee_by_name("Buse").id]
+    mert = scenario.emp_index[scenario.employee_by_name("Mert").id]
     from shiftplanner.scenario import LEAVE
-    assert out.plan.shift[buse, 4] == LEAVE
+    assert out.plan.shift[mert, 4] == LEAVE
+
+
+def test_absence_on_a_day_off_changes_nothing(scenario):
+    # Buse is OFF on Friday in this plan: there is nothing to cover, and
+    # turning her OFF into a LEAVE would cost her the weekly OFF (H3)
+    st = _week(scenario)
+    plan, _ = greedy.solve(st.ctx, scenario, seed=5)
+    buse = scenario.employee_by_name("Buse")
+    from shiftplanner.scenario import OFF
+    assert plan.shift[scenario.emp_index[buse.id], 4] == OFF
+    ev = Disruption("personal", 4, 3, 21, "Buse", None, "yarın gelemiyorum")
+    out = repair_for_event(plan, st.ctx, scenario, ev, seed=1)
+    assert out.n_changed == 0 and out.accepted and not out.violations
+    np.testing.assert_array_equal(out.plan.shift, plan.shift)
+    # kept as a day-off wish, so a later repair does not put work there
+    assert 4 in out.context.preferences[buse.id]
+    assert 4 not in out.context.approved_leaves.get(buse.id, set())
 
 
 def test_repair_fills_the_gap(scenario):
     st = _week(scenario)
     plan, _ = greedy.solve(st.ctx, scenario, seed=5)
-    buse = scenario.emp_index[scenario.employee_by_name("Buse").id]
-    ev = Disruption("personal", 4, 3, 21, "Buse", None, "yarın gelemiyorum")
+    ev = Disruption("personal", 4, 3, 21, "Mert", None, "yarın gelemiyorum")
     out = repair_for_event(plan, st.ctx, scenario, ev, seed=1)
     # coverage on day 4 should not collapse vs. doing nothing
     assert sum(violation_counts(out.plan, st.ctx, scenario).values()) <= sum(
@@ -42,7 +58,7 @@ def test_repair_fills_the_gap(scenario):
 def test_repair_change_penalty_keeps_stability(scenario):
     st = _week(scenario)
     plan, _ = greedy.solve(st.ctx, scenario, seed=5)
-    ev = Disruption("personal", 4, 3, 21, "Buse", None, "yarın gelemiyorum")
+    ev = Disruption("personal", 4, 3, 21, "Mert", None, "yarın gelemiyorum")
     out = repair_for_event(plan, st.ctx, scenario, ev, seed=1)
     assert out.n_changed < 25  # minimum-change principle, not a full re-plan
 

@@ -438,14 +438,17 @@ def excel_prev_tail(scenario: Scenario, paper: Plan) -> np.ndarray:
 
 # ------------------------------------------------------------- today practice
 def run_method(
-    state: WeekState, scenario: Scenario, method: str = "ga", **solver_params
+    state: WeekState, scenario: Scenario, method: str = "ga",
+    repair_solver: str = "memetic_ga", **solver_params,
 ) -> MethodResult:
     """Plan at week start with `method`, then repair as disruptions arrive.
 
     Algorithmic methods share the repair machinery: absences become approved
-    leaves and trigger minimum-change GA re-solves (frozen past); swaps are
-    accepted only when the rule checker reports no new violation; hot days
-    raise FLOOR_LOW demand before the repair.
+    leaves and trigger minimum-change re-solves (frozen past) by
+    `repair_solver` ("ga" or "memetic_ga"); swaps are accepted only when the
+    rule checker reports no new violation; hot days raise FLOOR_LOW demand
+    before the repair. `extra["plan_objective_try"]` keeps the score of the
+    week-start plan before any disruption, the planner's own quality.
     """
     import time as _time
 
@@ -456,6 +459,7 @@ def run_method(
     ctx = state.ctx
     solver = get_solver(method)
     plan, info = solver.solve(ctx, scenario, seed=state.seed, **solver_params)
+    plan_eval = evaluate(plan, ctx, scenario, collect_violations=False)
     changes = 0
 
     cur_ctx = ctx
@@ -468,23 +472,29 @@ def run_method(
         elif ev.kind in ("sickness", "personal", "hot_day"):
             outcome = repair_for_event(
                 plan, cur_ctx, scenario, ev, seed=state.seed * 31 + ev.day,
-                hot_days=state.hot_days)
+                hot_days=state.hot_days, solver=repair_solver)
             plan = outcome.plan
-            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            cur_ctx = outcome.context
             changes += outcome.n_changed
 
     final_ctx = WeekContext(
         week_start=ctx.week_start, days=ctx.days, demand=cur_ctx.demand,
         event_nights=ctx.event_nights, approved_leaves=cur_ctx.approved_leaves,
         prev_tail=ctx.prev_tail, season_ot_so_far=ctx.season_ot_so_far,
-        frozen=None, reference_plan=None, preferences=ctx.preferences,
+        frozen=None, reference_plan=None, preferences=cur_ctx.preferences,
     )
     evaluation = evaluate(plan, final_ctx, scenario, collect_violations=True)
     return MethodResult(
         method=method, realized=plan, evaluation=evaluation,
         final_demand=cur_ctx.demand, runtime_s=_time.perf_counter() - t0,
         changes=changes,
-        extra={"solver_status": info.status, "solve_runtime_s": info.runtime_s},
+        extra={"solver_status": info.status, "solve_runtime_s": info.runtime_s,
+               "plan_objective_try": plan_eval.objective_try,
+               "plan_violations": int(plan_eval.metrics["n_hard_violations"]),
+               # the terms CP-SAT's own linear objective prices
+               "plan_coverage_try": sum(plan_eval.breakdown[k] for k in (
+                   "understaffed", "overstaffed", "owner_cash", "overtime")),
+               "solve_info": info},
     )
 
 
@@ -542,7 +552,8 @@ def run_season(scenario: Scenario, seed: int = 0, method: str = "ga", llm=None,
 
 
 def run_llm_ga(
-    state: WeekState, scenario: Scenario, llm=None, method: str = "ga", **solver_params
+    state: WeekState, scenario: Scenario, llm=None, method: str = "ga",
+    repair_solver: str = "memetic_ga", **solver_params,
 ) -> MethodResult:
     """LLM+GA hybrid (plan SS8.5-7): the LLM reads each disruption message,
     code validates the structured request, GA repairs with minimum change,
@@ -567,9 +578,9 @@ def run_llm_ga(
         if ev.kind == "hot_day":
             outcome = repair_for_event(plan, cur_ctx, scenario, ev,
                                        seed=state.seed * 31 + ev.day,
-                                       hot_days=state.hot_days)
+                                       hot_days=state.hot_days, solver=repair_solver)
             plan = outcome.plan
-            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            cur_ctx = outcome.context
             changes += outcome.n_changed
             continue
         sent_at = datetime.combine(
@@ -596,9 +607,9 @@ def run_llm_ga(
         else:
             outcome = repair_for_event(
                 plan, cur_ctx, scenario, ev, seed=state.seed * 31 + ev.day,
-                hot_days=state.hot_days)
+                hot_days=state.hot_days, solver=repair_solver)
             plan = outcome.plan
-            cur_ctx = _accumulate(cur_ctx, scenario, ev, state.hot_days)
+            cur_ctx = outcome.context
             changes += outcome.n_changed
             expl = explain_facts(build_repair_facts(outcome, scenario), scenario, llm)
             n_fallbacks += int(expl.used_template_fallback)
@@ -607,7 +618,7 @@ def run_llm_ga(
         week_start=ctx.week_start, days=ctx.days, demand=cur_ctx.demand,
         event_nights=ctx.event_nights, approved_leaves=cur_ctx.approved_leaves,
         prev_tail=ctx.prev_tail, season_ot_so_far=ctx.season_ot_so_far,
-        frozen=None, reference_plan=None, preferences=ctx.preferences,
+        frozen=None, reference_plan=None, preferences=cur_ctx.preferences,
     )
     evaluation = evaluate(plan, final_ctx, scenario, collect_violations=True)
     return MethodResult(
@@ -622,12 +633,6 @@ def run_llm_ga(
             "llm": "mock" if llm is None or type(llm).__name__ == "MockLLM" else "llm",
         },
     )
-
-
-def _accumulate(ctx: WeekContext, scenario: Scenario, ev, hot_days: set[int]) -> WeekContext:
-    from .repair import apply_disruption_to_context
-
-    return apply_disruption_to_context(ctx, scenario, ev, hot_days)
 
 
 def run_today_practice(
