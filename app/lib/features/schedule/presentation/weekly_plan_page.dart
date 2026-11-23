@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../app/shell.dart';
 import '../../../core/data/providers.dart';
@@ -175,7 +176,7 @@ class _StatusBadge extends StatelessWidget {
         Container(width: 7, height: 7, decoration: BoxDecoration(color: pub ? Hc.ok : Hc.gold, shape: BoxShape.circle)),
         const SizedBox(width: 7),
         Text(
-          '${pub ? l.statusPublished : l.statusDraft} · v${view.schedule.version}'.toUpperCase(),
+          upperOf(context, '${pub ? l.statusPublished : l.statusDraft} · v${view.schedule.version}'),
           style: Ht.mono(11, weight: 600, spacing: .1, color: pub ? Hc.ok : Hc.sunInk),
         ),
       ]),
@@ -447,7 +448,6 @@ class _PhoneHero extends ConsumerWidget {
     final l = L10n.of(context);
     final f = _HeroFacts(context, view);
     final ws = view.plan.weekStart;
-    final we = ws.add(const Duration(days: 6));
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -458,15 +458,7 @@ class _PhoneHero extends ConsumerWidget {
         ]),
         const SizedBox(height: 8),
         Text.rich(
-          TextSpan(children: [
-            TextSpan(text: '${ws.day}'),
-            TextSpan(text: '–', style: Ht.serif(52, weight: 300, color: Hc.muted)),
-            TextSpan(text: '${we.day} '),
-            TextSpan(
-              text: monthName(context, ws.month == we.month ? ws : we),
-              style: Ht.serif(52, weight: 340, italic: true, color: Hc.navy, spacing: -1.6),
-            ),
-          ]),
+          TextSpan(children: phoneWeekTitle(context, ws)),
           style: Ht.serif(52, weight: 380, height: .95, spacing: -1.6),
         ),
         const SizedBox(height: 14),
@@ -509,13 +501,17 @@ class _EmptyWeek extends ConsumerWidget {
       SizedBox(height: wide ? 22 : 10),
       Text.rich(
         TextSpan(children: [
-          TextSpan(text: '${week.day}'),
-          TextSpan(text: '–', style: Ht.serif(wide ? 118 : 52, weight: 300, color: Hc.muted)),
-          TextSpan(text: '${we.day}${wide ? '\n' : ' '}'),
-          TextSpan(
-            text: monthName(context, we),
-            style: Ht.serif(wide ? 118 : 52, weight: 340, italic: true, color: Hc.navy, spacing: wide ? -4.1 : -1.6),
-          ),
+          if (!wide)
+            ...phoneWeekTitle(context, week)
+          else ...[
+            TextSpan(text: '${week.day}'),
+            TextSpan(text: '–', style: Ht.serif(118, weight: 300, color: Hc.muted)),
+            TextSpan(text: '${we.day}\n'),
+            TextSpan(
+              text: week.month == we.month ? monthName(context, we) : '${monthName(context, week)}–${monthName(context, we)}',
+              style: Ht.serif(week.month == we.month ? 118 : 84, weight: 340, italic: true, color: Hc.navy, spacing: -4.1),
+            ),
+          ],
         ]),
         style: Ht.serif(wide ? 118 : 52, weight: 380, height: .9, spacing: wide ? -4.1 : -1.6),
       ),
@@ -581,4 +577,22 @@ class _EmptyWeek extends ConsumerWidget {
 DateTime seasonSampleWeek(ClubConfig c) {
   final month = c.peakMonths.isEmpty ? c.seasonStart.month + 1 : c.peakMonths.first;
   return mondayOf(DateTime(c.seasonStart.year, month, 22));
+}
+/// The phone's week title: "20–26 Temmuz", and for a week that crosses a
+/// month "27 Tem–2 Ağu", each day with its own month.
+List<InlineSpan> phoneWeekTitle(BuildContext context, DateTime ws) {
+  final we = ws.add(const Duration(days: 6));
+  final month = Ht.serif(52, weight: 340, italic: true, color: Hc.navy, spacing: -1.6);
+  final dash = TextSpan(text: '–', style: Ht.serif(52, weight: 300, color: Hc.muted));
+  if (ws.month == we.month) {
+    return [TextSpan(text: '${ws.day}'), dash, TextSpan(text: '${we.day} '), TextSpan(text: monthName(context, ws), style: month)];
+  }
+  String short(DateTime d) => DateFormat.MMM(localeOf(context)).format(d);
+  return [
+    TextSpan(text: '${ws.day} '),
+    TextSpan(text: short(ws), style: month),
+    dash,
+    TextSpan(text: '${we.day} '),
+    TextSpan(text: short(we), style: month),
+  ];
 }

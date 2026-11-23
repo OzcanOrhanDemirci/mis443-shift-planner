@@ -470,7 +470,10 @@ class PbBackend implements Backend {
       throw BackendError(switch (res.statusCode) {
         401 => 'Oturumun süresi dolmuş, yeniden giriş yap.',
         403 => 'Bu işlem yalnız yöneticiye açık.',
-        429 => msg,
+        // The service's own limits, said in the app's words.
+        429 => msg.contains('solve')
+            ? 'Bu saat için plan oluşturma sınırına ulaşıldı. Biraz sonra yeniden dene.'
+            : 'Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.',
         _ => 'Motor hatası (${res.statusCode}): $msg',
       }, status: res.statusCode);
     }
@@ -518,7 +521,8 @@ class PbBackend implements Backend {
     final msg = e.response['message'];
     return BackendError(switch (e.statusCode) {
       400 when '$msg'.contains('authenticate') => 'E-posta ya da parola yanlış.',
-      400 => 'İstek reddedildi: $msg',
+      // The server words its refusals in English; the screen stays Turkish.
+      400 => 'İstek reddedildi. Girdiğin bilgileri kontrol et.',
       403 => 'Bu işlem için yetkin yok.',
       404 => 'Kayıt bulunamadı.',
       _ => 'Sunucu hatası (${e.statusCode}).',

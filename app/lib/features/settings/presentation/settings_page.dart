@@ -122,6 +122,8 @@ class _BusinessCardState extends ConsumerState<_BusinessCard> {
   }
 }
 
+int _shiftOrder(String code) => switch (code) { 'MORNING' => 0, 'EVENING' => 1, 'NIGHT' => 2, _ => 3 };
+
 class _ShiftsCard extends StatelessWidget {
   const _ShiftsCard({required this.config});
   final ClubConfig config;
@@ -142,7 +144,9 @@ class _ShiftsCard extends StatelessWidget {
         const SizedBox(height: 4),
         Text(l.shiftTimesNote, style: Ht.sans(13, color: Hc.muted)),
         const SizedBox(height: 10),
-        for (final e in shifts.entries)
+        // Always in the order of the day, whatever order the settings list them in.
+        for (final e in shifts.entries.toList()
+          ..sort((a, b) => _shiftOrder(a.key).compareTo(_shiftOrder(b.key))))
           Container(
             padding: const EdgeInsets.symmetric(vertical: 11),
             decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hc.line2))),
@@ -170,6 +174,13 @@ class _StaffCard extends ConsumerWidget {
     final l = L10n.of(context);
     final wide = isWide(context);
     final b = ref.read(backendProvider);
+    String role(Employee e) => e.isOwner ? l.ownerLower : staffRole(l, config, e);
+    // The owner first, then the groups in the order the plan lists them.
+    final given = {for (final (i, e) in this.staff.indexed) e.id: i};
+    final staff = [...this.staff]..sort((x, y) {
+        int rank(Employee e) => (e.isOwner ? -1 : ClubConfig.groupOf(e).index) * 1000 + given[e.id]!;
+        return rank(x).compareTo(rank(y));
+      });
     return PaperCard(
       clip: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -213,14 +224,23 @@ class _StaffCard extends ConsumerWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Flexible(child: Text(e.name, overflow: TextOverflow.ellipsis, style: Ht.sans(15, weight: 650))),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(e.isOwner ? l.ownerLower : staffRole(l, config, e),
-                            overflow: TextOverflow.ellipsis, style: Ht.sans(12.5, color: Hc.muted)),
-                      ),
+                      // Beside the buttons a phone has no room for the role
+                      // here; it leads the line below instead of being cut.
+                      if (wide) ...[
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(role(e), overflow: TextOverflow.ellipsis, style: Ht.sans(12.5, color: Hc.muted)),
+                        ),
+                      ],
                     ]),
-                    Text(
-                      accounts[e.id] ?? (wide ? e.positions.map(config.label).join(' · ') : l.noAccount),
+                    Text.rich(
+                      TextSpan(children: [
+                        // "Hesap aç" beside the line already says there is no account.
+                        if (!wide) TextSpan(text: role(e), style: Ht.sans(12, color: Hc.muted)),
+                        if (!wide && accounts.containsKey(e.id)) const TextSpan(text: ' · '),
+                        if (wide || accounts.containsKey(e.id) || e.isOwner)
+                          TextSpan(text: accounts[e.id] ?? (wide ? e.positions.map(config.label).join(' · ') : (e.isOwner ? '' : l.noAccount))),
+                      ]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Ht.sans(12, color: accounts.containsKey(e.id) ? Hc.ok : Hc.muted),
@@ -282,9 +302,14 @@ class _PersonDialog extends StatefulWidget {
 
 class _PersonDialogState extends State<_PersonDialog> {
   final name = TextEditingController();
-  late final roles = {for (final e in widget.staff) if (!e.isOwner) e.role}.toList()..sort();
+  // In the order the plan groups people: kitchen and bar, register, floor, support.
+  late final roles = [
+    for (final g in StaffGroup.values)
+      ...{for (final e in widget.staff) if (!e.isOwner && ClubConfig.groupOf(e) == g) e.role},
+  ];
   late String role = roles.isEmpty ? 'POOL' : roles.first;
-  final positions = <String>{};
+  // The role chosen at the start comes with its positions, like any other.
+  late final positions = <String>{...widget.staff.where((e) => e.role == role).expand((e) => e.positions)};
   int experience = 1;
 
   @override
@@ -307,12 +332,22 @@ class _PersonDialogState extends State<_PersonDialog> {
       });
     }
 
+    // A role is named the way the staff list names its members ("Havuz",
+    // "Mutfak"), never by its code; the chef's own title is not the role's.
+    String roleName(String r) {
+      final members = widget.staff.where((e) => e.role == r);
+      final m = members.where((e) => !e.tags.contains('chef')).firstOrNull ?? members.firstOrNull;
+      return m == null ? r : staffRole(l, cfg, m);
+    }
+
     return AlertDialog(
       backgroundColor: Hc.paper,
       title: Text(l.addPerson, style: Ht.serif(26, weight: 450)),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
+          // Room for the field's floating label, which the scroll edge cut.
+          padding: const EdgeInsets.only(top: 8),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(controller: name, decoration: InputDecoration(labelText: l.yourNamePerson), onChanged: (_) => setState(() {})),
             const SizedBox(height: 14),
@@ -321,7 +356,7 @@ class _PersonDialogState extends State<_PersonDialog> {
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final r in roles)
                 ChoiceChip(
-                  label: Text(r, style: Ht.mono(11.5, spacing: .04, color: r == role ? Hc.cream : Hc.ink)),
+                  label: Text(roleName(r), style: Ht.sans(13, color: r == role ? Hc.cream : Hc.ink)),
                   selected: r == role,
                   selectedColor: Hc.navyDeep,
                   backgroundColor: const Color(0xFFF7F1E7),

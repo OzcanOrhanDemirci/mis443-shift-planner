@@ -53,6 +53,10 @@ ThemeData hasirTheme() {
       backgroundColor: Hc.navyDeep,
       contentTextStyle: Ht.sans(14, weight: 550, color: Hc.cream),
       behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      // On a phone a message stands clear of the floating tab bar instead
+      // of lying across it (a message given a width, on desktop, is centred).
+      insetPadding: const EdgeInsets.fromLTRB(14, 5, 14, 96),
     ),
     scrollbarTheme: ScrollbarThemeData(
       thumbColor: WidgetStatePropertyAll(Hc.ink.withValues(alpha: .25)),

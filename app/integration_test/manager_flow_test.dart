@@ -117,6 +117,19 @@ Future<void> tapOn(WidgetTester t, Finder f) async {
 
 Future<void> tapText(WidgetTester t, String text) => tapOn(t, find.text(text));
 
+/// Opens the request with this message from the list. The demo data may
+/// hold requests of the same people, so the names alone do not single one
+/// out; where even the message is the same, the run's own is the newer one
+/// and stands first.
+Future<void> openRequest(WidgetTester t, String message) async {
+  final f = find.text(message);
+  await waitFor(t, f);
+  await t.ensureVisible(f.first);
+  await t.pump(const Duration(milliseconds: 300));
+  await t.tap(f.first, warnIfMissed: false);
+  await t.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> signIn(WidgetTester t, String account) async {
   final (email, pw) = split(account);
   await waitFor(t, find.widgetWithText(TextField, 'E-posta'));
@@ -169,6 +182,10 @@ Future<void> sendRequest(WidgetTester t, String message) async {
   throw TestFailure('"$message" was not accepted in 120s · on screen: ${screenTexts(t)}');
 }
 
+const oguzMsg = 'Oğuz: yarin gelemiyorum hastayim';
+const tolgaMsg = 'Tolga: cumartesi Ece ile vardiyamizi degisebilir miyiz';
+const kaanMsg = 'Kaan: pazar Ece ile vardiyamizi degisebilir miyiz';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final skip = manager.isEmpty || employee.isEmpty || demoNow.isEmpty || pbUrl.isEmpty;
@@ -214,8 +231,8 @@ void main() {
 
     // A forwarded absence: read, repaired, checked, approved -> version 2.
     await tapText(t, 'Talepler');
-    await sendRequest(t, 'Oğuz: yarin gelemiyorum hastayim');
-    await tapText(t, 'Oğuz');
+    await sendRequest(t, oguzMsg);
+    await openRequest(t, oguzMsg);
     await tapText(t, 'Onayla, planı güncelle');
     await waitFor(t, find.textContaining('Karar:'), seconds: 60, what: 'the decision line');
     await tapText(t, 'Haftalık plan');
@@ -223,11 +240,11 @@ void main() {
 
     // Two swaps with Ece: each waits for her before the manager can approve.
     await tapText(t, 'Talepler');
-    await sendRequest(t, 'Tolga: cumartesi Ece ile vardiyamizi degisebilir miyiz');
-    await tapText(t, 'Tolga & Ece');
+    await sendRequest(t, tolgaMsg);
+    await openRequest(t, tolgaMsg);
     await waitFor(t, find.text('Karşı tarafı bekliyor'));
-    await sendRequest(t, 'Kaan: pazar Ece ile vardiyamizi degisebilir miyiz');
-    await tapText(t, 'Kaan & Ece');
+    await sendRequest(t, kaanMsg);
+    await openRequest(t, kaanMsg);
     await waitFor(t, find.text('Karşı tarafı bekliyor'));
 
     // Ece accepts the first and declines the second.
@@ -236,10 +253,10 @@ void main() {
     await signIn(t, employee);
     await waitFor(t, find.textContaining('seninle vardiya değişmek istiyor'), what: 'the swap notice on her week');
     await tapText(t, 'Talepler');
-    await tapText(t, 'Tolga & Ece');
+    await openRequest(t, tolgaMsg);
     await tapText(t, 'Takası kabul et');
     await waitFor(t, find.textContaining('KABUL ETTİN'), what: 'her acceptance on the request');
-    await tapText(t, 'Kaan & Ece');
+    await openRequest(t, kaanMsg);
     await tapText(t, 'Reddet');
     await waitFor(t, find.textContaining('KABUL ETMEDİN'), what: 'her refusal on the request');
     await tapText(t, 'Haftam');
@@ -249,10 +266,10 @@ void main() {
     // the declined one cannot.
     await signIn(t, manager);
     await tapText(t, 'Talepler');
-    await tapText(t, 'Kaan & Ece');
+    await openRequest(t, kaanMsg);
     await waitFor(t, find.textContaining('KARŞI TARAF KABUL ETMEDİ'), what: 'the refusal, as the manager sees it');
     expect(find.text('Onayla, planı güncelle'), findsNothing);
-    await tapText(t, 'Tolga & Ece');
+    await openRequest(t, tolgaMsg);
     await waitFor(t, find.textContaining('KARŞI TARAF KABUL ETTİ'), what: 'the acceptance, as the manager sees it');
     await tapText(t, 'Onayla, planı güncelle');
     await waitFor(t, find.textContaining('Karar:'), seconds: 60, what: 'the decision line on the swap');

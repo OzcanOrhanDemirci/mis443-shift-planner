@@ -243,6 +243,18 @@ class RequestActions extends _$RequestActions {
         final base = list.where((x) => x.id == c.baseScheduleId).firstOrNull;
         if (base != null) {
           final ofWeek = list.where((x) => x.weekStart == base.weekStart).map((x) => x.version);
+          // The week got a newer version since this request was checked
+          // (another request was approved meanwhile). Applying the old
+          // proposal would silently undo that change: check again against
+          // the plan as it is now and let the manager see the result first.
+          if (ofWeek.any((v) => v > base.version)) {
+            state = RequestActionState(busyId: r.id, step: 'check');
+            await _checkAndSave(r);
+            ref.invalidate(requestsProvider);
+            state = const RequestActionState(
+                error: 'Plan bu arada değişti. Talep yeni plana göre yeniden kontrol edildi; sonucu görüp yeniden onayla.');
+            return;
+          }
           final version = ofWeek.fold(0, (a, b) => a > b ? a : b) + 1;
           final saved = await _b.saveSchedule(
             base.copyWith(version: version, plan: c.plan, violations: c.violations, solverInfo: {

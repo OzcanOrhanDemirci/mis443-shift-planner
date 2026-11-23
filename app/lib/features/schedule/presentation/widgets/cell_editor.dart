@@ -62,7 +62,7 @@ class _CellEditorState extends State<_CellEditor> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(26, 24, 26, 22),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${dayLong(l)[widget.day]} ${date.day} ${monthName(context, date)}'.toUpperCase(),
+        Text(upperOf(context, '${dayLong(l)[widget.day]} ${date.day} ${monthName(context, date)}'),
             style: Ht.mono(11, spacing: .16)),
         const SizedBox(height: 6),
         Text.rich(TextSpan(children: [

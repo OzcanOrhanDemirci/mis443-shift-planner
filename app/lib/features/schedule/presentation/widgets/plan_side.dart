@@ -194,7 +194,7 @@ class _EngineNote extends StatelessWidget {
     final quote = under == 0 ? l.noteQuoteFull : l.noteQuoteGap(under, peak);
     final body = StringBuffer();
     body.write(genetic || solver == 'hand'
-        ? l.noteBodyGa(runtime == null ? '–' : runtime.toStringAsFixed(1))
+        ? l.noteBodyGa(runtime == null ? '–' : runtime.toStringAsFixed(1).replaceAll('.', localeOf(context) == 'tr' ? ',' : '.'))
         : l.noteBodyOther(solver));
     body.write(' ');
     body.write(view.schedule.violations.isEmpty ? l.noteBodyClean : l.noteBodyViolations(view.schedule.violations.length));
