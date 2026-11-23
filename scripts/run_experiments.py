@@ -42,6 +42,11 @@ from shiftplanner.solvers import llm_only  # noqa: E402
 FIRST_SEED = 10_000
 SOLVER_METHODS = ("greedy", "hill_climbing", "annealing", "ga", "memetic_ga", "cpsat")
 REPAIR_SOLVER = "memetic_ga"
+# CP-SAT with its default parallel search returns a different one of its
+# equally good plans on every run, and the full evaluator scores those
+# plans differently. A fixed worker count with interleaved search makes it
+# repeat exactly, as long as it proves optimality inside the time limit.
+CPSAT_WORKERS = 8
 
 METRIC_KEYS = [
     "objective_try", "n_hard_violations", "legal_violations",
@@ -119,7 +124,8 @@ def run(weeks: int, cpsat_limit: float, out_csv: Path, meta_path: Path) -> None:
     # from its own seed. The journal only continues a run of the same code.
     journal = out_csv.with_name(out_csv.stem + ".partial.jsonl")
     stamp = {"commit": git_commit(), "dirty": git_dirty(),
-             "cpsat_limit": cpsat_limit, "first_seed": FIRST_SEED,
+             "cpsat_limit": cpsat_limit, "cpsat_workers": CPSAT_WORKERS,
+             "first_seed": FIRST_SEED,
              "methods": list(methods)}
     done_weeks: dict[int, dict] = {}
     if journal.exists():
@@ -156,7 +162,8 @@ def run(weeks: int, cpsat_limit: float, out_csv: Path, meta_path: Path) -> None:
             ("today_practice", run_today_practice(state, scenario))]
 
         for method in methods:
-            kw = {"time_limit_s": cpsat_limit} if method == "cpsat" else {}
+            kw = ({"time_limit_s": cpsat_limit, "workers": CPSAT_WORKERS}
+                  if method == "cpsat" else {})
             results.append((method, run_method(
                 state, scenario, method=method, repair_solver=REPAIR_SOLVER, **kw)))
 
@@ -213,14 +220,16 @@ def run(weeks: int, cpsat_limit: float, out_csv: Path, meta_path: Path) -> None:
         writer.writerows(rows)
 
     meta = {
-        "commit": git_commit(),
-        "uncommitted_engine_changes": git_dirty(),
+        "commit": stamp["commit"],
+        "uncommitted_engine_changes": stamp["dirty"],
         "command": " ".join(["python"] + [Path(sys.argv[0]).as_posix().split("/")[-1]] + sys.argv[1:]),
         "n_weeks": weeks,
         "seeds": [FIRST_SEED, FIRST_SEED + weeks - 1],
         "methods": ["today_practice", *methods, "llm_only", "llm_ga"],
         "repair_solver": REPAIR_SOLVER,
         "cpsat_time_limit_s": cpsat_limit,
+        "cpsat_workers": CPSAT_WORKERS,
+        "cpsat_search": "interleaved (repeatable when optimal within the limit)",
         "hard_violation_penalty_try": penalty,
         "llm": "MockLLM (deterministic; parse = regex baseline, no language model, no key)",
         "python": sys.version.split()[0],
@@ -249,7 +258,7 @@ def main() -> int:
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     weeks = 20 if args.fast else args.weeks
-    cpsat_limit = 5.0 if args.fast else 20.0
+    cpsat_limit = 5.0 if args.fast else 60.0
     suffix = "_fast" if args.fast else ""
     out_csv = Path(args.out) if args.out else ROOT / "results" / f"experiments{suffix}.csv"
     meta_path = out_csv.with_name(out_csv.stem + "_meta.json")
