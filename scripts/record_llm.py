@@ -19,7 +19,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,16 +28,18 @@ sys.path.insert(0, str(ROOT / "engine" / "src"))
 from shiftplanner.llm.client import (  # noqa: E402
     PRICE_INPUT_PER_MTOK, PRICE_OUTPUT_PER_MTOK, LLMClient, count_cache_files,
 )
-from shiftplanner.llm.explain import explain_facts  # noqa: E402
+from shiftplanner.llm.explain import build_repair_facts, explain_facts  # noqa: E402
 from shiftplanner.llm.metrics import load_dataset  # noqa: E402
 from shiftplanner.llm.parse import parse_message  # noqa: E402
 from shiftplanner.scenario import load_scenario  # noqa: E402
 from shiftplanner.simulator import generate_week  # noqa: E402
-from shiftplanner.solvers import llm_only  # noqa: E402
+from shiftplanner.repair import repair_for_event  # noqa: E402
+from shiftplanner.solvers import get_solver, llm_only  # noqa: E402
 
 N_EXPLAIN = 5
 PLAN_SEED = 101  # the LLM-only weeks are generate_week(seed=PLAN_SEED + w)
-PARTS = ("parse", "plan", "explain")
+WALK_SEED = 10_000  # the week the notebook walks one message through
+PARTS = ("parse", "plan", "explain", "walk")
 KEY_VAR = "ANTHROPIC_API_KEY"
 # errors that will repeat on every call: stop instead of failing 128 times
 FATAL_REASONS = ("auth", "config")
@@ -88,6 +90,27 @@ def sample_facts(scenario, k: int) -> dict:
             "overtime_try_delta": None}
 
 
+def walkthrough(scenario, client) -> dict:
+    """One message from start to finish, on the week the notebook shows.
+
+    The memetic GA plans week WALK_SEED; the week's first absence message is
+    read by the LLM, the minimum-change repair answers it, the rule checker
+    gates the result and the LLM explains the change. The same steps run in
+    the service when a manager pastes a message. Returns what each step
+    produced."""
+    state = generate_week(scenario, seed=WALK_SEED)
+    plan, _ = get_solver("memetic_ga").solve(state.ctx, scenario, seed=WALK_SEED)
+    ev = next(e for e in state.disruptions if e.kind in ("sickness", "personal"))
+    sent = datetime.combine(
+        state.ctx.week_start + timedelta(days=ev.arrive_day), time(ev.arrive_hour))
+    parsed = parse_message(ev.message, ev.employee, sent, scenario, client)
+    outcome = repair_for_event(plan, state.ctx, scenario, ev, seed=1,
+                               hot_days=state.hot_days)
+    explanation = explain_facts(build_repair_facts(outcome, scenario), scenario, client)
+    return {"event": ev, "sent_at": sent, "parsed": parsed, "outcome": outcome,
+            "explanation": explanation}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--yes", action="store_true", help="record (without it: dry run)")
@@ -96,7 +119,8 @@ def main() -> int:
                     help="file with ANTHROPIC_API_KEY=... (default: .env in the repository root)")
     ap.add_argument("--model", default=None, help="model id (default: LLM_MODEL or claude-haiku-5-5)")
     ap.add_argument("--parts", default=",".join(PARTS),
-                    help="what to record, comma separated: parse, plan, explain")
+                    help="what to record, comma separated: parse, plan, explain, walk "
+                         "(walk: the notebook's one-message walkthrough, 2 calls)")
     ap.add_argument("--split", choices=("all", "dev", "test"), default="all",
                     help="which half of the labeled messages to parse")
     ap.add_argument("--cache-dir", type=Path, default=None,
@@ -119,14 +143,15 @@ def main() -> int:
     n_parse = len(dataset)
     n_plan = args.weeks if "plan" in parts else 0
     n_explain = N_EXPLAIN if "explain" in parts else 0
-    total = n_parse + n_plan + n_explain
+    n_walk = 2 if "walk" in parts else 0
+    total = n_parse + n_plan + n_explain + n_walk
     est_tokens = total * 2600  # rough: ~2.1k in + ~0.5k out per call
     est_cost = total * (2100 * PRICE_INPUT_PER_MTOK + 500 * PRICE_OUTPUT_PER_MTOK) / 1e6
 
     client = LLMClient(mode="record", api_key=key, model=args.model,
                        cache_dir=args.cache_dir)
     print(f"{total} LLM calls planned "
-          f"({n_parse} parse, {n_plan} plan, {n_explain} explain), "
+          f"({n_parse} parse, {n_plan} plan, {n_explain} explain, {n_walk} walkthrough), "
           f"roughly {est_tokens:,} tokens, about ${est_cost:.2f}.")
     print(f"Model: {client.model}. Cache: {client.cache_dir} "
           f"({count_cache_files(client.cache_dir)} replies recorded so far; "
@@ -182,6 +207,16 @@ def main() -> int:
                 ok += 1  # recorded, whether or not the text passed validation
             elif failed(f"explain {k + 1}", str(client.last_error)):
                 return
+
+        if n_walk:
+            client.last_error = None
+            walk = walkthrough(scenario, client)
+            print(f"  walkthrough: message read by {walk['parsed'].parse_source}, "
+                  f"explanation from {walk['explanation'].source}")
+            if client.last_error is None and walk["parsed"].parse_source == "llm":
+                ok += n_walk
+            else:
+                failed("walkthrough", str(client.last_error or "unreadable reply"))
 
     try:
         run()

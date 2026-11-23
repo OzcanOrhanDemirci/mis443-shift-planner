@@ -474,6 +474,16 @@ def test_validate_explanation_numbers(scenario):
     assert not validate_explanation("5 atama değişti.", facts, scenario)
 
 
+def test_validate_explanation_accepts_numbers_written_inside_a_fact(scenario):
+    # the 3 of "+3h" is a fact too: a text that quotes the overtime of a
+    # change was rejected and replaced by the template
+    facts = {"n_changed": 1, "violations": [], "changes": [
+        {"employee": "Mehmet", "day": 4, "from": "MORNING/KITCHEN", "to": "MORNING/KITCHEN+3h"}]}
+    assert validate_explanation(
+        "Mehmet'in 4. gün vardiyası 3 saat uzatıldı; 1 değişiklik.", facts, scenario)
+    assert not validate_explanation("Mehmet 2 saat fazla çalışacak.", facts, scenario)
+
+
 def test_explain_template_fallback_on_bad_numbers(scenario):
     class BadLLM(MockLLM):
         def chat(self, messages, **kw):

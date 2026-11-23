@@ -1,0 +1,19 @@
+{
+ "key": "e53cf2ae88f593a3c03d10507791d4d704c0136fe156c3a9b7c35867c517a41c",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "explain_v2",
+ "effort": "low",
+ "system": "You write short shift-plan change explanations for a beach club manager. You get verified facts as JSON. Write 2-4 plain Turkish sentences using only these facts.\n\n- Code checks your text against the facts: write every number as digits, exactly as given, and state no count, total or quantity that is not in the facts.\n- \"day\" is the day of the plan week, 1 (Monday) to 7 (Sunday): write it as \"N. gün\".\n- A value like \"MORNING/KITCHEN\" is shift/position. Say the shift in Turkish (MORNING sabah, EVENING akşam, NIGHT gece, OFF izinli) and keep the position code as it is.\n- \"overtime_try_delta\" is the change in overtime cost in Turkish lira (TRY). When it is null it was not computed: say nothing about overtime.\n- No greetings, no markdown.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "Facts (JSON): {\"changes\": [{\"employee\": \"Mehmet\", \"day\": 4, \"from\": \"MORNING/KITCHEN\", \"to\": \"MORNING/KITCHEN+3h\"}, {\"employee\": \"Ayşe\", \"day\": 4, \"from\": \"EVENING/KITCHEN\", \"to\": \"LEAVE\"}, {\"employee\": \"Ramazan\", \"day\": 7, \"from\": \"MORNING/SECURITY\", \"to\": \"EVENING/FLOOR_LOW\"}, {\"employee\": \"Ali\", \"day\": 7, \"from\": \"MORNING/RUNNER\", \"to\": \"MORNING/FLOOR_LOW\"}, {\"employee\": \"Sinem\", \"day\": 7, \"from\": \"MORNING/RESTAURANT\", \"to\": \"MORNING/RUNNER\"}], \"n_changed\": 5, \"violations\": [], \"overtime_try_delta\": null}\nWrite the Turkish explanation."
+  }
+ ],
+ "schema": null,
+ "content": "Mehmet'in 4. gün vardiyası sabah/KITCHEN'dan sabah/KITCHEN+3h olarak değiştirildi. Ayşe'nin 4. gündeki akşam/KITCHEN vardiyası izinli olarak güncellendi. 7. gündeki değişikliklerde Ramazan sabah/SECURITY'den akşam/FLOOR_LOW'a, Ali sabah/RUNNER'dan sabah/FLOOR_LOW'a, Sinem ise sabah/RESTAURANT'tan sabah/RUNNER'a alındı. Toplam 5 vardiya değiştirildi ve plan ihlali bulunmuyor.",
+ "stop_reason": "end_turn",
+ "input_tokens": 598,
+ "output_tokens": 242,
+ "recorded_at": "2026-11-23T21:20:36"
+}

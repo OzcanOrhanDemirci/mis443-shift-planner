@@ -27,6 +27,9 @@ def _collect_fact_numbers(facts: dict) -> set[str]:
         if isinstance(v, (int, float)):
             nums.add(str(v).replace(".", ","))
             nums.add(str(v))
+        elif isinstance(v, str):
+            # numbers written inside a fact, such as the 3 of "MORNING/KITCHEN+3h"
+            nums.update(_NUM_RE.findall(v))
         elif isinstance(v, dict):
             for x in v.values():
                 walk(x)
