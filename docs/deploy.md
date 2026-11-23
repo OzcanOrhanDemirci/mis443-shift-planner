@@ -47,8 +47,10 @@ All commands run from the repository root in PowerShell.
 4. **Settings.** Copy `.env.example` to `.env` and fill in `PB_PORT`,
    `ENGINE_PORT`, `PB_DATA_DIR` (an absolute path outside the repository, so
    no git command can ever reach the data) and, when the live LLM is wanted,
-   `LLM_API_KEY`. `.env` is ignored by git; the key lives only there and in
-   the engine's environment, never in the app.
+   `ANTHROPIC_API_KEY` (an Anthropic API key; the model is `claude-haiku-5-5`
+   unless `LLM_MODEL` names another). Without the key the LLM endpoints run
+   on the built-in MockLLM. `.env` is ignored by git; the key lives only
+   there and in the engine's environment, never in the app.
 
 5. **Superuser** for the admin UI (`http://127.0.0.1:<PB_PORT>/_/`). Choose a
    long password and keep it in the password vault:
@@ -157,6 +159,21 @@ account) and writes the URLs and passwords to
 and the logs are ignored by git. The servers listen on `127.0.0.1`; the
 Android emulator reaches them at `10.0.2.2`. Build the app with
 `--dart-define=PB_URL=http://10.0.2.2:<PB_PORT> --dart-define=ENGINE_URL=http://10.0.2.2:<ENGINE_PORT>`.
+
+## Recording real LLM replies
+
+The notebook and the tests need no key: they replay recorded replies from
+`data/llm_cache`. The recording is made once, with the key in `.env` (or in
+the `ANTHROPIC_API_KEY` environment variable):
+
+```powershell
+engine\.venv\Scripts\python scripts\record_llm.py          # dry run: counts the calls
+engine\.venv\Scripts\python scripts\record_llm.py --yes    # records
+```
+
+It needs the `anthropic` package, which `engine[service]` and `engine[llm]`
+install. At the end it prints the calls made, the input and output tokens
+the API reported and their cost. A rerun skips what is already recorded.
 
 ## Access tests
 
