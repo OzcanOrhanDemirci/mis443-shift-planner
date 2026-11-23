@@ -1,6 +1,8 @@
 """Server settings set by the migrations: rate limiting, backups, sign-in."""
 from __future__ import annotations
 
+import time
+
 import httpx
 import pytest
 
@@ -40,3 +42,22 @@ def test_email_password_only(fresh):
     assert methods["password"]["enabled"] is True
     assert methods["oauth2"]["enabled"] is False
     assert methods["otp"]["enabled"] is False
+
+
+def test_seeding_the_sample_fits_the_rate_limits(fresh):
+    """A manager creates ~25 staff records at once when seeding the sample;
+    the default 20 creates per 5 s would refuse that."""
+    from conftest import sign_up_manager
+
+    time.sleep(3.5)  # let the auth bucket emptied by the test above refill
+    manager, token = sign_up_manager(fresh, "seeder@example.test")
+    with fresh.client(token) as c:
+        business = c.post("/api/collections/businesses/records",
+                          json={"name": "Seeded", "owner": manager["id"]}).json()["id"]
+        c.patch(f"/api/collections/users/records/{manager['id']}",
+                json={"business": business}).raise_for_status()
+        r = c.post("/api/batch", json={"requests": [
+            {"method": "POST", "url": "/api/collections/employees/records",
+             "body": {"business": business, "display_name": f"staff {i}"}}
+            for i in range(25)]})
+    assert r.status_code == 200, r.text
