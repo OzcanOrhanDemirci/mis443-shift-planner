@@ -125,8 +125,17 @@ class PendingRequestCard extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Text(upperTr(more > 0 ? l.pendingRequestMore(more) : l.pendingRequest),
                       style: Ht.mono(11.5, spacing: .16, color: Hc.sunPale)),
-                  const Spacer(),
-                  Text('${sourceName(l, r.source)} · ${hm(r.created)}', style: Ht.mono(11.5, spacing: 0, color: const Color(0xFFC9D3DE))),
+                  const SizedBox(width: 10),
+                  // "Bekleyen talep · +2" beside "yönetici girdi · 14:00" is
+                  // a few pixels wider than the card: the source line gives.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomRight,
+                      child: Text('${sourceName(l, r.source)} · ${hm(r.created)}',
+                          style: Ht.mono(11.5, spacing: 0, color: const Color(0xFFC9D3DE))),
+                    ),
+                  ),
                 ]),
               ),
             ]),

@@ -144,7 +144,24 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => DraggableScrollableSheet(
+      // The sheet covers the page, and with it the page's message bar. A
+      // scaffold of its own gives a message (a failed check, a refusal)
+      // a place on top of the sheet, where it can be read.
+      builder: (_) => Scaffold(
+        backgroundColor: Colors.transparent,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context, rootNavigator: true).maybePop(),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: GestureDetector(onTap: () {}, child: _sheet(r)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sheet(ShiftRequest r) => DraggableScrollableSheet(
         initialChildSize: .92,
         maxChildSize: .96,
         minChildSize: .5,
@@ -167,9 +184,7 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
             ]);
           }),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _ListTitle extends StatelessWidget {
@@ -568,7 +583,9 @@ class RequestDetail extends ConsumerWidget {
               Row(children: [
                 for (final (i, w) in decision.indexed) ...[
                   if (i > 0) const SizedBox(width: 10),
-                  Expanded(child: w),
+                  // On a phone the deciding button gets the room its label
+                  // needs to stay on one line.
+                  Expanded(flex: compact && i > 0 ? 2 : 1, child: w),
                 ],
               ]),
             ],
