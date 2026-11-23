@@ -2,7 +2,8 @@
 
 The whole problem is handed to the LLM as JSON; the returned plan is parsed
 and scored AS IS (no repair) — the point is measuring what an LLM alone
-does. Invalid JSON gets one retry, then "no plan produced".
+does. Invalid JSON gets one retry, then "no plan produced"; a refused or
+cut-off reply is "no plan produced" at once.
 """
 from __future__ import annotations
 
@@ -14,10 +15,12 @@ from datetime import timedelta
 import numpy as np
 
 from ..llm.client import LLMClient, LLMError
-from ..llm.prompts import PLAN_SYSTEM_V1
+from ..llm.prompts import PLAN_SCHEMA, PLAN_SYSTEM_V1
 from ..plan import Plan, WeekContext
 from ..scenario import EVENING, LEAVE, MORNING, NIGHT, OFF, Scenario
 from ..solvers import SolveInfo
+
+PLAN_MAX_TOKENS = 64000
 
 SHIFT_OF_NAME = {"MORNING": MORNING, "EVENING": EVENING, "NIGHT": NIGHT,
                  "OFF": OFF, "LEAVE": LEAVE}
@@ -59,21 +62,36 @@ def solve(
         {"role": "user", "content": _user_prompt(ctx, scenario)},
     ]
     data = None
+    extra: dict = {}
     for attempt in range(2):
         try:
-            resp = llm.chat(messages, prompt_version="plan_v1", json_mode=True)
+            # high effort and a large output budget: this method is the
+            # comparison baseline, so the model gets every chance to plan well
+            resp = llm.chat(messages, prompt_version="plan_v1", schema=PLAN_SCHEMA,
+                            effort="high", max_tokens=PLAN_MAX_TOKENS)
+        except LLMError as exc:
+            # refused, cut off, unreachable or not recorded: the same request
+            # again would not change the answer
+            status = "llm_error"
+            extra = {"reason": exc.reason, "detail": str(exc)}
+            break
+        try:
             text = re.sub(r"^```(?:json)?|```$", "", resp.content.strip(), flags=re.MULTILINE)
             data = json.loads(text)
+            if not isinstance(data, dict):
+                raise ValueError("reply is not a JSON object")
             break
-        except (LLMError, json.JSONDecodeError, ValueError):
+        except (json.JSONDecodeError, ValueError):
+            data = None
+            status = "invalid_json"
+            messages.append({"role": "assistant", "content": resp.content})
             messages.append({"role": "user", "content":
                              "Geçersiz JSON; yalnızca tek bir JSON nesnesi döndür."})
     if data:
         plan, n_parsed = _plan_from_llm(data, ctx, scenario)
         status = "ok" if n_parsed else "empty"
-    else:
-        status = "invalid_json"
-    return plan, SolveInfo("llm_only", time.perf_counter() - t0, 1, status=status)
+    return plan, SolveInfo("llm_only", time.perf_counter() - t0, 1, status=status,
+                           extra=extra)
 
 
 def _empty_plan(scenario: Scenario) -> Plan:

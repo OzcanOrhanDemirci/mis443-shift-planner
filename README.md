@@ -24,7 +24,7 @@ The base of the assignment is in place: the planning engine and a design concept
 - **Engine:** audited and fixed on 2026-10-27 (GA crossover, the today-practice baseline and two CP-SAT model errors). The audit and what it voided are at the top of [`docs/PROGRESS.md`](docs/PROGRESS.md).
 - **Interface:** the first Flutter app and its PocketBase setup were removed; the app is rebuilt from scratch on the concept in [`design/`](design/).
 - **Results:** none published yet. The earlier 200-week numbers were made before the engine fixes and were removed; they come back from a fresh run.
-- **LLM:** every LLM path runs on the deterministic MockLLM or on recorded replies; no live LLM has been recorded yet (`scripts/record_llm.py`).
+- **LLM:** every LLM path runs on the deterministic MockLLM or on recorded replies; no live LLM has been recorded yet (`scripts/record_llm.py`). The live model is Claude (`claude-haiku-5-5`) through the Anthropic API.
 
 ## Design concept
 

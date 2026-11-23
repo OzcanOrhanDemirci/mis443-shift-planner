@@ -24,7 +24,8 @@ class MockLLM(LLMClient):
         self.scripted = scripted or {}
         self.calls: list[list[dict]] = []
 
-    def chat(self, messages, *, prompt_version="v1", json_mode=False, params=None):
+    def chat(self, messages, *, prompt_version="v1", schema=None, effort="low",
+             max_tokens=0):
         self.calls.append(messages)
         for key, reply in self.scripted.items():
             if key in messages[-1]["content"]:

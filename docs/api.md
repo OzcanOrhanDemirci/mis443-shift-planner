@@ -25,8 +25,25 @@ Rate/spend limits (HTTP 429 with a readable message when exceeded):
 | LLM calls global | 300 / day |
 | request body | 1 MB (413) |
 
-No tokens or raw message texts are logged. When `LLM_API_KEY` is unset the LLM
-endpoints run on the deterministic MockLLM layer (reported by `/health`).
+No tokens or raw message texts are logged.
+
+## Language model
+
+The LLM endpoints (`/parse-request`, `/explain`, `/agent`) call Claude through
+the Anthropic Messages API with the official `anthropic` Python SDK. The
+service's environment decides how:
+
+| Variable | Meaning |
+|---|---|
+| `ANTHROPIC_API_KEY` | the API key. Unset: the LLM endpoints run on the deterministic MockLLM layer, and `/health` reports `"llm": "mock"` |
+| `LLM_MODEL` | model id; default `claude-haiku-5-5` |
+| `LLM_MODE` | `live` (default) calls the API; `record` also writes each reply to `data/llm_cache`; `replay` answers only from that cache |
+
+Where the engine needs JSON (a parsed request, an agent step) it sends a JSON
+schema as a structured output, so the reply always has that shape. A reply
+the model declined or that was cut off never reaches the caller as content:
+`/parse-request` falls back to the keyword baseline, `/explain` to its
+template, and `/agent` answers that the assistant is unavailable.
 
 ## Business data
 
@@ -166,8 +183,9 @@ Response: `{"text": "...", "used_template_fallback": false}`.
 Body: `question`, current `plan`, `week`. The agent answers read-only questions
 and at most proposes an action; it never mutates the plan:
 
-Response: `{"answer": "...", "proposed_action": {"type": "repair|swap|none",
-"summary": "..."}}`
+Response: `{"answer": "...", "proposed_action": {"type": "repair|swap",
+"summary": "..."}}`; `proposed_action` is `null` when the answer recommends
+no change.
 
 ## Plan document
 

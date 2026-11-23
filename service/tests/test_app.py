@@ -23,10 +23,12 @@ FAST = {"params": {"population": 10, "max_generations": 5}}
 
 
 @pytest.fixture(autouse=True)
-def _reset_limits():
+def _reset_limits(monkeypatch):
     import app as app_mod
     app_mod._solve_counts.clear()
     app_mod._llm_user_counts.clear()
+    # the tests run on the MockLLM even on a machine that has a key set
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     yield
 
 
@@ -57,6 +59,24 @@ def auth(monkeypatch):
 def test_health_open(client):
     r = client.get("/health")
     assert r.status_code == 200 and r.json()["status"] == "ok"
+
+
+def test_llm_is_configured_by_the_anthropic_key(client, monkeypatch):
+    import app as app_mod
+    from shiftplanner.llm.mock import MockLLM
+    from shiftplanner.scenario import load_scenario
+
+    user, scenario = PBUser(id="u1", role="manager", business="b1"), load_scenario()
+    assert client.get("/health").json()["llm"] == "mock"
+    assert isinstance(app_mod.get_llm(user, scenario), MockLLM)
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_MODE", "")  # an empty line in the env file
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    assert client.get("/health").json()["llm"] == "configured"
+    llm = app_mod.get_llm(user, scenario)  # constructing it calls nothing
+    assert not isinstance(llm, MockLLM)
+    assert llm.mode == "live" and llm.model == "claude-haiku-5-5"
 
 
 def test_missing_token_rejected(client):

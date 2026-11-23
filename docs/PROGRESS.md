@@ -255,9 +255,11 @@ reports the single H3 and the product flow escalates to the manager.
 
 Done:
 
-- `llm/client.py` — OpenAI-compatible client (stdlib urllib), modes
-  live/record/replay (default replay), sha256 cache key including the
-  prompt version, no key in code/logs/cache.
+- `llm/client.py` — LLM client, modes live/record/replay (default
+  replay), sha256 cache key including the prompt version, no key in
+  code/logs/cache. (Since 2026-11-23 it calls Claude through the Anthropic
+  SDK, with JSON schemas as structured outputs; the first version spoke a
+  generic chat-completions protocol over urllib.)
 - `llm/mock.py` — network-free MockLLM: parse answered by the regex
   baseline, explain by template, plan by a deliberately naive heuristic
   (that is the LLM-only floor).
@@ -297,7 +299,7 @@ Commands and results:
 (fictional names only, "Kerem" absent — asserted in tests). The recording
 run is **not done** (I have no key): run
 `engine/.venv/Scripts/python scripts/record_llm.py --yes` with
-LLM_BASE_URL/LLM_API_KEY/LLM_MODEL set to fill `data/llm_cache/`; until
+`ANTHROPIC_API_KEY` set (`docs/deploy.md`) to fill `data/llm_cache/`; until
 then all LLM paths run on MockLLM/replay and are labeled as such in
 results.
 

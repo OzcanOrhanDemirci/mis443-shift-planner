@@ -15,7 +15,7 @@ from ..scenario import Scenario, normalize_name
 from .client import LLMClient, LLMError
 from .dates import resolve_expressions
 from .parse_baseline import parse_baseline
-from .prompts import PARSE_SYSTEM_V1, PARSE_USER_V1
+from .prompts import PARSE_SCHEMA, PARSE_SYSTEM_V2, PARSE_USER_V2
 
 INTENTS = ("absence", "leave_request", "swap", "availability",
            "overtime_offer", "late", "other")
@@ -63,11 +63,11 @@ def parse_message(
     llm: LLMClient | None = None,
 ) -> ParsedRequest:
     names = ", ".join(e.name for e in scenario.employees)
-    system = PARSE_SYSTEM_V1.format(sender=sender, names=names)
-    user = PARSE_USER_V1.format(
+    system = PARSE_SYSTEM_V2.format(sender=sender, names=names)
+    user = PARSE_USER_V2.format(
         sender=sender, sent_at=sent_at.isoformat(),
         week_start=(sent_at.date() - timedelta(days=sent_at.weekday())).isoformat(),
-        message=message, names=names,
+        message=message,
     )
     source = "llm"
     if llm is not None:
@@ -77,9 +77,12 @@ def parse_message(
         try:
             resp = llm.chat(
                 [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                prompt_version="parse_v1", json_mode=True,
+                prompt_version="parse_v2", schema=PARSE_SCHEMA,
+                effort="low",  # one short message, a fixed set of fields
             )
             data = _extract_json(resp.content)
+            if not isinstance(data, dict):
+                raise ValueError("reply is not a JSON object")
         except (LLMError, json.JSONDecodeError, ValueError):
             data = parse_baseline(message, sender, sent_at, scenario)
             source = "baseline_fallback"
@@ -104,14 +107,15 @@ def parse_message(
     confidence = float(data.get("confidence") or 0.0)
     needs_clarification = bool(data.get("needs_clarification")) or employee is None
 
-    if intent in ("absence", "leave_request", "swap", "overtime_offer") and not date_exprs:
+    # a request that needs a day, and none that the code could turn into a date
+    if intent in ("absence", "leave_request", "swap", "overtime_offer") and not any(resolved):
         needs_clarification = True
 
     question = data.get("clarification_question")
     if needs_clarification and not question:
         if employee is None:
             question = "Kim için olduğunu netleştirebilir misiniz?"
-        elif not date_exprs:
+        elif not any(resolved):
             question = "Hangi gün için?"
         else:
             question = "Talebi netleştirebilir misiniz?"

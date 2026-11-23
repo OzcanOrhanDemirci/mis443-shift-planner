@@ -14,9 +14,11 @@ def load_dataset(path: str | Path | None = None) -> list[dict]:
 
 
 def _dates_match(pred: list[str] | None, gold: list[str] | None) -> bool:
-    if not gold:
-        return not pred
-    return bool(pred) and bool(gold) and pred[0] == gold[0]
+    """The first date decides. "No date" is an empty list or an expression
+    the resolver could not read, on either side."""
+    first_pred = pred[0] if pred else None
+    first_gold = gold[0] if gold else None
+    return first_pred == first_gold
 
 
 def evaluate_parse(
