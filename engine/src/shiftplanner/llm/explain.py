@@ -9,7 +9,8 @@ from dataclasses import dataclass
 
 from ..scenario import Scenario, normalize_name
 from .client import LLMClient, LLMError
-from .prompts import EXPLAIN_SYSTEM_V3, EXPLAIN_USER_V1
+from .prompts import (EXPLAIN_SYSTEM_EN_V1, EXPLAIN_SYSTEM_V3, EXPLAIN_USER_EN_V1,
+                      EXPLAIN_USER_V1)
 
 _NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
@@ -56,7 +57,7 @@ def validate_explanation(text: str, facts: dict, scenario: Scenario) -> bool:
     return True
 
 
-def change_line(change: dict) -> str:
+def change_line(change: dict, lang: str = "tr") -> str:
     """One changed cell as "Merve, Cumartesi: A → B.".
 
     The engine's own facts carry "day" as the day of the plan week, 1 to 7;
@@ -65,12 +66,20 @@ def change_line(change: dict) -> str:
     """
     when = change.get("weekday")
     if not when and change.get("day") is not None:
-        when = f"{change['day']}. gün"
+        when = f"day {change['day']}" if lang == "en" else f"{change['day']}. gün"
     head = f"{change.get('employee')}, {when}" if when else f"{change.get('employee')}"
     return f"{head}: {change.get('from')} → {change.get('to')}."
 
 
-def template_explanation(facts: dict) -> str:
+def template_explanation(facts: dict, lang: str = "tr") -> str:
+    if lang == "en":
+        parts = [change_line(change, "en") for change in facts.get("changes", [])[:3]]
+        if facts.get("overtime_try_delta"):
+            parts.append(f"Change in overtime cost: {facts['overtime_try_delta']} TRY.")
+        n = len(facts.get("violations") or [])
+        parts.append("No new rule is broken." if not n
+                     else f"{n} rule violation{'s' if n > 1 else ''} reported.")
+        return " ".join(parts)
     parts = [change_line(change) for change in facts.get("changes", [])[:3]]
     if facts.get("overtime_try_delta"):
         parts.append(f"Fazla mesai maliyeti değişimi: {facts['overtime_try_delta']} TL.")
@@ -82,21 +91,27 @@ def template_explanation(facts: dict) -> str:
 def explain_facts(
     facts: dict, scenario: Scenario, llm: LLMClient | None = None, lang: str = "tr"
 ) -> ExplanationResult:
+    """`lang` "en" asks for the text in English (the app's English
+    interface); anything else is the Turkish prompt, unchanged."""
+    lang = "en" if lang == "en" else "tr"
+    system, user, version = (
+        (EXPLAIN_SYSTEM_EN_V1, EXPLAIN_USER_EN_V1, "explain_en_v1") if lang == "en"
+        else (EXPLAIN_SYSTEM_V3, EXPLAIN_USER_V1, "explain_v3"))
     if llm is not None:
         try:
             resp = llm.chat(
-                [{"role": "system", "content": EXPLAIN_SYSTEM_V3},
-                 {"role": "user", "content": EXPLAIN_USER_V1.format(
+                [{"role": "system", "content": system},
+                 {"role": "user", "content": user.format(
                      facts=json.dumps(facts, ensure_ascii=False))}],
-                prompt_version="explain_v3", effort="low",
+                prompt_version=version, effort="low",
             )
             text = resp.content.strip()
             if validate_explanation(text, facts, scenario):
                 return ExplanationResult(text, False, "llm")
-            return ExplanationResult(template_explanation(facts), True, "template")
+            return ExplanationResult(template_explanation(facts, lang), True, "template")
         except LLMError:
             pass
-    return ExplanationResult(template_explanation(facts), False, "template")
+    return ExplanationResult(template_explanation(facts, lang), False, "template")
 
 
 def build_repair_facts(outcome, scenario: Scenario) -> dict:

@@ -79,6 +79,14 @@ class MockLLM(LLMClient):
             facts = {}
         from .explain import change_line
 
+        if "Write the English explanation." in user:
+            parts = [change_line(change, "en") for change in facts.get("changes", [])[:3]]
+            if not parts:
+                return "The plan needs no change."
+            n = len(facts.get("violations") or [])
+            parts.append("The check reports no new rule violation." if not n
+                         else f"{n} rule violation{'s' if n > 1 else ''} found.")
+            return " ".join(parts)
         parts = [change_line(change) for change in facts.get("changes", [])[:3]]
         if parts:
             parts.append("Denetçi raporunda yeni kural ihlali yok."

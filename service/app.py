@@ -216,10 +216,12 @@ class ParseRequest(BusinessData):
     message: str = Field(max_length=1000)
     sender: str = Field(max_length=80)
     sent_at: datetime
+    lang: str = Field(default="tr", max_length=5)  # "en": the question in English
 
 
 class ExplainRequest(BusinessData):
     facts: dict
+    lang: str = Field(default="tr", max_length=5)  # "en": the text in English
 
 
 class AgentRequest(BusinessData):
@@ -399,7 +401,8 @@ async def parse_request(req: ParseRequest, user: PBUser = Depends(require_user))
     scenario = scenario_for(req, user)
     llm = get_llm(user, scenario)
     try:
-        pr = parse_message(req.message, req.sender, req.sent_at, scenario, llm)
+        pr = parse_message(req.message, req.sender, req.sent_at, scenario, llm,
+                           lang=req.lang)
     except LLMError as exc:
         raise HTTPException(status_code=503, detail=f"LLM unavailable: {exc}")
     d = pr.to_dict()
@@ -411,7 +414,7 @@ async def parse_request(req: ParseRequest, user: PBUser = Depends(require_user))
 async def explain(req: ExplainRequest, user: PBUser = Depends(require_user)):
     scenario = scenario_for(req, user)
     llm = get_llm(user, scenario)
-    res = explain_facts(req.facts, scenario, llm)
+    res = explain_facts(req.facts, scenario, llm, lang=req.lang)
     return {"text": res.text, "used_template_fallback": res.used_template_fallback}
 
 

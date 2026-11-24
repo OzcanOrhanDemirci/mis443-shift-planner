@@ -171,6 +171,10 @@ week as sent).
  "sender": "Ece", "sent_at": "2026-07-15T21:30:00"}
 ```
 
+Optional `"lang": "en"` (the app's English interface): the reading is the
+same, only `clarification_question` comes in English. Without it, or with any
+other value, the question is Turkish and the prompt is the recorded one.
+
 Response: `ParsedRequest` (below). The raw message text is never echoed.
 
 ```json
@@ -221,6 +225,14 @@ The engine's own experiments send the same `changes` with `day` (1 to 7, the
 day of the plan week) in place of `weekday` and cells as codes
 (`MORNING/KITCHEN+1h`, `OFF`), and may add `overtime_try_delta`; both forms
 are accepted.
+
+Optional `"lang": "en"` beside `facts`: the text is written in English (its
+own prompt, `explain_en_v1`; the app then sends the facts in English words
+too: "Absence", "Sunday", "Evening · Bar", "Day off", "Sick leave", "no rule
+is broken"). Without it, or with any other value, the text is Turkish and the
+prompt is the recorded `explain_v3`, unchanged. The template follows the
+language as well ("Merve, Saturday: Morning · Reception → Leave. No new rule
+is broken.").
 
 Response: `{"text": "...", "used_template_fallback": false}`. Every number in
 the model's text must appear in the facts; when one does not, or the model is
