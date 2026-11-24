@@ -328,8 +328,6 @@ class _Phone extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final date = snap.date;
     final cfg = view.club.config;
-    final ppl = snap.on(floor);
-    final gaps = snap.gapsOn(floor);
     // Collapsed sheet: its title shows above the tab bar (16 + 66 + inset).
     final sheetPx = 160 + pad.bottom;
     final sheetMin = sheetPx / size.height;
@@ -400,55 +398,114 @@ class _Phone extends StatelessWidget {
           Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _TimeCard(snap: snap, setMinute: setMinute, compact: true)),
         ],
       ),
-      DraggableScrollableSheet(
-        initialChildSize: sheetMin,
-        minChildSize: sheetMin,
-        maxChildSize: .82,
-        snap: true,
-        builder: (context, ctl) => Container(
-          decoration: const BoxDecoration(
-            color: Hc.paper,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-            boxShadow: [
-              BoxShadow(color: Color(0x14503C1E), offset: Offset(0, -1)),
-              BoxShadow(color: Color(0x80462D0F), offset: Offset(0, -24), blurRadius: 40, spreadRadius: -24),
-            ],
-          ),
-          child: ListView(controller: ctl, padding: EdgeInsets.fromLTRB(18, 10, 18, 110 + pad.bottom), children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 5,
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(color: const Color(0xFFE3D8C6), borderRadius: BorderRadius.circular(3)),
-              ),
-            ),
-            Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              Text(floorName(l, floor), style: Ht.serif(24, weight: 460, spacing: -.2, opsz: 48)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(floorPlaces(l, floor), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ht.sans(12.5, color: Hc.muted)),
-              ),
-              Text('${ppl.length}', style: Ht.serif(24, weight: 420)),
-            ]),
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final g in gaps) GapChip(g: g, config: cfg),
-              for (final o in ppl) PersonChip(o: o, config: cfg),
-            ]),
-            const SizedBox(height: 18),
-            SegPills<Floor>(
-              items: [(Floor.up, l.floorUp), (Floor.mid, l.floorMid), (Floor.low, l.floorLow)],
-              value: floor,
-              onChanged: setFloor,
-              dark: true,
-              expand: true,
-              height: 38,
-            ),
-          ]),
-        ),
-      ),
+      _FloorSheet(snap: snap, floor: floor, setFloor: setFloor, config: cfg, minSize: sheetMin),
     ]);
+  }
+}
+
+/// The selected floor's people, in a sheet that rests above the tab bar.
+///
+/// Collapsed, it shows its handle and title only: the chips and the floor
+/// selector would otherwise show half-cut around the floating tab bar, so
+/// they fade in as the sheet is pulled (or its title tapped) open.
+class _FloorSheet extends StatefulWidget {
+  const _FloorSheet({required this.snap, required this.floor, required this.setFloor, required this.config, required this.minSize});
+  final FloorSnapshot snap;
+  final Floor floor;
+  final ValueChanged<Floor> setFloor;
+  final ClubConfig config;
+  final double minSize;
+  @override
+  State<_FloorSheet> createState() => _FloorSheetState();
+}
+
+class _FloorSheetState extends State<_FloorSheet> {
+  static const _maxSize = .82;
+  final _sheet = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    if (!_sheet.isAttached) return;
+    final open = _sheet.size > (widget.minSize + _maxSize) / 2;
+    _sheet.animateTo(open ? widget.minSize : _maxSize, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final pad = MediaQuery.paddingOf(context);
+    final floor = widget.floor;
+    final ppl = widget.snap.on(floor);
+    final gaps = widget.snap.gapsOn(floor);
+    return DraggableScrollableSheet(
+      controller: _sheet,
+      initialChildSize: widget.minSize,
+      minChildSize: widget.minSize,
+      maxChildSize: _maxSize,
+      snap: true,
+      builder: (context, ctl) => Container(
+        decoration: const BoxDecoration(
+          color: Hc.paper,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          boxShadow: [
+            BoxShadow(color: Color(0x14503C1E), offset: Offset(0, -1)),
+            BoxShadow(color: Color(0x80462D0F), offset: Offset(0, -24), blurRadius: 40, spreadRadius: -24),
+          ],
+        ),
+        child: ListView(controller: ctl, padding: EdgeInsets.fromLTRB(18, 10, 18, 110 + pad.bottom), children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _toggle,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(color: const Color(0xFFE3D8C6), borderRadius: BorderRadius.circular(3)),
+                ),
+              ),
+              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Text(floorName(l, floor), style: Ht.serif(24, weight: 460, spacing: -.2, opsz: 48)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(floorPlaces(l, floor), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ht.sans(12.5, color: Hc.muted)),
+                ),
+                Text('${ppl.length}', style: Ht.serif(24, weight: 420)),
+              ]),
+              const SizedBox(height: 10),
+            ]),
+          ),
+          AnimatedBuilder(
+            animation: _sheet,
+            builder: (context, child) {
+              final t = _sheet.isAttached ? ((_sheet.size - widget.minSize) / .1).clamp(0.0, 1.0) : 0.0;
+              return IgnorePointer(ignoring: t == 0, child: Opacity(opacity: t, child: child));
+            },
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final g in gaps) GapChip(g: g, config: widget.config),
+                for (final o in ppl) PersonChip(o: o, config: widget.config),
+              ]),
+              const SizedBox(height: 18),
+              SegPills<Floor>(
+                items: [(Floor.up, l.floorUp), (Floor.mid, l.floorMid), (Floor.low, l.floorLow)],
+                value: floor,
+                onChanged: widget.setFloor,
+                dark: true,
+                expand: true,
+                height: 38,
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }
 

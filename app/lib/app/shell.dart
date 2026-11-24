@@ -105,8 +105,14 @@ class _TabBar extends ConsumerWidget {
             borderRadius: BorderRadius.circular(33),
           ),
           child: Row(children: [
+            // The selected tab takes more of the bar, so its label
+            // ("Kim nerede") has room inside the pill.
             for (final it in items)
-              Expanded(
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: location.startsWith(it.path) ? 1.3 : 1.0),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                builder: (context, w, child) => Expanded(flex: (w * 1000).round(), child: child!),
                 child: Tap(
                   onTap: () => context.go(it.path),
                   child: _TabItem(item: it, on: location.startsWith(it.path)),
