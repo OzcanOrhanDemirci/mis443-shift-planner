@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/backend.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/util/format.dart';
+import '../../../../core/util/lang.dart';
 import '../../../../core/widgets/hasir.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../club/domain/club.dart';
@@ -41,6 +42,16 @@ String staffRole(L10n l, ClubConfig cfg, Employee e) {
   };
 }
 
+/// "Mutfak · Orta kat" under a name. The English position names of the
+/// waiters already say their floor ("Middle-floor waiter"), so the floor is
+/// not said twice there: the line has room for one of them.
+String positionAndFloor(L10n l, ClubConfig cfg, Assignment a) {
+  final label = cfg.label(a.position);
+  final floor = floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning));
+  if (AppLang.en && label.toLowerCase().startsWith(floor.split(' ').first.toLowerCase())) return label;
+  return '$label · $floor';
+}
+
 Map<StaffGroup, List<Employee>> groupStaff(Club club) {
   final out = {for (final g in StaffGroup.values) g: <Employee>[]};
   for (final e in club.planned) {
@@ -67,13 +78,13 @@ class _LabelMode extends Notifier<bool> {
   void toggle() => state = !state;
 }
 
-String cellLabel(L10n l, ClubConfig cfg, Assignment a, bool positions) {
-  if (!positions || !a.shift.works || a.position == null) return shiftName(l, a.shift);
+String cellLabel(L10n l, ClubConfig cfg, Assignment a, bool positions, {bool sick = false}) {
+  if (!positions || !a.shift.works || a.position == null) return shiftName(l, a.shift, sick: sick);
   return cfg.label(a.position);
 }
 
-String cellTooltip(L10n l, ClubConfig cfg, Assignment a, List<Violation> vs) {
-  final b = StringBuffer(shiftName(l, a.shift));
+String cellTooltip(L10n l, ClubConfig cfg, Assignment a, List<Violation> vs, {bool sick = false}) {
+  final b = StringBuffer(shiftName(l, a.shift, sick: sick));
   if (a.shift == Shift.morning) b.write(' 08:30–16:30');
   if (a.shift == Shift.evening) b.write(' 13:30–21:30');
   if (a.shift.works && a.position != null) {
@@ -81,7 +92,7 @@ String cellTooltip(L10n l, ClubConfig cfg, Assignment a, List<Violation> vs) {
   }
   if (a.overtimeH > 0) b.write('\n${l.overtimeHours(a.overtimeH)}');
   for (final v in vs) {
-    b.write('\n${v.rule}: ${v.messageTr}');
+    b.write('\n${v.rule}: ${v.message}');
   }
   return b.toString();
 }
@@ -125,9 +136,13 @@ class RosterTable extends ConsumerWidget {
         Text('${date.day}', style: Ht.serif(30, weight: 420, height: 1.05, color: isToday ? Hc.cream : Hc.ink)),
         SizedBox(
           height: 13,
-          child: Text(
-            upperTr(isToday ? l.today : special != null ? l.holiday : we ? l.weekend : ''),
-            style: Ht.sans(10.5, weight: 700, spacing: .8, color: isToday ? const Color(0xFFE9C27A) : (special != null ? Hc.terra : Hc.muted)),
+          // in a narrow column the word shrinks instead of losing a letter
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              upperTr(isToday ? l.today : special != null ? l.holiday : we ? l.weekend : ''),
+              style: Ht.sans(10.5, weight: 700, spacing: .8, color: isToday ? const Color(0xFFE9C27A) : (special != null ? Hc.terra : Hc.muted)),
+            ),
           ),
         ),
       ]);
@@ -137,7 +152,7 @@ class RosterTable extends ConsumerWidget {
           child: Center(
             child: isToday
                 ? Container(
-                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 7),
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
                     decoration: BoxDecoration(color: Hc.navyDeep, borderRadius: BorderRadius.circular(18)),
                     child: inner,
                   )
@@ -214,15 +229,20 @@ class RosterTable extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(28, 0, 28, 18),
-          child: Row(children: [
-            LegendChip(shift: Shift.morning, text: '${l.shiftMorning} 08:30–16:30'),
-            const SizedBox(width: 8),
-            LegendChip(shift: Shift.evening, text: '${l.shiftEvening} 13:30–21:30'),
-            const SizedBox(width: 8),
-            LegendChip(shift: Shift.off, text: l.shiftOff),
-            const SizedBox(width: 8),
-            LegendChip(shift: Shift.leave, text: l.shiftLeave),
-            const Spacer(),
+          // Legend on the left, the switch and the hint on the right; in a
+          // window too narrow for both on one line the right group moves
+          // under the legend.
+          child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              LegendChip(shift: Shift.morning, text: '${l.shiftMorning} 08:30–16:30'),
+              const SizedBox(width: 8),
+              LegendChip(shift: Shift.evening, text: '${l.shiftEvening} 13:30–21:30'),
+              const SizedBox(width: 8),
+              LegendChip(shift: Shift.off, text: l.cellOffDay),
+              const SizedBox(width: 8),
+              LegendChip(shift: Shift.leave, text: l.legendLeave),
+            ]),
+            Row(mainAxisSize: MainAxisSize.min, children: [
             Tap(
               onTap: () => ref.read(_labelModeProvider.notifier).toggle(),
               child: Container(
@@ -240,6 +260,7 @@ class RosterTable extends ConsumerWidget {
             const SizedBox(width: 14),
             Text('★ ', style: Ht.sans(13, color: Hc.sun)),
             Text(l.rosterHint, style: Ht.sans(12.5, color: Hc.muted)),
+            ]),
           ]),
         ),
         Container(
@@ -351,7 +372,7 @@ class _Row extends ConsumerWidget {
           child: Tooltip(
             message: [
               l.weekHoursTip(hours(hoursV)),
-              for (final v in weekV) '${v.rule}: ${v.messageTr}',
+              for (final v in weekV) '${v.rule}: ${v.message}',
             ].join('\n'),
             child: Padding(
               padding: const EdgeInsets.only(right: 28, left: 4),
@@ -438,14 +459,14 @@ class _CellState extends State<_Cell> {
     final cfg = v.club.config;
     Widget chip = ShiftChip(
       shift: a.shift,
-      label: cellLabel(l, cfg, a, widget.positions),
+      label: cellLabel(l, cfg, a, widget.positions, sick: v.sickAt(widget.e.id, widget.d)),
       flagged: vs.isNotEmpty,
       overtime: a.overtimeH,
       fontSize: widget.positions ? 12 : 13,
     );
     chip = AnimatedScale(duration: const Duration(milliseconds: 120), scale: _hover && widget.editable ? 1.04 : 1, child: chip);
     return Tooltip(
-      message: cellTooltip(l, cfg, a, vs),
+      message: cellTooltip(l, cfg, a, vs, sick: v.sickAt(widget.e.id, widget.d)),
       waitDuration: const Duration(milliseconds: 400),
       child: MouseRegion(
         cursor: widget.editable ? SystemMouseCursors.click : MouseCursor.defer,
@@ -575,16 +596,22 @@ class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
                               if (e.isKey) Text(' ★', style: Ht.sans(12, color: Hc.sun)),
                             ]),
                             Text(
-                              a.shift.works && a.position != null
-                                  ? '${cfg.label(a.position)} · ${floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning))}'
-                                  : staffRole(l, cfg, e),
+                              a.shift.works && a.position != null ? positionAndFloor(l, cfg, a) : staffRole(l, cfg, e),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: Ht.sans(12, color: Hc.muted),
                             ),
                           ]),
                         ),
                         SizedBox(
                           width: 104,
-                          child: ShiftChip(shift: a.shift, flagged: vs.isNotEmpty, overtime: a.overtimeH, height: 30, fontSize: 12.5),
+                          child: ShiftChip(
+                              shift: a.shift,
+                              label: shiftName(l, a.shift, sick: v.sickAt(e.id, day)),
+                              flagged: vs.isNotEmpty,
+                              overtime: a.overtimeH,
+                              height: 30,
+                              fontSize: 12.5),
                         ),
                         SizedBox(
                           width: 34,

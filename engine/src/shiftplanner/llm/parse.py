@@ -15,7 +15,7 @@ from ..scenario import Scenario, normalize_name
 from .client import LLMClient, LLMError
 from .dates import resolve_expressions
 from .parse_baseline import parse_baseline
-from .prompts import PARSE_SCHEMA, PARSE_SYSTEM_V2, PARSE_USER_V2
+from .prompts import PARSE_SCHEMA, PARSE_SYSTEM_EN_NOTE, PARSE_SYSTEM_V2, PARSE_USER_V2
 
 INTENTS = ("absence", "leave_request", "swap", "availability",
            "overtime_offer", "late", "other")
@@ -61,15 +61,21 @@ def parse_message(
     sent_at: datetime,
     scenario: Scenario,
     llm: LLMClient | None = None,
+    lang: str = "tr",
 ) -> ParsedRequest:
+    """`lang` "en" only changes the language of the clarification question
+    (the app's English interface); the reading itself is the same."""
     names = ", ".join(e.name for e in scenario.employees)
     system = PARSE_SYSTEM_V2.format(sender=sender, names=names)
+    if lang == "en":
+        system += PARSE_SYSTEM_EN_NOTE
     user = PARSE_USER_V2.format(
         sender=sender, sent_at=sent_at.isoformat(),
         week_start=(sent_at.date() - timedelta(days=sent_at.weekday())).isoformat(),
         message=message,
     )
     source = "llm"
+    from_mock = False
     if llm is not None:
         from .mock import MockLLM
         if isinstance(llm, MockLLM) and llm._scenario is None:
@@ -80,6 +86,7 @@ def parse_message(
                 prompt_version="parse_v2", schema=PARSE_SCHEMA,
                 effort="low",  # one short message, a fixed set of fields
             )
+            from_mock = resp.model == "mock"
             data = _extract_json(resp.content)
             if not isinstance(data, dict):
                 raise ValueError("reply is not a JSON object")
@@ -112,6 +119,15 @@ def parse_message(
         needs_clarification = True
 
     question = data.get("clarification_question")
+    if lang == "en" and (source != "llm" or from_mock):
+        question = None  # the keyword baseline words its question in Turkish
+    if needs_clarification and not question and lang == "en":
+        if employee is None:
+            question = "Who is this about?"
+        elif not any(resolved):
+            question = "Which day is this for?"
+        else:
+            question = "Can you make the request clearer?"
     if needs_clarification and not question:
         if employee is None:
             question = "Kim için olduğunu netleştirebilir misiniz?"

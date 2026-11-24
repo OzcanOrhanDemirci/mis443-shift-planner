@@ -1,14 +1,12 @@
-import 'dart:ui' show Locale;
-
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/data/backend.dart';
 import '../../../core/data/providers.dart';
 import '../../../core/util/format.dart';
-import '../../../l10n/app_localizations.dart';
+import '../../../core/util/lang.dart';
 import '../../schedule/domain/plan.dart';
 import '../domain/request.dart';
-import 'request_card.dart' show diffCell;
+import 'request_card.dart' show diffCell, intentName, isSickLeave, reasonName;
 
 part 'request_actions.g.dart';
 
@@ -118,26 +116,33 @@ class RequestActions extends _$RequestActions {
     } else if (check != null) {
       final club = await ref.read(clubProvider.future);
       final emp = club.byId(r.employeeId);
-      final l = lookupL10n(ref.read(appLocaleProvider) ?? const Locale('tr'));
+      final l = AppLang.l10n;
+      final p = r.parsed;
+      final days = dayLong(l);
+      final date = p == null || p.resolvedDates.isEmpty ? null : p.resolvedDates.first;
+      String cell(DiffRow d, String code) =>
+          diffCell(l, club.config, code, sick: isSickLeave(r) && d.employee == emp?.name, forText: true);
       try {
+        // The facts in the words the screen uses, so that the text reads
+        // like the table above it: day names (not day numbers), the cells
+        // as their chips say them, the request itself, and the outcome of
+        // the rule check as a phrase rather than a zero.
         final text = await _b.explain({
-          'intent': r.parsed == null ? null : intentCode(r.parsed!.intent),
-          'employee': emp?.name,
-          'counterpart': club.byId(r.counterpartId)?.name,
-          // The changed cells in the words the screen uses, so the
-          // explanation reads like the table above it.
+          'request': {
+            'employee': emp?.name,
+            if (p != null) 'wants': intentName(l, p.intent),
+            if (club.byId(r.counterpartId) != null) 'with': club.byId(r.counterpartId)!.name,
+            if (date != null) 'weekday': days[date.weekday - 1],
+            if (p?.reason != null) 'reason': reasonName(l, p!.reason),
+          },
           'changes': [
             for (final d in check.diff)
-              {
-                'employee': d.employee,
-                'day': dayLong(l)[d.day.clamp(0, 6)],
-                'from': diffCell(l, club.config, d.from),
-                'to': diffCell(l, club.config, d.to),
-              },
+              {'employee': d.employee, 'weekday': days[d.day.clamp(0, 6)], 'from': cell(d, d.from), 'to': cell(d, d.to)},
           ],
-          'n_violations': check.violations.length,
-          'violations': [for (final v in check.violations.take(5)) v.messageTr],
-          'accepted': check.accepted,
+          if (check.violations.isEmpty)
+            'rule_check': l.factNoViolation
+          else
+            'violations': [for (final v in check.violations.take(5)) v.message],
         });
         next = next.copyWith(explanation: text);
       } on BackendError {
@@ -251,13 +256,14 @@ class RequestActions extends _$RequestActions {
             state = RequestActionState(busyId: r.id, step: 'check');
             await _checkAndSave(r);
             ref.invalidate(requestsProvider);
-            state = const RequestActionState(
-                error: 'Plan bu arada değişti. Talep yeni plana göre yeniden kontrol edildi; sonucu görüp yeniden onayla.');
+            state = RequestActionState(error: AppLang.l10n.errPlanChanged);
             return;
           }
           final version = ofWeek.fold(0, (a, b) => a > b ? a : b) + 1;
+          // The new version gets its own figures; the base's would be stale.
+          final evaluation = await _b.evaluate(weekContextOf(ref, base.weekStart), c.plan!);
           final saved = await _b.saveSchedule(
-            base.copyWith(version: version, plan: c.plan, violations: c.violations, solverInfo: {
+            base.copyWith(version: version, plan: c.plan, evaluation: evaluation, violations: c.violations, solverInfo: {
               ...base.solverInfo,
               'source': 'request',
               'request': r.id,
@@ -297,6 +303,28 @@ class RequestActions extends _$RequestActions {
 String engineCell(Assignment a) {
   if (!a.shift.works) return a.shift.code;
   return '${a.shift.code}/${a.position}${a.overtimeH > 0 ? '+${a.overtimeH}h' : ''}';
+}
+
+/// The week context the engine scores a plan of [week] in: season overtime
+/// so far, approved leaves, and the last six days of the previous week's
+/// plan (rolling rest, evening-to-morning turnarounds).
+WeekContext weekContextOf(Ref ref, DateTime week) {
+  final schedules = ref.read(schedulesProvider).value ?? const <Schedule>[];
+  final prev = schedules.where((s) => s.weekStart == week.subtract(const Duration(days: 7))).toList()
+    ..sort((a, b) => a.version.compareTo(b.version));
+  Map<String, List<int>>? tail;
+  if (prev.isNotEmpty) {
+    const codes = {Shift.off: 0, Shift.morning: 1, Shift.evening: 2, Shift.night: 3, Shift.leave: 4};
+    tail = {
+      for (final e in prev.last.plan.cells.entries) e.key: [for (final a in e.value.sublist(1)) codes[a.shift]!],
+    };
+  }
+  return WeekContext(
+    weekStart: week,
+    seasonOtSoFar: ref.read(seasonOvertimeProvider),
+    prevTail: tail,
+    approvedLeaves: approvedLeaves(ref.read(requestsProvider).value ?? const [], week, ref.read(clubProvider).value),
+  );
 }
 
 /// Approved absences and leaves of a week, for the engine's week context.

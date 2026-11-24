@@ -3,19 +3,33 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:pocketbase/pocketbase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
+import '../util/lang.dart';
 import 'backend.dart';
 
 /// PocketBase records (plan §11) and the engine's HTTP API (docs/api.md).
 class PbBackend implements Backend {
-  PbBackend(String pbUrl, String engineUrl)
-      : pb = PocketBase(pbUrl),
+  /// With [prefs] the session is kept on the device (shared_preferences
+  /// has an implementation on every platform the app is built for), so a
+  /// restart does not ask for the password again.
+  PbBackend(String pbUrl, String engineUrl, {SharedPreferences? prefs})
+      : pb = PocketBase(pbUrl, authStore: prefs == null ? null : _deviceStore(prefs)),
         _engine = Uri.parse(engineUrl.endsWith('/') ? engineUrl : '$engineUrl/') {
     pb.authStore.onChange.listen((_) => _emitSession());
   }
+
+  /// Key of the stored session in the device's preferences.
+  static const authKey = 'pb_auth';
+
+  static AuthStore _deviceStore(SharedPreferences prefs) => AsyncAuthStore(
+        save: (data) async => prefs.setString(authKey, data),
+        clear: () async => prefs.remove(authKey),
+        initial: prefs.getString(authKey),
+      );
 
   final PocketBase pb;
   final Uri _engine;
@@ -67,6 +81,27 @@ class PbBackend implements Backend {
     await _emitSession();
     await _subscribe();
     return _session!;
+  }
+
+  @override
+  Future<void> restore() async {
+    if (!pb.authStore.isValid) {
+      if (pb.authStore.token.isNotEmpty) pb.authStore.clear();
+      return;
+    }
+    try {
+      // Also brings the account's current role and business.
+      await pb.collection('users').authRefresh();
+    } on ClientException catch (e) {
+      // The server no longer knows this session: sign in again. When the
+      // server cannot be reached the session stays, and the screens say so.
+      if (e.statusCode != 0) {
+        pb.authStore.clear();
+        return;
+      }
+    }
+    await _emitSession();
+    await _subscribe();
   }
 
   @override
@@ -443,7 +478,7 @@ class PbBackend implements Backend {
               body: jsonEncode(body))
           .timeout(const Duration(seconds: 90));
     } catch (_) {
-      throw const BackendError('Planlama motoruna ulaşılamadı.');
+      throw BackendError(AppLang.l10n.errEngineUnreachable);
     }
     return _decode(res);
   }
@@ -454,7 +489,7 @@ class PbBackend implements Backend {
       res = await http.get(_engine.resolve(path),
           headers: {'Authorization': 'Bearer ${pb.authStore.token}'}).timeout(const Duration(seconds: 30));
     } catch (_) {
-      throw const BackendError('Planlama motoruna ulaşılamadı.');
+      throw BackendError(AppLang.l10n.errEngineUnreachable);
     }
     return _decode(res);
   }
@@ -467,14 +502,13 @@ class PbBackend implements Backend {
         final d = jsonDecode(body);
         if (d is Map && d['detail'] != null) msg = '${d['detail']}';
       } catch (_) {}
+      final l = AppLang.l10n;
       throw BackendError(switch (res.statusCode) {
-        401 => 'Oturumun süresi dolmuş, yeniden giriş yap.',
-        403 => 'Bu işlem yalnız yöneticiye açık.',
+        401 => l.errSessionExpired,
+        403 => l.errManagerOnly,
         // The service's own limits, said in the app's words.
-        429 => msg.contains('solve')
-            ? 'Bu saat için plan oluşturma sınırına ulaşıldı. Biraz sonra yeniden dene.'
-            : 'Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.',
-        _ => 'Motor hatası (${res.statusCode}): $msg',
+        429 => msg.contains('solve') ? l.errSolveLimit : l.errLlmLimit,
+        _ => l.errEngine(res.statusCode, msg),
       }, status: res.statusCode);
     }
     return (jsonDecode(body) as Map).cast<String, dynamic>();
@@ -489,6 +523,13 @@ class PbBackend implements Backend {
     _club ??= await loadClub();
     final j = await _enginePost('validate', {...plan.toJson(), ..._businessData});
     return [for (final v in (j['violations'] as List? ?? const [])) Violation.fromJson((v as Map).cast())];
+  }
+
+  @override
+  Future<Evaluation?> evaluate(WeekContext week, WeekPlan plan) async {
+    _club ??= await loadClub();
+    final j = await _enginePost('validate', {...plan.toJson(), 'week': week.toJson(), ..._businessData});
+    return j['evaluation'] is Map ? Evaluation.fromJson((j['evaluation'] as Map).cast()) : null;
   }
 
   @override
@@ -508,24 +549,28 @@ class PbBackend implements Backend {
         'message': message,
         'sender': sender,
         'sent_at': sentAt.toIso8601String().split('.').first,
+        // the English interface gets its clarification question in English
+        if (AppLang.en) 'lang': 'en',
       }));
 
   @override
   Future<String> explain(Map<String, dynamic> facts) async {
-    final j = await _enginePost('explain', {'facts': facts});
+    final j = await _enginePost('explain', {'facts': facts, if (AppLang.en) 'lang': 'en'});
     return j['text'] as String? ?? '';
   }
 
   BackendError _err(ClientException e) {
-    if (e.statusCode == 0) return const BackendError('Sunucuya ulaşılamadı. Bağlantını kontrol et.');
+    final l = AppLang.l10n;
+    if (e.statusCode == 0) return BackendError(l.errServerUnreachable);
     final msg = e.response['message'];
     return BackendError(switch (e.statusCode) {
-      400 when '$msg'.contains('authenticate') => 'E-posta ya da parola yanlış.',
-      // The server words its refusals in English; the screen stays Turkish.
-      400 => 'İstek reddedildi. Girdiğin bilgileri kontrol et.',
-      403 => 'Bu işlem için yetkin yok.',
-      404 => 'Kayıt bulunamadı.',
-      _ => 'Sunucu hatası (${e.statusCode}).',
+      400 when '$msg'.contains('authenticate') => l.errWrongLogin,
+      // The server words its refusals in English; the screen says them in
+      // its own language.
+      400 => l.errBadRequest,
+      403 => l.errForbidden,
+      404 => l.errNotFound,
+      _ => l.errServer(e.statusCode),
     }, status: e.statusCode);
   }
 }

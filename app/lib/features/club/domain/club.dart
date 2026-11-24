@@ -3,6 +3,8 @@
 /// same shape as the engine's scenario file (beach_club.json).
 library;
 
+import '../../../core/util/lang.dart';
+
 enum Floor { up, mid, low }
 
 Floor floorFromCode(String c) => switch (c) {
@@ -255,8 +257,30 @@ class ClubConfig {
     return positions[position]?.floor ?? Floor.mid;
   }
 
-  String label(String? position) =>
-      position == null ? '' : (positions[position]?.labelTr ?? position);
+  /// The position's name in the language on screen. The settings carry the
+  /// Turkish name; the English interface names the sample club's positions
+  /// itself and shows the stored name for one it does not know.
+  String label(String? position) {
+    if (position == null) return '';
+    if (AppLang.en && positionNamesEn.containsKey(position)) return positionNamesEn[position]!;
+    return positions[position]?.labelTr ?? position;
+  }
+
+  static const positionNamesEn = {
+    'KITCHEN': 'Kitchen',
+    'DISH': 'Dishes',
+    'BAR': 'Bar',
+    'CASH': 'Register',
+    'RECEPTION': 'Reception',
+    'RESTAURANT': 'Restaurant',
+    'SECURITY': 'Security',
+    'GROUNDS': 'Grounds',
+    'FLOOR_MID': 'Middle-floor waiter',
+    'FLOOR_LOW': 'Lower-floor waiter',
+    'RUNNER': 'Runner',
+    'OFFICE': 'Office',
+    'NIGHT_WATCH': 'Night watch',
+  };
 
   static StaffGroup groupOf(Employee e) => switch (e.role) {
         'COOK' || 'DISHWASHER' || 'BARTENDER' => StaffGroup.kitchenBar,

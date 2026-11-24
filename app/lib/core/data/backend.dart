@@ -6,6 +6,7 @@ library;
 import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
+import '../util/lang.dart';
 
 enum UserRole { manager, employee }
 
@@ -34,9 +35,19 @@ class Session {
 }
 
 class Club {
-  const Club({required this.id, required this.name, required this.config, required this.employees});
+  const Club({required this.id, required String name, required this.config, required this.employees})
+      : storedName = name;
   final String id;
-  final String name;
+
+  /// The business name as the record holds it.
+  final String storedName;
+
+  /// The name on screen. The sample club's placeholder name ("Örnek Beach
+  /// Club", written by the app at sign-up) is a word, not a name, so it
+  /// follows the language; a name the manager typed is shown as typed.
+  String get name => sampleNames.contains(storedName) ? AppLang.l10n.sampleBusinessName : storedName;
+
+  static const sampleNames = {'Örnek Beach Club', 'Sample Beach Club'};
   final ClubConfig config;
   final List<Employee> employees;
 
@@ -129,6 +140,10 @@ abstract interface class Backend {
   });
   Future<void> signOut();
 
+  /// Picks up the session this device kept from the last run, if the server
+  /// still accepts it. Without one the app opens on the sign-in screen.
+  Future<void> restore();
+
   // --- records
   Future<Club> loadClub();
   Future<List<Schedule>> schedules();
@@ -157,6 +172,11 @@ abstract interface class Backend {
   // --- engine
   Future<SolveResult> solve(WeekContext week, {String method = 'memetic_ga', int seed = 0});
   Future<List<Violation>> validate(WeekPlan plan);
+
+  /// The week's figures of [plan] as the engine scores them: stored with
+  /// every plan version, so each screen shows that version's own numbers.
+  /// Null when there is no engine to ask (the sample backend).
+  Future<Evaluation?> evaluate(WeekContext week, WeekPlan plan);
   Future<RepairResult> repair(WeekContext week, WeekPlan plan, Map<String, dynamic> event);
   Future<ParsedRequest> parseRequest(String message, String sender, DateTime sentAt);
   Future<String> explain(Map<String, dynamic> facts);

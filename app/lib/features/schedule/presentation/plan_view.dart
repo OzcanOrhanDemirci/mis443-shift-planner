@@ -9,8 +9,14 @@ part 'plan_view.g.dart';
 
 /// Everything the plan screens read, derived once per schedule.
 class PlanView {
-  PlanView(this.club, this.schedule, this.now)
+  PlanView(this.club, this.schedule, this.now, {this.sickLeaves = const {}})
       : coverage = Coverage(schedule.plan, club.config, club.employees);
+
+  /// See [sickLeavesProvider].
+  final Set<String> sickLeaves;
+
+  /// The leave cell of this person and day is their own sick leave.
+  bool sickAt(String employeeId, int day) => sickLeaves.contains('$employeeId|${isoDate(plan.day(day))}');
 
   final Club club;
   final Schedule schedule;
@@ -55,7 +61,7 @@ PlanView? planView(Ref ref) {
   final club = ref.watch(clubProvider).value;
   final s = ref.watch(currentScheduleProvider);
   if (club == null || s == null) return null;
-  return PlanView(club, s, ref.watch(clockProvider));
+  return PlanView(club, s, ref.watch(clockProvider), sickLeaves: ref.watch(sickLeavesProvider));
 }
 
 /// The published plan of the week, for employee screens.
@@ -64,5 +70,5 @@ PlanView? publishedView(Ref ref) {
   final club = ref.watch(clubProvider).value;
   final s = ref.watch(publishedScheduleProvider);
   if (club == null || s == null) return null;
-  return PlanView(club, s, ref.watch(clockProvider));
+  return PlanView(club, s, ref.watch(clockProvider), sickLeaves: ref.watch(sickLeavesProvider));
 }

@@ -124,15 +124,30 @@ at most 200, `ls_final_budget` at most 1000 (each at least 1).
 A week of the sample club (26 people) answers in about 3 to 5 seconds with
 the default parameters.
 
-Response: `plan` (schema below), `evaluation` (`objective_try`, `breakdown`,
-`metrics`), `violations` (list), `solver_info` (`solver`, `runtime_s`, `status`).
+Response: `plan` (schema below), `evaluation` (below), `violations` (list),
+`solver_info` (`solver`, `runtime_s`, `status`).
+
+### The evaluation
+
+`/solve`, `/validate` and `/repair` all return the plan's `evaluation` in one
+shape: `objective_try` (the total the solver minimises), `breakdown` (that
+total by term) and `metrics` (`understaffed_hours`, `understaffed_peak_hours`,
+`owner_cash_hours`, `overtime_hours`, `overtime_try`, `real_cost_try`,
+`assumed_cost_try`, `max_weekly_hours`, `evening_to_morning`,
+`n_hard_violations` and others). The same plan in the same week context
+scores the same on all three. The app stores it with every plan version it
+writes (a solve, an approved request, a hand edit), and its screens read the
+week's figures from that stored evaluation, so a version never shows the
+figures of the version it was made from.
 
 ## POST /validate (any user)
 
 Body: a plan document (below), optionally with `week` (as in /solve) and the
 business data. Response:
-`{"violations": [...], "n_violations": 0}`. Hand-edited plans pass through here
-before publication.
+`{"violations": [...], "n_violations": 0, "evaluation": {...}}`. Hand-edited
+plans pass through here before publication. Without `week` the plan is scored
+in an empty week context (no approved leaves, no season overtime, no previous
+week); send `week` when the evaluation is to be stored.
 
 ## POST /repair (manager)
 
@@ -146,7 +161,8 @@ Body: `week` (as in /solve) + `plan` (current) + `event` + business data.
 ```
 
 Response: new `plan`, `diff` (`employee`, `day`, `from`, `to`), `n_changed`,
-`accepted` (checker gate), `violations`.
+`accepted` (checker gate), `violations`, `evaluation` (of the new plan, in the
+week as sent).
 
 ## POST /parse-request (any user)
 
@@ -154,6 +170,10 @@ Response: new `plan`, `diff` (`employee`, `day`, `from`, `to`), `n_changed`,
 {"message": "abi yarın gelemiyorum annem hastanede",
  "sender": "Ece", "sent_at": "2026-07-15T21:30:00"}
 ```
+
+Optional `"lang": "en"` (the app's English interface): the reading is the
+same, only `clarification_question` comes in English. Without it, or with any
+other value, the question is Turkish and the prompt is the recorded one.
 
 Response: `ParsedRequest` (below). The raw message text is never echoed.
 
@@ -175,8 +195,50 @@ Response: `ParsedRequest` (below). The raw message text is never echoed.
 
 ## POST /explain (any user)
 
-Body: `{"facts": {...}}` (repair diff + violation summary).
-Response: `{"text": "...", "used_template_fallback": false}`.
+Body: `{"facts": {...}}` plus the business data. The facts are what the text
+may say; nothing else reaches the model. The app sends them in the words of
+its screen, so the text reads like the table above it:
+
+```json
+{"facts": {
+  "request": {"employee": "Deniz", "wants": "Gelemeyecek", "with": "Tolga",
+              "weekday": "Pazar", "reason": "aile"},
+  "changes": [
+    {"employee": "Deniz", "weekday": "Pazar", "from": "Akşam · Bar", "to": "İzin"},
+    {"employee": "Mehmet", "weekday": "Pazar", "from": "İzin günü",
+     "to": "Akşam · Bar (+3 saat)"}
+  ],
+  "rule_check": "kural ihlali yok"
+}}
+```
+
+- `request`: who asked for what; `with` only for a swap, `weekday` and
+  `reason` when the message gave them.
+- `changes`: one entry per changed cell. `weekday` is the day's name; `from`
+  and `to` are the cells as the screen shows them (a weekly day off as
+  "İzin günü", an approved absence as "İzin", the person's own sick leave as
+  "Rapor", overtime as "(+3 saat)").
+- `rule_check`: a phrase, sent when no rule is broken (never a zero count).
+  Otherwise `violations`: the messages of the broken rules, at most five.
+
+The engine's own experiments send the same `changes` with `day` (1 to 7, the
+day of the plan week) in place of `weekday` and cells as codes
+(`MORNING/KITCHEN+1h`, `OFF`), and may add `overtime_try_delta`; both forms
+are accepted.
+
+Optional `"lang": "en"` beside `facts`: the text is written in English (its
+own prompt, `explain_en_v1`; the app then sends the facts in English words
+too: "Absence", "Sunday", "Evening · Bar", "Day off", "Sick leave", "no rule
+is broken"). Without it, or with any other value, the text is Turkish and the
+prompt is the recorded `explain_v3`, unchanged. The template follows the
+language as well ("Merve, Saturday: Morning · Reception → Leave. No new rule
+is broken.").
+
+Response: `{"text": "...", "used_template_fallback": false}`. Every number in
+the model's text must appear in the facts; when one does not, or the model is
+unavailable, the text is the template instead ("Merve, Cumartesi: Sabah ·
+Karşılama → İzin. Yeni kural ihlali yok.") and `used_template_fallback` is
+true.
 
 ## POST /agent (manager)
 

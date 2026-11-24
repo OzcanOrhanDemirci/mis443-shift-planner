@@ -23,6 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:pocketbase/pocketbase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiftplanner/main.dart' as app;
 
 const pbUrl = String.fromEnvironment('PB_URL');
@@ -194,6 +195,8 @@ void main() {
     await clearTestWeek();
     addTearDown(clearTestWeek);
 
+    // A session kept from an earlier run would skip the sign-in screen.
+    await (await SharedPreferences.getInstance()).remove('pb_auth');
     await app.main();
     await signIn(t, manager);
 

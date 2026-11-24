@@ -9,15 +9,22 @@ import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
 import '../config.dart';
+import '../util/lang.dart';
 import 'backend.dart';
 import 'fake_backend.dart';
 import 'pb_backend.dart';
 
 part 'providers.g.dart';
 
+/// The device's preferences, read once at start (main.dart); null in tests
+/// that build the app without them.
 @Riverpod(keepAlive: true)
-Backend backend(Ref ref) =>
-    AppConfig.useFake ? FakeBackend() : PbBackend(AppConfig.pbUrl, AppConfig.engineUrl);
+SharedPreferences? devicePrefs(Ref ref) => null;
+
+@Riverpod(keepAlive: true)
+Backend backend(Ref ref) => AppConfig.useFake
+    ? FakeBackend()
+    : PbBackend(AppConfig.pbUrl, AppConfig.engineUrl, prefs: ref.watch(devicePrefsProvider));
 
 @Riverpod(keepAlive: true)
 class Auth extends _$Auth {
@@ -72,7 +79,7 @@ Stream<String> recordChanges(Ref ref) => ref.watch(backendProvider).changes;
 @Riverpod(keepAlive: true)
 Future<Club> club(Ref ref) async {
   final s = ref.watch(authProvider);
-  if (s == null) throw const BackendError('Oturum yok.');
+  if (s == null) throw BackendError(AppLang.l10n.errNoSession);
   final b = ref.watch(backendProvider);
   final sub = b.changes.where((c) => c == 'employees').listen((_) => ref.invalidateSelf());
   ref.onDispose(sub.cancel);
@@ -170,6 +177,25 @@ Schedule? publishedSchedule(Ref ref) {
   return pub.last;
 }
 
+/// Approved absences that are the person's own sick leave, as
+/// "employee id|yyyy-mm-dd". The plan stores every approved absence as the
+/// same leave cell; why it was given is on the request. Only these cells
+/// read "Rapor", any other approved absence reads "İzin". A viewer who
+/// cannot see a colleague's request sees "İzin", which is all they need.
+@riverpod
+Set<String> sickLeaves(Ref ref) {
+  final out = <String>{};
+  for (final r in ref.watch(requestsProvider).value ?? const <ShiftRequest>[]) {
+    final p = r.parsed;
+    if (r.status != RequestStatus.approved || p == null || p.reason != 'sick') continue;
+    if (p.intent != ReqIntent.absence && p.intent != ReqIntent.leaveRequest) continue;
+    for (final d in p.resolvedDates) {
+      out.add('${r.employeeId}|${isoDate(d)}');
+    }
+  }
+  return out;
+}
+
 /// Season overtime per employee before the active week: published plans of
 /// earlier weeks plus hand-entered overtime (overtime_log).
 @riverpod
@@ -205,16 +231,19 @@ class AppLocale extends _$AppLocale {
 
   @override
   Locale build() {
-    SharedPreferences.getInstance().then((p) {
-      final v = p.getString(_key);
-      if (v != null && v != state.languageCode) state = Locale(v);
-    });
-    return const Locale('tr');
+    // Read from the preferences loaded at start, so the first frame is
+    // already in the chosen language.
+    final saved = ref.watch(devicePrefsProvider)?.getString(_key);
+    final code = saved == 'en' ? 'en' : 'tr';
+    AppLang.code = code;
+    return Locale(code);
   }
 
   Future<void> toggle() async {
-    state = Locale(state.languageCode == 'tr' ? 'en' : 'tr');
-    (await SharedPreferences.getInstance()).setString(_key, state.languageCode);
+    final code = state.languageCode == 'tr' ? 'en' : 'tr';
+    AppLang.code = code;
+    state = Locale(code);
+    await (ref.read(devicePrefsProvider) ?? await SharedPreferences.getInstance()).setString(_key, code);
   }
 }
 

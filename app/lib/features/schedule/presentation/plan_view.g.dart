@@ -48,7 +48,7 @@ final class PlanViewProvider
   }
 }
 
-String _$planViewHash() => r'd07b74ba54489655b9bddde98689224fb0023601';
+String _$planViewHash() => r'b6e74fe32f956dfd068bce305afe0dba857d9217';
 
 /// The published plan of the week, for employee screens.
 
@@ -94,4 +94,4 @@ final class PublishedViewProvider
   }
 }
 
-String _$publishedViewHash() => r'5f0032717669b4a3f35e7f0a2ebd918fd24d1bc9';
+String _$publishedViewHash() => r'cfac3eebfd1580475bcaa1b10160e571a9a42fef';

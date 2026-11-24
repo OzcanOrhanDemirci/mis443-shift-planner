@@ -334,8 +334,68 @@ abstract class L10n {
   /// No description provided for @shiftLeave.
   ///
   /// In tr, this message translates to:
-  /// **'Rapor'**
+  /// **'İzin'**
   String get shiftLeave;
+
+  /// No description provided for @shiftSick.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rapor'**
+  String get shiftSick;
+
+  /// No description provided for @cellOffDay.
+  ///
+  /// In tr, this message translates to:
+  /// **'İzin günü'**
+  String get cellOffDay;
+
+  /// No description provided for @legendLeave.
+  ///
+  /// In tr, this message translates to:
+  /// **'İzin · rapor'**
+  String get legendLeave;
+
+  /// No description provided for @editLeave.
+  ///
+  /// In tr, this message translates to:
+  /// **'Onaylı izin'**
+  String get editLeave;
+
+  /// No description provided for @dayOffSub.
+  ///
+  /// In tr, this message translates to:
+  /// **'Haftalık izin günü'**
+  String get dayOffSub;
+
+  /// No description provided for @leaveSub.
+  ///
+  /// In tr, this message translates to:
+  /// **'Talebin onaylandı'**
+  String get leaveSub;
+
+  /// No description provided for @factNoViolation.
+  ///
+  /// In tr, this message translates to:
+  /// **'kural ihlali yok'**
+  String get factNoViolation;
+
+  /// No description provided for @turnedDownNotApplied.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu değişiklik plana uygulanmadı.'**
+  String get turnedDownNotApplied;
+
+  /// No description provided for @turnedDownNoChange.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan değişmedi.'**
+  String get turnedDownNoChange;
+
+  /// No description provided for @requestedChange.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstenen değişiklik'**
+  String get requestedChange;
 
   /// No description provided for @morningLower.
   ///
@@ -1552,8 +1612,8 @@ abstract class L10n {
   /// No description provided for @decidedAt.
   ///
   /// In tr, this message translates to:
-  /// **'Karar: {when}'**
-  String decidedAt(String when);
+  /// **'Karar: {what}, {when}'**
+  String decidedAt(String what, String when);
 
   /// No description provided for @change.
   ///
@@ -2196,6 +2256,120 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Ekipten gelen mesajları dil modeli anlar, genetik algoritma haftayı kurar, kural denetçisi her vardiyayı kontrol eder. Onay her zaman yöneticide.'**
   String get signInLede;
+
+  /// No description provided for @errEngineUnreachable.
+  ///
+  /// In tr, this message translates to:
+  /// **'Planlama motoruna ulaşılamadı.'**
+  String get errEngineUnreachable;
+
+  /// No description provided for @errSessionExpired.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturumun süresi dolmuş, yeniden giriş yap.'**
+  String get errSessionExpired;
+
+  /// No description provided for @errManagerOnly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu işlem yalnız yöneticiye açık.'**
+  String get errManagerOnly;
+
+  /// No description provided for @errSolveLimit.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu saat için plan oluşturma sınırına ulaşıldı. Biraz sonra yeniden dene.'**
+  String get errSolveLimit;
+
+  /// No description provided for @errLlmLimit.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.'**
+  String get errLlmLimit;
+
+  /// No description provided for @errEngine.
+  ///
+  /// In tr, this message translates to:
+  /// **'Motor hatası ({code}): {msg}'**
+  String errEngine(int code, String msg);
+
+  /// No description provided for @errServerUnreachable.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sunucuya ulaşılamadı. Bağlantını kontrol et.'**
+  String get errServerUnreachable;
+
+  /// No description provided for @errWrongLogin.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta ya da parola yanlış.'**
+  String get errWrongLogin;
+
+  /// No description provided for @errBadRequest.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstek reddedildi. Girdiğin bilgileri kontrol et.'**
+  String get errBadRequest;
+
+  /// No description provided for @errForbidden.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu işlem için yetkin yok.'**
+  String get errForbidden;
+
+  /// No description provided for @errNotFound.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıt bulunamadı.'**
+  String get errNotFound;
+
+  /// No description provided for @errServer.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sunucu hatası ({code}).'**
+  String errServer(int code);
+
+  /// No description provided for @errNoSession.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturum yok.'**
+  String get errNoSession;
+
+  /// No description provided for @errPlanChanged.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan bu arada değişti. Talep yeni plana göre yeniden kontrol edildi; sonucu görüp yeniden onayla.'**
+  String get errPlanChanged;
+
+  /// No description provided for @navFloorsShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kim nerede'**
+  String get navFloorsShort;
+
+  /// No description provided for @floorUpShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Üst kat'**
+  String get floorUpShort;
+
+  /// No description provided for @floorMidShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Orta kat'**
+  String get floorMidShort;
+
+  /// No description provided for @floorLowShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Alt kat'**
+  String get floorLowShort;
+
+  /// No description provided for @hoursAbbr.
+  ///
+  /// In tr, this message translates to:
+  /// **'s'**
+  String get hoursAbbr;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

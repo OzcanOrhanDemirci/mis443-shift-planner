@@ -215,6 +215,9 @@ class FakeBackend implements Backend {
   }
 
   @override
+  Future<void> restore() async {}
+
+  @override
   Future<void> signOut() async {
     _session = null;
     _sessionCtl.add(null);
@@ -379,6 +382,9 @@ class FakeBackend implements Backend {
     await Future<void>.delayed(const Duration(milliseconds: 150));
     return LocalRules(_club!).check(plan);
   }
+
+  @override
+  Future<Evaluation?> evaluate(WeekContext week, WeekPlan plan) async => null;
 
   @override
   Future<RepairResult> repair(WeekContext week, WeekPlan plan, Map<String, dynamic> event) async {

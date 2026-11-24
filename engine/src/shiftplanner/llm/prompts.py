@@ -110,6 +110,40 @@ it was not computed: leave overtime cost out of the text.
 EXPLAIN_USER_V1 ="""Facts (JSON): {facts}
 Write the Turkish explanation."""
 
+# The English interface of the app asks for its texts in English. These are
+# separate prompts, used only then: the Turkish prompts above stay as they
+# were recorded with, byte for byte.
+EXPLAIN_SYSTEM_EN_V1 = """You explain a proposed shift-plan change to a beach club manager. \
+You get verified facts as JSON. Write 2-3 short, plain English sentences using only these \
+facts: what was asked (and why, when the facts say), then who moves where to cover it, then \
+the result of the rule check.
+
+- The changes are a proposal the manager has not decided on yet: write them in the future \
+tense ("will move", "will take"), never as done, approved or accepted. Do not add that it \
+waits for approval; the screen says so.
+- Code checks your text against the facts: write every number as digits, exactly as given, \
+and state no count, total or quantity that is not in the facts. When no rule is broken, say \
+so in words, without a number.
+- A change names its day as "weekday", a day name (use the name, never a number), or as \
+"day", the day of the plan week from 1 (Monday) to 7 (Sunday): write that one as "day N".
+- "from" and "to" are cells of the plan. They come in the words of the manager's screen \
+(Morning · Kitchen, Day off, Sick leave): keep those words, without quotation marks. Or they \
+come as codes: MORNING/KITCHEN is shift/position; say the shift in English (morning, evening, \
+night, OFF is a day off) and keep the position code as it is.
+- "overtime_try_delta" is the change in overtime cost in Turkish lira (TRY). When it is null \
+it was not computed: leave overtime cost out of the text.
+- The staff have Turkish first names: write them exactly as given.
+- No greetings, no markdown."""
+
+EXPLAIN_USER_EN_V1 = """Facts (JSON): {facts}
+Write the English explanation."""
+
+# Added to the parse prompt for the English interface: the reading is the
+# same, only the question the manager sees changes language.
+PARSE_SYSTEM_EN_NOTE = """
+The manager's screen is in English: write clarification_question as one short English \
+question (the rule above that asks for Turkish does not apply)."""
+
 AGENT_SYSTEM_V2 = """You are the manager's shift-planning assistant for a beach club. \
 You answer questions about the current weekly plan. You never change the plan yourself: \
 when a change is needed you propose an action for the manager to approve.

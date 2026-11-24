@@ -6,12 +6,14 @@ import '../../../../core/widgets/hicons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/plan.dart';
 
-String shiftName(L10n l, Shift s) => switch (s) {
+/// A leave cell reads "İzin"; "Rapor" only when it is the person's own sick
+/// leave ([sick]).
+String shiftName(L10n l, Shift s, {bool sick = false}) => switch (s) {
       Shift.morning => l.shiftMorning,
       Shift.evening => l.shiftEvening,
       Shift.night => l.shiftNight,
       Shift.off => l.shiftOff,
-      Shift.leave => l.shiftLeave,
+      Shift.leave => sick ? l.shiftSick : l.shiftLeave,
     };
 
 /// The roster's shift pill: gold morning, blue evening, navy night, hatched
@@ -81,29 +83,37 @@ class ShiftChip extends StatelessWidget {
                 painter: HatchPainter(shift == Shift.leave ? const Color(0x2EB4521C) : const Color(0x21967D5A)),
               ),
             ),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (icon != null) ...[
-                  HIconView(icon, size: fontSize, color: fg, stroke: 2.4),
-                  SizedBox(width: fontSize * .42),
-                ],
-                Flexible(
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Ht.sans(fontSize, weight: shift.works ? 650 : 550, color: fg),
-                  ),
+          // A narrow chip (the week grid in a small window) keeps the word
+          // and gives up the icon; a short word then shrinks a little
+          // rather than being cut ("Mo…"). Long position names still end
+          // in an ellipsis.
+          LayoutBuilder(builder: (context, box) {
+            final tight = box.maxWidth < 86;
+            final row = Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null && !tight) ...[
+                HIconView(icon, size: fontSize, color: fg, stroke: 2.4),
+                SizedBox(width: fontSize * .42),
+              ],
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ht.sans(fontSize, weight: shift.works ? 650 : 550, color: fg),
                 ),
-                if (overtime > 0) ...[
-                  const SizedBox(width: 4),
-                  Text('+$overtime', style: Ht.sans(fontSize * .85, weight: 750, color: Hc.terra)),
-                ],
-              ]),
-            ),
-          ),
+              ),
+              if (overtime > 0) ...[
+                const SizedBox(width: 4),
+                Text('+$overtime', style: Ht.sans(fontSize * .85, weight: 750, color: Hc.terra)),
+              ],
+            ]);
+            return Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: tight ? 5 : 6),
+                child: text.length <= 10 ? FittedBox(fit: BoxFit.scaleDown, child: row) : row,
+              ),
+            );
+          }),
         ]),
       ),
     );

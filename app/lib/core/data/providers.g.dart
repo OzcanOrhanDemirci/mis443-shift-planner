@@ -8,6 +8,60 @@ part of 'providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The device's preferences, read once at start (main.dart); null in tests
+/// that build the app without them.
+
+@ProviderFor(devicePrefs)
+final devicePrefsProvider = DevicePrefsProvider._();
+
+/// The device's preferences, read once at start (main.dart); null in tests
+/// that build the app without them.
+
+final class DevicePrefsProvider
+    extends
+        $FunctionalProvider<
+          SharedPreferences?,
+          SharedPreferences?,
+          SharedPreferences?
+        >
+    with $Provider<SharedPreferences?> {
+  /// The device's preferences, read once at start (main.dart); null in tests
+  /// that build the app without them.
+  DevicePrefsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'devicePrefsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$devicePrefsHash();
+
+  @$internal
+  @override
+  $ProviderElement<SharedPreferences?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SharedPreferences? create(Ref ref) {
+    return devicePrefs(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SharedPreferences? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SharedPreferences?>(value),
+    );
+  }
+}
+
+String _$devicePrefsHash() => r'ba53788ad90a9a94ea6c3b590c98c3beb58f7df3';
 
 @ProviderFor(backend)
 final backendProvider = BackendProvider._();
@@ -48,7 +102,7 @@ final class BackendProvider
   }
 }
 
-String _$backendHash() => r'51df9240ac2af3b1b922a6bb4da3fbdebd8842b8';
+String _$backendHash() => r'1659a8b7d111e3548b0a1c3e2250f61c52e79f52';
 
 @ProviderFor(Auth)
 final authProvider = AuthProvider._();
@@ -610,6 +664,64 @@ final class PublishedScheduleProvider
 }
 
 String _$publishedScheduleHash() => r'1036c9efb083398be926dbc6c5b3029af416b716';
+
+/// Approved absences that are the person's own sick leave, as
+/// "employee id|yyyy-mm-dd". The plan stores every approved absence as the
+/// same leave cell; why it was given is on the request. Only these cells
+/// read "Rapor", any other approved absence reads "İzin". A viewer who
+/// cannot see a colleague's request sees "İzin", which is all they need.
+
+@ProviderFor(sickLeaves)
+final sickLeavesProvider = SickLeavesProvider._();
+
+/// Approved absences that are the person's own sick leave, as
+/// "employee id|yyyy-mm-dd". The plan stores every approved absence as the
+/// same leave cell; why it was given is on the request. Only these cells
+/// read "Rapor", any other approved absence reads "İzin". A viewer who
+/// cannot see a colleague's request sees "İzin", which is all they need.
+
+final class SickLeavesProvider
+    extends $FunctionalProvider<Set<String>, Set<String>, Set<String>>
+    with $Provider<Set<String>> {
+  /// Approved absences that are the person's own sick leave, as
+  /// "employee id|yyyy-mm-dd". The plan stores every approved absence as the
+  /// same leave cell; why it was given is on the request. Only these cells
+  /// read "Rapor", any other approved absence reads "İzin". A viewer who
+  /// cannot see a colleague's request sees "İzin", which is all they need.
+  SickLeavesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sickLeavesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sickLeavesHash();
+
+  @$internal
+  @override
+  $ProviderElement<Set<String>> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Set<String> create(Ref ref) {
+    return sickLeaves(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Set<String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Set<String>>(value),
+    );
+  }
+}
+
+String _$sickLeavesHash() => r'5bca526da6f9d17fe48bfce7029ba4ac70a4c9f0';
 
 /// Season overtime per employee before the active week: published plans of
 /// earlier weeks plus hand-entered overtime (overtime_log).

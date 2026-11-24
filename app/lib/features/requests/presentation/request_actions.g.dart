@@ -50,7 +50,7 @@ final class RequestActionsProvider
   }
 }
 
-String _$requestActionsHash() => r'f33b3edb9752e5ceeb4c6349893c2ccdcb0868ea';
+String _$requestActionsHash() => r'd752d4b0cca9ed33e2c340f269ebf013661940ac';
 
 /// The request flow: message -> /parse-request -> rule check and repair
 /// proposal -> (swap: counterpart accepts) -> manager approves, which

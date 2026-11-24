@@ -184,13 +184,18 @@ class _EngineNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final cov = view.coverage;
-    final (under, peak) = cov.understaffedHours();
+    final m = view.schedule.evaluation;
+    // The week's figures come from the evaluation stored with this plan
+    // version, the one Raporlar reads; the app's own count only stands in
+    // for a version that has none.
+    final (under, peak) = m == null
+        ? cov.understaffedHours()
+        : (m.m('understaffed_hours').round(), m.m('understaffed_peak_hours').round());
     final info = view.schedule.solverInfo;
     final solver = '${info['solver'] ?? 'memetic_ga'}';
     // the product's solver: the memetic GA now, the plain GA in older plans
     final genetic = solver == 'memetic_ga' || solver == 'ga';
     final runtime = (info['runtime_s'] as num?)?.toDouble();
-    final m = view.schedule.evaluation;
     final quote = under == 0 ? l.noteQuoteFull : l.noteQuoteGap(under, peak);
     final body = StringBuffer();
     body.write(genetic || solver == 'hand'
