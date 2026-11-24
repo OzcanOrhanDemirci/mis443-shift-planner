@@ -691,7 +691,7 @@ class L10nEn extends L10n {
 
   @override
   String get composerHintAndroid =>
-      'In WhatsApp long-press the message, tap Share and pick Vardiya; the text lands here. Or type it.';
+      'In WhatsApp long-press the message, tap Share and pick this app; the text lands here. Or type it.';
 
   @override
   String get composerHintDesktop =>

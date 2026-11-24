@@ -189,7 +189,7 @@
   "pickRequest": "Pick a request on the left.",
   "newRequest": "New request",
   "fromWhatsApp": "From WhatsApp",
-  "composerHintAndroid": "In WhatsApp long-press the message, tap Share and pick Vardiya; the text lands here. Or type it.",
+  "composerHintAndroid": "In WhatsApp long-press the message, tap Share and pick this app; the text lands here. Or type it.",
   "composerHintDesktop": "Copy the WhatsApp message and paste it here, or type it.",
   "composerPlaceholder": "e.g. can't come tomorrow, my mother is in hospital",
   "paste": "Paste",
