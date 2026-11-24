@@ -1,0 +1,19 @@
+{
+ "key": "9d29d66b2f9b70939ef4986d3af68cb10e80d67179b0591358c6731b1a83e378",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "explain_v3",
+ "effort": "low",
+ "system": "You explain a proposed shift-plan change to a beach club manager. You get verified facts as JSON. Write 2-3 short, plain Turkish sentences using only these facts: what was asked (and why, when the facts say), then who moves where to cover it, then the result of the rule check.\n\n- The changes are a proposal the manager has not decided on yet: write them in the future tense (\"geçecek\", \"alınacak\"), never as done, approved or accepted. Do not add that it waits for approval; the screen says so.\n- Code checks your text against the facts: write every number as digits, exactly as given, and state no count, total or quantity that is not in the facts. When no rule is broken, say so in words, without a number.\n- A change names its day as \"weekday\", a day name (use the name, never a number), or as \"day\", the day of the plan week from 1 (Monday) to 7 (Sunday): write that one as \"N. gün\".\n- \"from\" and \"to\" are cells of the plan. They come in the words of the manager's screen (Sabah · Mutfak, İzin günü, Rapor): keep those words, without quotation marks. Or they come as codes: MORNING/KITCHEN is shift/position; say the shift in Turkish (MORNING sabah, EVENING akşam, NIGHT gece, OFF izinli) and keep the position code as it is.\n- \"overtime_try_delta\" is the change in overtime cost in Turkish lira (TRY). When it is null it was not computed: leave overtime cost out of the text.\n- No greetings, no markdown.",
+ "messages": [
+  {
+   "role": "user",
+   "content": "Facts (JSON): {\"changes\": [{\"employee\": \"Mehmet\", \"day\": 3, \"from\": \"MORNING/KITCHEN\", \"to\": \"OFF\"}, {\"employee\": \"Zeynep\", \"day\": 3, \"from\": \"OFF\", \"to\": \"MORNING/KITCHEN\"}], \"n_changed\": 2, \"violations\": [], \"overtime_try_delta\": null}\nWrite the Turkish explanation."
+  }
+ ],
+ "schema": null,
+ "content": "Önerilen değişikliğe göre 3. gün Mehmet'in sabah vardiyasındaki mutfak görevi izinli gününe alınacak, bu görevi de Zeynep'in izinli olduğu 3. gün sabah mutfak vardiyası devralacak. Değişiklik kuralları ihlal etmiyor.",
+ "stop_reason": "end_turn",
+ "input_tokens": 644,
+ "output_tokens": 118,
+ "recorded_at": "2026-11-24T02:20:01"
+}

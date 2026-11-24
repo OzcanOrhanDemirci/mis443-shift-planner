@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+import json
+
 import numpy as np
 import pytest
 
@@ -508,6 +510,19 @@ def test_template_explanation_content():
              "n_changed": 1, "violations": []}
     text = template_explanation(facts)
     assert "Can" in text and "Yeni kural ihlali yok" in text
+    assert text.startswith("Can, 6. gün: MORNING → OFF.")
+
+
+def test_template_explanation_names_the_day_the_app_sends():
+    # the app sends the day's name and the cells in the words of its screen
+    facts = {"changes": [{"employee": "Merve", "weekday": "Cumartesi",
+                          "from": "Sabah · Karşılama", "to": "Rapor"}]}
+    assert template_explanation(facts) == (
+        "Merve, Cumartesi: Sabah · Karşılama → Rapor. Yeni kural ihlali yok.")
+    mock = MockLLM()
+    reply = mock.chat([{"role": "system", "content": "explanation"},
+                       {"role": "user", "content": "Facts (JSON): " + json.dumps(facts)}])
+    assert reply.content.startswith("Merve, Cumartesi: Sabah · Karşılama → Rapor.")
 
 
 # ------------------------------------------------------------------ agent
