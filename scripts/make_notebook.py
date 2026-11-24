@@ -90,7 +90,8 @@ except ImportError:
 import numpy as np
 import matplotlib.pyplot as plt
 import shiftplanner
-print("engine:", pathlib.Path(shiftplanner.__file__).parent)
+_pkg = pathlib.Path(shiftplanner.__file__).resolve().parent
+print("engine:", _pkg.relative_to(ROOT).as_posix() if _pkg.is_relative_to(ROOT) else _pkg)
 """)
 
 code(r"""

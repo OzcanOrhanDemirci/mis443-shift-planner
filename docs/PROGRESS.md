@@ -513,6 +513,13 @@ Done:
   the two MockLLM pipeline rows): `results/experiments.csv` and its run
   record. `scripts/summarize_results.py` prints every table of
   `docs/results.md`.
+- The committed file is the second full run, on engine commit `90ec159`
+  (100 minutes), made after the two fixes of D32. Against the first run
+  (commit `a0f4e2e`) it differs, timings aside, only where the fixes
+  reach: CP-SAT's week-start plans have 0 hard violations (4 before),
+  its realized weeks 2 (3 before, 1.0% of weeks instead of 1.5%), and
+  the MockLLM pipeline row falls back to the explanation template 7
+  times (106 before). Every other cell is identical.
 - Real model: 130 recorded replies in `data/llm_cache/` (120 message
   parses with the tuned prompt, 5 explanations, 3 LLM-only weeks, 2 for
   the notebook's walkthrough). `scripts/summarize_llm.py` prints the

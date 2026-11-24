@@ -1,7 +1,7 @@
 {
-  "commit": "a0f4e2e59816f47f3c7364e2aa98736f42e0f5aa",
+  "commit": "90ec1595c24fb4eb9e5448a81178198d2de2c1b4",
   "uncommitted_engine_changes": false,
-  "command": "python run_experiments.py --weeks 200",
+  "command": "python run_experiments.py --weeks 200 --out <scratch>/experiments.csv",
   "n_weeks": 200,
   "seeds": [
     10000,
@@ -28,8 +28,8 @@
   "platform": "Windows-11-10.0.26300-SP0",
   "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
   "numpy": "2.5.5",
-  "duration_s": 5949.2,
+  "duration_s": 5980.0,
   "resumed_from_journal": false,
-  "generated_at": "2026-11-23T17:59:10",
+  "generated_at": "2026-11-23T23:03:28",
   "ortools": "9.15.6755"
 }

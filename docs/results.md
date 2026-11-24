@@ -29,10 +29,14 @@ Neither needs a key.
 - **Soft cost** is the full objective without the 1,000,000 TRY penalty per
   hard violation. Hard violations are counted on their own, because one
   penalty would drown every other number in an average.
-- The run took 99 minutes on one desktop PC (engine commit `a0f4e2e`, Python
-  3.14, OR-Tools 9.15). Every row repeats from its seed; four weeks were run
-  again on the merged code and matched the file in every column but the
-  timings.
+- The run took 100 minutes on one desktop PC (engine commit `90ec159`, Python
+  3.14, OR-Tools 9.15). Every row repeats from its seed. This is the second
+  full run: two defects were found while the results were written up (CP-SAT
+  wrote a leave on a day after the season had closed, which broke H3 in four
+  of its week-start plans; the explanation check rejected correct texts that
+  quoted a number from inside a fact), both were fixed and all 200 weeks were
+  run again on the fixed code. Apart from the timings, the two runs differ
+  only in the cells those two fixes touch.
 
 ```bash
 engine/.venv/Scripts/python scripts/run_experiments.py --weeks 200   # about 100 minutes
@@ -45,11 +49,11 @@ engine/.venv/Scripts/python scripts/summarize_llm.py                 # the real-
 | Planner | Full evaluator, TRY/week | Gap to CP-SAT | On CP-SAT's own terms, TRY/week | Gap to CP-SAT | Solve time, s |
 |---|---|---|---|---|---|
 | Greedy | 172,054 ± 35,407 | +456.9% | 167,666 ± 32,835 | +607.8% | 0.00 |
-| Hill climbing | 63,779 ± 18,448 | +106.4% | 59,617 ± 15,997 | +151.7% | 1.66 |
-| Simulated annealing | 84,068 ± 32,301 | +172.1% | 78,307 ± 30,024 | +230.6% | 1.72 |
-| GA | 56,978 ± 19,453 | +84.4% | 52,682 ± 16,721 | +122.4% | 3.65 |
-| **Memetic GA** | **38,677 ± 16,293** | **+25.2%** | 34,669 ± 13,616 | +46.4% | 3.78 (max 8.1) |
-| CP-SAT (reference) | 30,894 ± 13,339 | 0 | 23,688 ± 10,194 | 0 | 9.41 (max 18.1) |
+| Hill climbing | 63,779 ± 18,448 | +106.4% | 59,617 ± 15,997 | +151.7% | 1.67 |
+| Simulated annealing | 84,068 ± 32,301 | +172.1% | 78,307 ± 30,024 | +230.6% | 1.71 |
+| GA | 56,978 ± 19,453 | +84.4% | 52,682 ± 16,721 | +122.4% | 3.62 |
+| **Memetic GA** | **38,677 ± 16,293** | **+25.2%** | 34,669 ± 13,616 | +46.4% | 3.76 (max 4.9) |
+| CP-SAT (reference) | 30,894 ± 13,339 | 0 | 23,688 ± 10,194 | 0 | 9.62 (max 19.9) |
 
 Mean ± standard deviation over the 200 weeks.
 
@@ -83,7 +87,7 @@ search and a 60 s limit, which repeats exactly.
 | Simulated annealing | 79,167 ± 31,930 | 1.0% | 99.6 | 36.9 | 17.7 | 48.7 (max 51) |
 | GA | 67,220 ± 25,440 | 2.0% | 96.5 | 35.7 | 18.1 | 47.6 (max 51) |
 | **Memetic GA** | **61,101 ± 26,733** | 2.5% | 87.3 | 32.8 | 17.1 | 48.1 (max 51) |
-| CP-SAT (reference) | 52,678 ± 26,732 | 1.5% | 70.3 | 26.6 | 16.3 | 48.3 (max 51) |
+| CP-SAT (reference) | 52,678 ± 26,732 | 1.0% | 70.3 | 26.6 | 16.3 | 48.3 (max 51) |
 
 - Against today's practice the memetic GA's week costs **245,847 TRY less
   (80%)** in the study's own TRY terms, and it is the cheaper week in 200 of
@@ -136,7 +140,7 @@ memetic GA's weeks (62% today), and nobody passes 51 (58 today).
 
 The checker is strict: H3 asks for exactly one day off in a full week.
 
-- **Week-start plans:** none of the search methods published a plan with a
+- **Week-start plans:** no planner, CP-SAT included, published a plan with a
   hard violation in 200 weeks.
 - **Realized weeks, 2 to 5 in 200 for every planner** (memetic GA: 5). All of
   them are the same case, traced week by week: a sick call arrives the evening
@@ -146,11 +150,6 @@ The checker is strict: H3 asks for exactly one day off in a full week.
   taken. The checker counts it under H3. Nobody loses a day off; the stand-in
   gets an extra one. In the app such a repair is not published by itself: it
   goes to the manager with the rule and the name.
-- **CP-SAT, 4 week-start plans:** all in the season's last, shortened week. An
-  approved leave falls on a day after the season has closed and CP-SAT writes
-  it into its plan as a leave, which the checker rejects on a closed day. The
-  repair overwrites it in three of the four weeks. It is a labelling slip of
-  the reference model, left as measured.
 
 ## 3. The language model
 
@@ -231,7 +230,7 @@ question. That is an observation on ten questions, not a measurement.
 
 | Expected in the proposal | Measured |
 |---|---|
-| No legal violations in published plans | Held for the week-start plans of every search method (0 in 200 weeks). After disruptions 5 of 200 memetic GA weeks end with the "two days off" case above, which goes to the manager instead of being published. |
+| No legal violations in published plans | Held for the week-start plans of every planner (0 in 200 weeks). After disruptions 5 of 200 memetic GA weeks end with the "two days off" case above, which goes to the manager instead of being published. |
 | Lower overtime cost than today | **Not held.** Recorded overtime rises from 6.8 to 13.8 hours a week and real money by about 1,872 TRY a week. Today's practice is cheap in cash because its extra hours are few and unrecorded. |
 | Better peak-hour coverage than today | Held: 72.0 → 32.8 understaffed peak hours a week. |
 | A GA close to the exact optimum in seconds | **Not held for the plain GA** (+84%). The memetic GA is within 25% in about four seconds: closer, not close. |
