@@ -438,10 +438,15 @@ class SegPills<T> extends StatelessWidget {
                 ? const [BoxShadow(color: Color(0x40281905), offset: Offset(0, 2), blurRadius: 6, spreadRadius: -2)]
                 : null,
           ),
-          child: Text(it.$2,
-              maxLines: 1,
-              style: Ht.sans(height * .44,
-                  weight: on ? 650 : 450, color: on ? (dark ? Hc.cream : Hc.ink) : Hc.ink2)),
+          // a label wider than its pill (a long word in another language)
+          // shrinks to fit instead of being cut
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(it.$2,
+                maxLines: 1,
+                style: Ht.sans(height * .44,
+                    weight: on ? 650 : 450, color: on ? (dark ? Hc.cream : Hc.ink) : Hc.ink2)),
+          ),
         ),
       );
       return expand ? Expanded(child: child) : child;
