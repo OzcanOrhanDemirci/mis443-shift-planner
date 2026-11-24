@@ -175,8 +175,42 @@ Response: `ParsedRequest` (below). The raw message text is never echoed.
 
 ## POST /explain (any user)
 
-Body: `{"facts": {...}}` (repair diff + violation summary).
-Response: `{"text": "...", "used_template_fallback": false}`.
+Body: `{"facts": {...}}` plus the business data. The facts are what the text
+may say; nothing else reaches the model. The app sends them in the words of
+its screen, so the text reads like the table above it:
+
+```json
+{"facts": {
+  "request": {"employee": "Deniz", "wants": "Gelemeyecek", "with": "Tolga",
+              "weekday": "Pazar", "reason": "aile"},
+  "changes": [
+    {"employee": "Deniz", "weekday": "Pazar", "from": "Akşam · Bar", "to": "İzin"},
+    {"employee": "Mehmet", "weekday": "Pazar", "from": "İzin günü",
+     "to": "Akşam · Bar (+3 saat)"}
+  ],
+  "rule_check": "kural ihlali yok"
+}}
+```
+
+- `request`: who asked for what; `with` only for a swap, `weekday` and
+  `reason` when the message gave them.
+- `changes`: one entry per changed cell. `weekday` is the day's name; `from`
+  and `to` are the cells as the screen shows them (a weekly day off as
+  "İzin günü", an approved absence as "İzin", the person's own sick leave as
+  "Rapor", overtime as "(+3 saat)").
+- `rule_check`: a phrase, sent when no rule is broken (never a zero count).
+  Otherwise `violations`: the messages of the broken rules, at most five.
+
+The engine's own experiments send the same `changes` with `day` (1 to 7, the
+day of the plan week) in place of `weekday` and cells as codes
+(`MORNING/KITCHEN+1h`, `OFF`), and may add `overtime_try_delta`; both forms
+are accepted.
+
+Response: `{"text": "...", "used_template_fallback": false}`. Every number in
+the model's text must appear in the facts; when one does not, or the model is
+unavailable, the text is the template instead ("Merve, Cumartesi: Sabah ·
+Karşılama → İzin. Yeni kural ihlali yok.") and `used_template_fallback` is
+true.
 
 ## POST /agent (manager)
 
