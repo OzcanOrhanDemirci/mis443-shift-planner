@@ -195,8 +195,12 @@ void main() {
     await clearTestWeek();
     addTearDown(clearTestWeek);
 
-    // A session kept from an earlier run would skip the sign-in screen.
-    await (await SharedPreferences.getInstance()).remove('pb_auth');
+    // A session kept from an earlier run would skip the sign-in screen, and
+    // a kept English choice would show other texts than the Turkish ones
+    // this run looks for.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('pb_auth');
+    await prefs.remove('locale');
     await app.main();
     await signIn(t, manager);
 
@@ -224,7 +228,7 @@ void main() {
     // Put the rest day back, then publish.
     await tapOn(t, find.ancestor(of: find.text('!'), matching: find.byType(GestureDetector)).first);
     await waitFor(t, find.text('Uygula ve kontrol et'));
-    await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('İzin')).first);
+    await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('İzin günü')).first);
     await t.pump(const Duration(milliseconds: 300));
     await tapText(t, 'Uygula ve kontrol et');
     await waitGone(t, find.text('!'));
