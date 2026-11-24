@@ -18,7 +18,8 @@ model's key lives on the server.
 | Employee | my week, my hours and requests, the published plan, who is where, swaps waiting for my answer |
 
 Screenshots of every screen at phone size are in
-[`screenshots/phone/`](screenshots/phone/). The interface is Turkish, with
+[`screenshots/phone/`](screenshots/phone/), taken in the English interface
+(the staff's own messages stay Turkish). The interface is Turkish, with
 English as a second language in the account menu.
 
 ## Run it
