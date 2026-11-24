@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
+import '../util/lang.dart';
 import 'backend.dart';
 
 /// PocketBase records (plan §11) and the engine's HTTP API (docs/api.md).
@@ -477,7 +478,7 @@ class PbBackend implements Backend {
               body: jsonEncode(body))
           .timeout(const Duration(seconds: 90));
     } catch (_) {
-      throw const BackendError('Planlama motoruna ulaşılamadı.');
+      throw BackendError(AppLang.l10n.errEngineUnreachable);
     }
     return _decode(res);
   }
@@ -488,7 +489,7 @@ class PbBackend implements Backend {
       res = await http.get(_engine.resolve(path),
           headers: {'Authorization': 'Bearer ${pb.authStore.token}'}).timeout(const Duration(seconds: 30));
     } catch (_) {
-      throw const BackendError('Planlama motoruna ulaşılamadı.');
+      throw BackendError(AppLang.l10n.errEngineUnreachable);
     }
     return _decode(res);
   }
@@ -501,14 +502,13 @@ class PbBackend implements Backend {
         final d = jsonDecode(body);
         if (d is Map && d['detail'] != null) msg = '${d['detail']}';
       } catch (_) {}
+      final l = AppLang.l10n;
       throw BackendError(switch (res.statusCode) {
-        401 => 'Oturumun süresi dolmuş, yeniden giriş yap.',
-        403 => 'Bu işlem yalnız yöneticiye açık.',
+        401 => l.errSessionExpired,
+        403 => l.errManagerOnly,
         // The service's own limits, said in the app's words.
-        429 => msg.contains('solve')
-            ? 'Bu saat için plan oluşturma sınırına ulaşıldı. Biraz sonra yeniden dene.'
-            : 'Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.',
-        _ => 'Motor hatası (${res.statusCode}): $msg',
+        429 => msg.contains('solve') ? l.errSolveLimit : l.errLlmLimit,
+        _ => l.errEngine(res.statusCode, msg),
       }, status: res.statusCode);
     }
     return (jsonDecode(body) as Map).cast<String, dynamic>();
@@ -549,24 +549,28 @@ class PbBackend implements Backend {
         'message': message,
         'sender': sender,
         'sent_at': sentAt.toIso8601String().split('.').first,
+        // the English interface gets its clarification question in English
+        if (AppLang.en) 'lang': 'en',
       }));
 
   @override
   Future<String> explain(Map<String, dynamic> facts) async {
-    final j = await _enginePost('explain', {'facts': facts});
+    final j = await _enginePost('explain', {'facts': facts, if (AppLang.en) 'lang': 'en'});
     return j['text'] as String? ?? '';
   }
 
   BackendError _err(ClientException e) {
-    if (e.statusCode == 0) return const BackendError('Sunucuya ulaşılamadı. Bağlantını kontrol et.');
+    final l = AppLang.l10n;
+    if (e.statusCode == 0) return BackendError(l.errServerUnreachable);
     final msg = e.response['message'];
     return BackendError(switch (e.statusCode) {
-      400 when '$msg'.contains('authenticate') => 'E-posta ya da parola yanlış.',
-      // The server words its refusals in English; the screen stays Turkish.
-      400 => 'İstek reddedildi. Girdiğin bilgileri kontrol et.',
-      403 => 'Bu işlem için yetkin yok.',
-      404 => 'Kayıt bulunamadı.',
-      _ => 'Sunucu hatası (${e.statusCode}).',
+      400 when '$msg'.contains('authenticate') => l.errWrongLogin,
+      // The server words its refusals in English; the screen says them in
+      // its own language.
+      400 => l.errBadRequest,
+      403 => l.errForbidden,
+      404 => l.errNotFound,
+      _ => l.errServer(e.statusCode),
     }, status: e.statusCode);
   }
 }

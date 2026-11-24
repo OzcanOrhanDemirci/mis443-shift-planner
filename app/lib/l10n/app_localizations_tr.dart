@@ -1195,4 +1195,70 @@ class L10nTr extends L10n {
   @override
   String get signInLede =>
       'Ekipten gelen mesajları dil modeli anlar, genetik algoritma haftayı kurar, kural denetçisi her vardiyayı kontrol eder. Onay her zaman yöneticide.';
+
+  @override
+  String get errEngineUnreachable => 'Planlama motoruna ulaşılamadı.';
+
+  @override
+  String get errSessionExpired => 'Oturumun süresi dolmuş, yeniden giriş yap.';
+
+  @override
+  String get errManagerOnly => 'Bu işlem yalnız yöneticiye açık.';
+
+  @override
+  String get errSolveLimit =>
+      'Bu saat için plan oluşturma sınırına ulaşıldı. Biraz sonra yeniden dene.';
+
+  @override
+  String get errLlmLimit =>
+      'Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.';
+
+  @override
+  String errEngine(int code, String msg) {
+    return 'Motor hatası ($code): $msg';
+  }
+
+  @override
+  String get errServerUnreachable =>
+      'Sunucuya ulaşılamadı. Bağlantını kontrol et.';
+
+  @override
+  String get errWrongLogin => 'E-posta ya da parola yanlış.';
+
+  @override
+  String get errBadRequest =>
+      'İstek reddedildi. Girdiğin bilgileri kontrol et.';
+
+  @override
+  String get errForbidden => 'Bu işlem için yetkin yok.';
+
+  @override
+  String get errNotFound => 'Kayıt bulunamadı.';
+
+  @override
+  String errServer(int code) {
+    return 'Sunucu hatası ($code).';
+  }
+
+  @override
+  String get errNoSession => 'Oturum yok.';
+
+  @override
+  String get errPlanChanged =>
+      'Plan bu arada değişti. Talep yeni plana göre yeniden kontrol edildi; sonucu görüp yeniden onayla.';
+
+  @override
+  String get navFloorsShort => 'Kim nerede';
+
+  @override
+  String get floorUpShort => 'Üst kat';
+
+  @override
+  String get floorMidShort => 'Orta kat';
+
+  @override
+  String get floorLowShort => 'Alt kat';
+
+  @override
+  String get hoursAbbr => 's';
 }

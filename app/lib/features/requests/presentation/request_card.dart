@@ -314,7 +314,7 @@ String diffCell(L10n l, ClubConfig club, String code, {bool sick = false, bool f
   final plus = pos.indexOf('+');
   if (plus >= 0) {
     final h = pos.substring(plus + 1).replaceAll('h', '');
-    ot = forText ? ' (+$h ${l.hoursUnit})' : ' +$h s';
+    ot = forText ? ' (+$h ${l.hoursUnit})' : ' +$h ${l.hoursAbbr}';
     pos = pos.substring(0, plus);
   }
   final name = shift == Shift.morning ? l.shiftMorning : (shift == Shift.evening ? l.shiftEvening : l.shiftNight);

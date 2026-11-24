@@ -2,6 +2,8 @@
 /// plus the schedule record that stores a plan version.
 library;
 
+import '../../../core/util/lang.dart';
+
 enum Shift {
   morning('MORNING'),
   evening('EVENING'),
@@ -160,6 +162,9 @@ class Violation {
   final String messageEn;
 
   bool get legal => category == 'legal';
+
+  /// The message in the language on screen.
+  String get message => AppLang.en && messageEn.isNotEmpty ? messageEn : messageTr;
 
   factory Violation.fromJson(Map<String, dynamic> j) => Violation(
         rule: j['rule'] as String? ?? '?',

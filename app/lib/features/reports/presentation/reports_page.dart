@@ -210,7 +210,7 @@ class ReportsPage extends ConsumerWidget {
                                 color: Hc.navy,
                               ),
                               const SizedBox(height: 8),
-                              Text('${s.weekStart.day}.${two(s.weekStart.month)}', style: Ht.mono(10, spacing: 0)),
+                              Text(dayMonthShort(s.weekStart), style: Ht.mono(10, spacing: 0)),
                             ],
                           ),
                         ),

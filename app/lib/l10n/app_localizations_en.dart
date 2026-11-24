@@ -178,7 +178,7 @@ class L10nEn extends L10n {
   String get ownerLower => 'owner';
 
   @override
-  String get gapLower => 'short';
+  String get gapLower => 'short-staffed';
 
   @override
   String get floorUp => 'Upper floor';
@@ -193,7 +193,7 @@ class L10nEn extends L10n {
   String get floorUpPlaces => 'reception · security · grounds · office';
 
   @override
-  String get floorMidPlaces => 'restaurant · bar · kitchen · evening register';
+  String get floorMidPlaces => 'restaurant · bar · kitchen · register';
 
   @override
   String get floorLowPlaces => 'beach · loungers · morning register';
@@ -257,17 +257,35 @@ class L10nEn extends L10n {
 
   @override
   String leadViolations(int n) {
-    return 'The plan breaks $n rules.';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'The plan breaks $n rules.',
+      one: 'The plan breaks 1 rule.',
+    );
+    return '$_temp0';
   }
 
   @override
   String leadShort(int n, String where) {
-    return '$n shifts are short of staff ($where)';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n shifts are short of staff ($where)',
+      one: '1 shift is short of staff ($where)',
+    );
+    return '$_temp0';
   }
 
   @override
   String leadOwner(int n) {
-    return 'the owner covers the register on $n shifts';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'the owner covers the register on $n shifts',
+      one: 'the owner covers the register on 1 shift',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -293,16 +311,28 @@ class L10nEn extends L10n {
 
   @override
   String statHoursNoOt(int n) {
-    return '$n people, no overtime';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people, no overtime',
+      one: '1 person, no overtime',
+    );
+    return '$_temp0';
   }
 
   @override
   String statHoursOt(int n) {
-    return '$n people on overtime';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people on overtime',
+      one: '1 person on overtime',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get statShort => 'Short shifts';
+  String get statShort => 'Short-staffed';
 
   @override
   String get statShortNone => 'every shift staffed';
@@ -321,7 +351,13 @@ class L10nEn extends L10n {
 
   @override
   String peopleOnFloors(int n) {
-    return '$n people on three floors';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people on three floors',
+      one: '1 person on three floors',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -346,7 +382,13 @@ class L10nEn extends L10n {
 
   @override
   String rosterSub(int n) {
-    return '$n people · the owner is not planned';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people · the owner is not planned',
+      one: '1 person · the owner is not planned',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -381,7 +423,13 @@ class L10nEn extends L10n {
 
   @override
   String peopleCount(int n) {
-    return '$n people';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people',
+      one: '1 person',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -470,7 +518,13 @@ class L10nEn extends L10n {
 
   @override
   String noteBodyViolations(int n) {
-    return 'The rule checker found $n violations, marked in the cells.';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'The rule checker found $n violations, marked in the cells.',
+      one: 'The rule checker found 1 violation, marked in its cell.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -515,7 +569,13 @@ class L10nEn extends L10n {
 
   @override
   String checkViolations(int n) {
-    return '$n rule violations';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n rule violations',
+      one: '1 rule violation',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -549,7 +609,7 @@ class L10nEn extends L10n {
   String get statusPending => 'Pending';
 
   @override
-  String get statusAwaitingCounterpart => 'Waiting for the colleague';
+  String get statusAwaitingCounterpart => 'Waiting for colleague';
 
   @override
   String get statusCounterpartAccepted => 'Colleague accepted';
@@ -558,7 +618,7 @@ class L10nEn extends L10n {
   String get statusAwaitingYou => 'Waiting for your answer';
 
   @override
-  String get statusYouAccepted => 'You accepted, waiting for the manager';
+  String get statusYouAccepted => 'Accepted · awaiting manager';
 
   @override
   String get statusYouDeclined => 'You declined';
@@ -756,7 +816,7 @@ class L10nEn extends L10n {
   String get firstPassword => 'Password (at least 8 characters)';
 
   @override
-  String get sampleBusinessName => 'Örnek Beach Club';
+  String get sampleBusinessName => 'Sample Beach Club';
 
   @override
   String get roleChef => 'Chef';
@@ -768,10 +828,10 @@ class L10nEn extends L10n {
   String get roleHr => 'HR · accounts';
 
   @override
-  String get roleNightWatch => 'Night watchman';
+  String get roleNightWatch => 'Night watch';
 
   @override
-  String get roleSecurity => 'Security · store';
+  String get roleSecurity => 'Security';
 
   @override
   String get momentNight => 'night';
@@ -799,7 +859,7 @@ class L10nEn extends L10n {
 
   @override
   String clarify(String q) {
-    return 'Question back: $q';
+    return 'Question to ask: $q';
   }
 
   @override
@@ -814,7 +874,13 @@ class L10nEn extends L10n {
 
   @override
   String checkCleanN(int n) {
-    return '$n cells change and all 15 rules hold.';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n cells change and all 15 rules hold.',
+      one: '1 cell changes and all 15 rules hold.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -944,7 +1010,13 @@ class L10nEn extends L10n {
 
   @override
   String staffN(int n) {
-    return '$n people';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people',
+      one: '1 person',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1001,7 +1073,13 @@ class L10nEn extends L10n {
 
   @override
   String weeksN(int n) {
-    return '$n weeks';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1141,7 +1219,7 @@ class L10nEn extends L10n {
   String get signIn => 'Sign in';
 
   @override
-  String get signUpManager => 'Manager sign-up';
+  String get signUpManager => 'Sign up';
 
   @override
   String get yourName => 'Your name';
@@ -1169,7 +1247,7 @@ class L10nEn extends L10n {
       'Loads a fictional 25-person team, three floors, the demand table and the rules; change them to your own later.';
 
   @override
-  String get createBusiness => 'Open the business';
+  String get createBusiness => 'Create business';
 
   @override
   String get sampleModeTitle => 'Sample mode';
@@ -1195,4 +1273,71 @@ class L10nEn extends L10n {
   @override
   String get signInLede =>
       'A language model reads the team\'s messages, a genetic algorithm builds the week and a rule checker checks every shift. The manager always approves.';
+
+  @override
+  String get errEngineUnreachable =>
+      'The planning engine could not be reached.';
+
+  @override
+  String get errSessionExpired => 'Your session has expired; sign in again.';
+
+  @override
+  String get errManagerOnly => 'Only the manager can do this.';
+
+  @override
+  String get errSolveLimit =>
+      'The plan-building limit for this hour is reached. Try again a little later.';
+
+  @override
+  String get errLlmLimit =>
+      'The language model\'s limit for today is reached. Try again tomorrow.';
+
+  @override
+  String errEngine(int code, String msg) {
+    return 'Engine error ($code): $msg';
+  }
+
+  @override
+  String get errServerUnreachable =>
+      'The server could not be reached. Check your connection.';
+
+  @override
+  String get errWrongLogin => 'Wrong email or password.';
+
+  @override
+  String get errBadRequest =>
+      'The request was refused. Check what you entered.';
+
+  @override
+  String get errForbidden => 'You are not allowed to do this.';
+
+  @override
+  String get errNotFound => 'Record not found.';
+
+  @override
+  String errServer(int code) {
+    return 'Server error ($code).';
+  }
+
+  @override
+  String get errNoSession => 'Not signed in.';
+
+  @override
+  String get errPlanChanged =>
+      'The plan changed in the meantime. The request was checked again against the new plan; look at the result and approve again.';
+
+  @override
+  String get navFloorsShort => 'Floors';
+
+  @override
+  String get floorUpShort => 'Upper';
+
+  @override
+  String get floorMidShort => 'Middle';
+
+  @override
+  String get floorLowShort => 'Lower';
+
+  @override
+  String get hoursAbbr => 'h';
 }

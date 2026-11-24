@@ -9,6 +9,7 @@ import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
 import '../config.dart';
+import '../util/lang.dart';
 import 'backend.dart';
 import 'fake_backend.dart';
 import 'pb_backend.dart';
@@ -78,7 +79,7 @@ Stream<String> recordChanges(Ref ref) => ref.watch(backendProvider).changes;
 @Riverpod(keepAlive: true)
 Future<Club> club(Ref ref) async {
   final s = ref.watch(authProvider);
-  if (s == null) throw const BackendError('Oturum yok.');
+  if (s == null) throw BackendError(AppLang.l10n.errNoSession);
   final b = ref.watch(backendProvider);
   final sub = b.changes.where((c) => c == 'employees').listen((_) => ref.invalidateSelf());
   ref.onDispose(sub.cancel);
@@ -230,16 +231,19 @@ class AppLocale extends _$AppLocale {
 
   @override
   Locale build() {
-    SharedPreferences.getInstance().then((p) {
-      final v = p.getString(_key);
-      if (v != null && v != state.languageCode) state = Locale(v);
-    });
-    return const Locale('tr');
+    // Read from the preferences loaded at start, so the first frame is
+    // already in the chosen language.
+    final saved = ref.watch(devicePrefsProvider)?.getString(_key);
+    final code = saved == 'en' ? 'en' : 'tr';
+    AppLang.code = code;
+    return Locale(code);
   }
 
   Future<void> toggle() async {
-    state = Locale(state.languageCode == 'tr' ? 'en' : 'tr');
-    (await SharedPreferences.getInstance()).setString(_key, state.languageCode);
+    final code = state.languageCode == 'tr' ? 'en' : 'tr';
+    AppLang.code = code;
+    state = Locale(code);
+    await (ref.read(devicePrefsProvider) ?? await SharedPreferences.getInstance()).setString(_key, code);
   }
 }
 

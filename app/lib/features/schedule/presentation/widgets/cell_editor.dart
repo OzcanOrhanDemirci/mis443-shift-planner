@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/data/backend.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/util/format.dart';
+import '../../../../core/util/lang.dart';
 import '../../../../core/widgets/hasir.dart';
 import '../../../../core/widgets/hicons.dart';
 import '../../../club/domain/club.dart';
@@ -72,7 +73,7 @@ class _CellEditorState extends State<_CellEditor> {
         if (widget.violations.isNotEmpty) ...[
           const SizedBox(height: 14),
           for (final v in widget.violations)
-            Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice('${v.rule} · ${v.messageTr}')),
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice('${v.rule} · ${v.message}')),
         ],
         const SizedBox(height: 18),
         Text(l.editShift, style: Ht.sans(13, weight: 650, color: Hc.ink2)),
@@ -83,7 +84,8 @@ class _CellEditorState extends State<_CellEditor> {
               onTap: () => setState(() => shift = s),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
-                width: s.works ? 92 : 122,
+                // wide enough for the English names ("Morning", "Approved leave")
+                width: s.works ? 104 : (s == Shift.leave && AppLang.en ? 146 : 122),
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
@@ -121,7 +123,7 @@ class _CellEditorState extends State<_CellEditor> {
           Row(children: [
             Expanded(child: Text(l.editOvertime, style: Ht.sans(13, weight: 650, color: Hc.ink2))),
             SegPills<int>(
-              items: [for (var i = 0; i <= cfg.otMaxDay; i++) (i, i == 0 ? '0' : '+$i s')],
+              items: [for (var i = 0; i <= cfg.otMaxDay; i++) (i, i == 0 ? '0' : '+$i ${l.hoursAbbr}')],
               value: ot,
               onChanged: (v) => setState(() => ot = v),
             ),

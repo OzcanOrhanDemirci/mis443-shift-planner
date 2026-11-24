@@ -31,7 +31,7 @@ List<NavItem> navItems(L10n l, Session? s, int openRequests) {
   if (s?.isManager ?? true) {
     return [
       NavItem('/plan', l.navPlan, l.navPlanShort, HIcon.calendar),
-      NavItem('/kim-nerede', l.navFloors, l.navFloors, HIcon.layers),
+      NavItem('/kim-nerede', l.navFloors, l.navFloorsShort, HIcon.layers),
       NavItem('/talepler', l.navRequests, l.navRequests, HIcon.chat, badge: openRequests),
       NavItem('/ekip', l.navTeam, l.navTeam, HIcon.people),
       NavItem('/raporlar', l.navReports, l.navReports, HIcon.chart),
@@ -40,7 +40,7 @@ List<NavItem> navItems(L10n l, Session? s, int openRequests) {
   return [
     NavItem('/haftam', l.navMyWeek, l.navMyWeek, HIcon.user),
     NavItem('/plan', l.navPlanShort, l.navPlanShort, HIcon.calendar),
-    NavItem('/kim-nerede', l.navFloors, l.navFloors, HIcon.layers),
+    NavItem('/kim-nerede', l.navFloors, l.navFloorsShort, HIcon.layers),
     NavItem('/talepler', l.navRequests, l.navRequests, HIcon.chat, badge: openRequests),
   ];
 }

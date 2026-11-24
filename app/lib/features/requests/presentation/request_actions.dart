@@ -1,11 +1,9 @@
-import 'dart:ui' show Locale;
-
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/data/backend.dart';
 import '../../../core/data/providers.dart';
 import '../../../core/util/format.dart';
-import '../../../l10n/app_localizations.dart';
+import '../../../core/util/lang.dart';
 import '../../schedule/domain/plan.dart';
 import '../domain/request.dart';
 import 'request_card.dart' show diffCell, intentName, isSickLeave, reasonName;
@@ -118,7 +116,7 @@ class RequestActions extends _$RequestActions {
     } else if (check != null) {
       final club = await ref.read(clubProvider.future);
       final emp = club.byId(r.employeeId);
-      final l = lookupL10n(ref.read(appLocaleProvider) ?? const Locale('tr'));
+      final l = AppLang.l10n;
       final p = r.parsed;
       final days = dayLong(l);
       final date = p == null || p.resolvedDates.isEmpty ? null : p.resolvedDates.first;
@@ -144,7 +142,7 @@ class RequestActions extends _$RequestActions {
           if (check.violations.isEmpty)
             'rule_check': l.factNoViolation
           else
-            'violations': [for (final v in check.violations.take(5)) v.messageTr],
+            'violations': [for (final v in check.violations.take(5)) v.message],
         });
         next = next.copyWith(explanation: text);
       } on BackendError {
@@ -258,8 +256,7 @@ class RequestActions extends _$RequestActions {
             state = RequestActionState(busyId: r.id, step: 'check');
             await _checkAndSave(r);
             ref.invalidate(requestsProvider);
-            state = const RequestActionState(
-                error: 'Plan bu arada değişti. Talep yeni plana göre yeniden kontrol edildi; sonucu görüp yeniden onayla.');
+            state = RequestActionState(error: AppLang.l10n.errPlanChanged);
             return;
           }
           final version = ofWeek.fold(0, (a, b) => a > b ? a : b) + 1;

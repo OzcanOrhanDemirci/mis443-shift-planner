@@ -494,7 +494,7 @@ class _FloorSheetState extends State<_FloorSheet> {
               ]),
               const SizedBox(height: 18),
               SegPills<Floor>(
-                items: [(Floor.up, l.floorUp), (Floor.mid, l.floorMid), (Floor.low, l.floorLow)],
+                items: [(Floor.up, l.floorUpShort), (Floor.mid, l.floorMidShort), (Floor.low, l.floorLowShort)],
                 value: floor,
                 onChanged: widget.setFloor,
                 dark: true,

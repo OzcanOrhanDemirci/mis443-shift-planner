@@ -573,7 +573,7 @@ class RequestDetail extends ConsumerWidget {
               else if (c.violations.isEmpty)
                 Notice(c.diff.isEmpty ? l.checkNoChange : l.checkCleanN(c.diff.length), error: false)
               else
-                for (final v in c.violations) Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice('${v.rule} · ${v.messageTr}')),
+                for (final v in c.violations) Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice('${v.rule} · ${v.message}')),
               if (c.diff.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 for (final d in c.diff)

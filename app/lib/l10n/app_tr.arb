@@ -701,5 +701,41 @@
   },
   "signInTitleA": "Hafta",
   "signInTitleB": "kendini kursun",
-  "signInLede": "Ekipten gelen mesajları dil modeli anlar, genetik algoritma haftayı kurar, kural denetçisi her vardiyayı kontrol eder. Onay her zaman yöneticide."
+  "signInLede": "Ekipten gelen mesajları dil modeli anlar, genetik algoritma haftayı kurar, kural denetçisi her vardiyayı kontrol eder. Onay her zaman yöneticide.",
+  "errEngineUnreachable": "Planlama motoruna ulaşılamadı.",
+  "errSessionExpired": "Oturumun süresi dolmuş, yeniden giriş yap.",
+  "errManagerOnly": "Bu işlem yalnız yöneticiye açık.",
+  "errSolveLimit": "Bu saat için plan oluşturma sınırına ulaşıldı. Biraz sonra yeniden dene.",
+  "errLlmLimit": "Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.",
+  "errEngine": "Motor hatası ({code}): {msg}",
+  "@errEngine": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      },
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "errServerUnreachable": "Sunucuya ulaşılamadı. Bağlantını kontrol et.",
+  "errWrongLogin": "E-posta ya da parola yanlış.",
+  "errBadRequest": "İstek reddedildi. Girdiğin bilgileri kontrol et.",
+  "errForbidden": "Bu işlem için yetkin yok.",
+  "errNotFound": "Kayıt bulunamadı.",
+  "errServer": "Sunucu hatası ({code}).",
+  "@errServer": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errNoSession": "Oturum yok.",
+  "errPlanChanged": "Plan bu arada değişti. Talep yeni plana göre yeniden kontrol edildi; sonucu görüp yeniden onayla.",
+  "navFloorsShort": "Kim nerede",
+  "floorUpShort": "Üst kat",
+  "floorMidShort": "Orta kat",
+  "floorLowShort": "Alt kat",
+  "hoursAbbr": "s"
 }

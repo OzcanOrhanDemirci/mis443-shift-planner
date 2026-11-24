@@ -6,6 +6,7 @@ library;
 import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
+import '../util/lang.dart';
 
 enum UserRole { manager, employee }
 
@@ -34,9 +35,19 @@ class Session {
 }
 
 class Club {
-  const Club({required this.id, required this.name, required this.config, required this.employees});
+  const Club({required this.id, required String name, required this.config, required this.employees})
+      : storedName = name;
   final String id;
-  final String name;
+
+  /// The business name as the record holds it.
+  final String storedName;
+
+  /// The name on screen. The sample club's placeholder name ("Örnek Beach
+  /// Club", written by the app at sign-up) is a word, not a name, so it
+  /// follows the language; a name the manager typed is shown as typed.
+  String get name => sampleNames.contains(storedName) ? AppLang.l10n.sampleBusinessName : storedName;
+
+  static const sampleNames = {'Örnek Beach Club', 'Sample Beach Club'};
   final ClubConfig config;
   final List<Employee> employees;
 
