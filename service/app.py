@@ -296,6 +296,17 @@ def _solver_params(solver, params: dict[str, float]) -> dict[str, Any]:
     return out
 
 
+def _evaluation(plan: Plan, ctx: WeekContext, scenario: Scenario) -> dict:
+    """The week's figures of a plan, in the one shape every endpoint returns.
+
+    /solve, /validate and /repair all answer with it, so a caller that stores
+    it with each plan version shows one set of numbers for that version.
+    """
+    ev = evaluate(plan, ctx, scenario)
+    return {"objective_try": ev.objective_try,
+            "breakdown": ev.breakdown, "metrics": ev.metrics}
+
+
 def _employee_name(scenario: Scenario, ref: str | None) -> str | None:
     """Events may name a person by staff record id or by display name."""
     if ref and ref in scenario.emp_index:
@@ -350,7 +361,8 @@ async def validate_plan(req: ValidateRequest, user: PBUser = Depends(require_use
     plan = _parse_plan(PlanIn(week_start=req.week_start, assignments=req.assignments), scenario)
     violations = validate(plan, ctx, scenario)
     return {"violations": [v.to_dict() for v in violations],
-            "n_violations": len(violations)}
+            "n_violations": len(violations),
+            "evaluation": _evaluation(plan, ctx, scenario)}
 
 
 @app.post("/repair")
@@ -377,6 +389,8 @@ async def repair(req: RepairRequest, user: PBUser = Depends(require_manager)):
         "n_changed": out.n_changed,
         "accepted": out.accepted,
         "violations": [v.to_dict() for v in out.violations],
+        # scored against the week as sent, not the repair's own bookkeeping
+        "evaluation": _evaluation(out.plan, _build_ctx(req.week, scenario), scenario),
     }
 
 

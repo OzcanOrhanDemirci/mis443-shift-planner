@@ -2,7 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/data/backend.dart';
 import '../../../core/data/providers.dart';
-import '../../requests/presentation/request_actions.dart' show approvedLeaves;
+import '../../requests/presentation/request_actions.dart' show weekContextOf;
 import '../domain/plan.dart';
 
 part 'plan_actions.g.dart';
@@ -25,22 +25,7 @@ class PlanActions extends _$PlanActions {
 
   Backend get _b => ref.read(backendProvider);
 
-  WeekContext _context(DateTime week) {
-    final season = ref.read(seasonOvertimeProvider);
-    final schedules = ref.read(schedulesProvider).value ?? const [];
-    // Rolling-rest input: the last six days of the previous week's plan.
-    final prev = schedules.where((s) => s.weekStart == week.subtract(const Duration(days: 7))).toList()
-      ..sort((a, b) => a.version.compareTo(b.version));
-    Map<String, List<int>>? tail;
-    if (prev.isNotEmpty) {
-      const codes = {Shift.off: 0, Shift.morning: 1, Shift.evening: 2, Shift.night: 3, Shift.leave: 4};
-      tail = {
-        for (final e in prev.last.plan.cells.entries) e.key: [for (final a in e.value.sublist(1)) codes[a.shift]!],
-      };
-    }
-    final leaves = approvedLeaves(ref.read(requestsProvider).value ?? const [], week, ref.read(clubProvider).value);
-    return WeekContext(weekStart: week, seasonOtSoFar: season, prevTail: tail, approvedLeaves: leaves);
-  }
+  WeekContext _context(DateTime week) => weekContextOf(ref, week);
 
   Future<void> solve(DateTime week) async {
     state = const PlanActionState(busy: PlanBusy.solving);
@@ -92,11 +77,13 @@ class PlanActions extends _$PlanActions {
     try {
       final plan = s.plan.replace(employeeId, day, next);
       final violations = await _b.validate(plan);
+      // The edited plan's own figures; the ones stored before are stale.
+      final evaluation = await _b.evaluate(_context(s.weekStart), plan);
       final base = s.published
           ? s.copyWith(status: ScheduleStatus.draft, version: s.version + 1)
           : s;
       final saved = await _b.saveSchedule(
-        base.copyWith(plan: plan, violations: violations),
+        base.copyWith(plan: plan, evaluation: evaluation, violations: violations),
         asNew: s.published,
       );
       await _b.audit('edit', saved.id, {

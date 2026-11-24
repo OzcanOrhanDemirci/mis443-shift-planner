@@ -384,6 +384,9 @@ class FakeBackend implements Backend {
   }
 
   @override
+  Future<Evaluation?> evaluate(WeekContext week, WeekPlan plan) async => null;
+
+  @override
   Future<RepairResult> repair(WeekContext week, WeekPlan plan, Map<String, dynamic> event) async {
     await _seed();
     await Future<void>.delayed(const Duration(milliseconds: 900));

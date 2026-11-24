@@ -108,6 +108,10 @@ def test_solve_and_validate_roundtrip(client, auth):
     r2 = client.post("/validate", json=plan, headers=auth)
     assert r2.status_code == 200
     assert r2.json()["n_violations"] == 0
+    # the same plan and week score the same wherever they are evaluated
+    r3 = client.post("/validate", json={**plan, "week": {"week_start": WEEK.isoformat()}},
+                     headers=auth)
+    assert r3.json()["evaluation"] == body["evaluation"]
 
 
 def test_repair_endpoint(client, auth):
@@ -123,6 +127,10 @@ def test_repair_endpoint(client, auth):
     assert r.status_code == 200
     body = r.json()
     assert "diff" in body and isinstance(body["n_changed"], int)
+    # the repaired plan comes with its own figures, the ones /validate gives
+    again = client.post("/validate", json={**body["plan"], "week": payload["week"]},
+                        headers=auth).json()
+    assert body["evaluation"] == again["evaluation"]
 
 
 def test_parse_request(client, auth):

@@ -161,6 +161,11 @@ abstract interface class Backend {
   // --- engine
   Future<SolveResult> solve(WeekContext week, {String method = 'memetic_ga', int seed = 0});
   Future<List<Violation>> validate(WeekPlan plan);
+
+  /// The week's figures of [plan] as the engine scores them: stored with
+  /// every plan version, so each screen shows that version's own numbers.
+  /// Null when there is no engine to ask (the sample backend).
+  Future<Evaluation?> evaluate(WeekContext week, WeekPlan plan);
   Future<RepairResult> repair(WeekContext week, WeekPlan plan, Map<String, dynamic> event);
   Future<ParsedRequest> parseRequest(String message, String sender, DateTime sentAt);
   Future<String> explain(Map<String, dynamic> facts);

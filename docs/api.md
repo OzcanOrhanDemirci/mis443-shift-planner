@@ -124,15 +124,30 @@ at most 200, `ls_final_budget` at most 1000 (each at least 1).
 A week of the sample club (26 people) answers in about 3 to 5 seconds with
 the default parameters.
 
-Response: `plan` (schema below), `evaluation` (`objective_try`, `breakdown`,
-`metrics`), `violations` (list), `solver_info` (`solver`, `runtime_s`, `status`).
+Response: `plan` (schema below), `evaluation` (below), `violations` (list),
+`solver_info` (`solver`, `runtime_s`, `status`).
+
+### The evaluation
+
+`/solve`, `/validate` and `/repair` all return the plan's `evaluation` in one
+shape: `objective_try` (the total the solver minimises), `breakdown` (that
+total by term) and `metrics` (`understaffed_hours`, `understaffed_peak_hours`,
+`owner_cash_hours`, `overtime_hours`, `overtime_try`, `real_cost_try`,
+`assumed_cost_try`, `max_weekly_hours`, `evening_to_morning`,
+`n_hard_violations` and others). The same plan in the same week context
+scores the same on all three. The app stores it with every plan version it
+writes (a solve, an approved request, a hand edit), and its screens read the
+week's figures from that stored evaluation, so a version never shows the
+figures of the version it was made from.
 
 ## POST /validate (any user)
 
 Body: a plan document (below), optionally with `week` (as in /solve) and the
 business data. Response:
-`{"violations": [...], "n_violations": 0}`. Hand-edited plans pass through here
-before publication.
+`{"violations": [...], "n_violations": 0, "evaluation": {...}}`. Hand-edited
+plans pass through here before publication. Without `week` the plan is scored
+in an empty week context (no approved leaves, no season overtime, no previous
+week); send `week` when the evaluation is to be stored.
 
 ## POST /repair (manager)
 
@@ -146,7 +161,8 @@ Body: `week` (as in /solve) + `plan` (current) + `event` + business data.
 ```
 
 Response: new `plan`, `diff` (`employee`, `day`, `from`, `to`), `n_changed`,
-`accepted` (checker gate), `violations`.
+`accepted` (checker gate), `violations`, `evaluation` (of the new plan, in the
+week as sent).
 
 ## POST /parse-request (any user)
 

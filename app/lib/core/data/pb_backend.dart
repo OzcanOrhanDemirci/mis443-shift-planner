@@ -526,6 +526,13 @@ class PbBackend implements Backend {
   }
 
   @override
+  Future<Evaluation?> evaluate(WeekContext week, WeekPlan plan) async {
+    _club ??= await loadClub();
+    final j = await _enginePost('validate', {...plan.toJson(), 'week': week.toJson(), ..._businessData});
+    return j['evaluation'] is Map ? Evaluation.fromJson((j['evaluation'] as Map).cast()) : null;
+  }
+
+  @override
   Future<RepairResult> repair(WeekContext week, WeekPlan plan, Map<String, dynamic> event) async {
     final j = await _enginePost('repair', {'week': week.toJson(), 'plan': plan.toJson(), 'event': event, ..._businessData});
     return RepairResult(
