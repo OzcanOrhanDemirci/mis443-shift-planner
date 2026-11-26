@@ -332,6 +332,13 @@ class L10nTr extends L10n {
       'Genetik algoritma ekibi, talep tablosunu ve 15 kuralı hesaba katarak haftayı kurar; kural denetçisi her vardiyayı ayrı kontrol eder. Plan önce taslak olur, sen onaylayınca ekibe yayınlanır.';
 
   @override
+  String get emptyWeekNeedsTeam =>
+      'İlk haftayı kurmak için patronu, iki kasiyeri, bir bulaşıkçıyı ve bir barmeni ekle.';
+
+  @override
+  String get setUpTeam => 'Ekibi kur';
+
+  @override
   String get emptyWeekEmployee => 'Plan henüz yayınlanmadı';
 
   @override
@@ -772,6 +779,9 @@ class L10nTr extends L10n {
   String get roleNightWatch => 'Gece bekçisi';
 
   @override
+  String get roleOwner => 'Patron';
+
+  @override
   String get roleSecurity => 'Güvenlik · depo';
 
   @override
@@ -1162,11 +1172,11 @@ class L10nTr extends L10n {
   String get passwordShort => 'Parola en az 8 karakter olmalı.';
 
   @override
-  String get startWithSample => 'Örnek beach club verisiyle başla';
+  String get startWithSample => 'Örnek ekiple başla';
 
   @override
   String get startWithSampleNote =>
-      '25 kişilik kurgu ekip, üç kat, talep tablosu ve kurallar yüklenir; sonra kendi ekibine göre değiştirirsin.';
+      'Kurgu beach club ekibi eklenir. İstersen boş bir ekiple başlayıp kendi çalışanlarını ekleyebilirsin.';
 
   @override
   String get createBusiness => 'İşletmeyi aç';

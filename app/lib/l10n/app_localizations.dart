@@ -703,6 +703,18 @@ abstract class L10n {
   /// **'Genetik algoritma ekibi, talep tablosunu ve 15 kuralı hesaba katarak haftayı kurar; kural denetçisi her vardiyayı ayrı kontrol eder. Plan önce taslak olur, sen onaylayınca ekibe yayınlanır.'**
   String get emptyWeekBody;
 
+  /// No description provided for @emptyWeekNeedsTeam.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlk haftayı kurmak için patronu, iki kasiyeri, bir bulaşıkçıyı ve bir barmeni ekle.'**
+  String get emptyWeekNeedsTeam;
+
+  /// No description provided for @setUpTeam.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekibi kur'**
+  String get setUpTeam;
+
   /// No description provided for @emptyWeekEmployee.
   ///
   /// In tr, this message translates to:
@@ -1483,6 +1495,12 @@ abstract class L10n {
   /// **'Gece bekçisi'**
   String get roleNightWatch;
 
+  /// No description provided for @roleOwner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Patron'**
+  String get roleOwner;
+
   /// No description provided for @roleSecurity.
   ///
   /// In tr, this message translates to:
@@ -2200,13 +2218,13 @@ abstract class L10n {
   /// No description provided for @startWithSample.
   ///
   /// In tr, this message translates to:
-  /// **'Örnek beach club verisiyle başla'**
+  /// **'Örnek ekiple başla'**
   String get startWithSample;
 
   /// No description provided for @startWithSampleNote.
   ///
   /// In tr, this message translates to:
-  /// **'25 kişilik kurgu ekip, üç kat, talep tablosu ve kurallar yüklenir; sonra kendi ekibine göre değiştirirsin.'**
+  /// **'Kurgu beach club ekibi eklenir. İstersen boş bir ekiple başlayıp kendi çalışanlarını ekleyebilirsin.'**
   String get startWithSampleNote;
 
   /// No description provided for @createBusiness.

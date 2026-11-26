@@ -368,6 +368,13 @@ class L10nEn extends L10n {
       'The genetic algorithm builds the week from the staff, the demand table and the 15 rules; the rule checker checks every shift. The plan starts as a draft and reaches the team when you publish it.';
 
   @override
+  String get emptyWeekNeedsTeam =>
+      'Add the owner, two people for the register, one for dishes and one for the bar. Then you can build your first week.';
+
+  @override
+  String get setUpTeam => 'Set up team';
+
+  @override
   String get emptyWeekEmployee => 'The plan is not published yet';
 
   @override
@@ -831,6 +838,9 @@ class L10nEn extends L10n {
   String get roleNightWatch => 'Night watch';
 
   @override
+  String get roleOwner => 'Owner';
+
+  @override
   String get roleSecurity => 'Security';
 
   @override
@@ -1240,11 +1250,11 @@ class L10nEn extends L10n {
   String get passwordShort => 'The password needs at least 8 characters.';
 
   @override
-  String get startWithSample => 'Start with the sample beach club';
+  String get startWithSample => 'Start with the sample team';
 
   @override
   String get startWithSampleNote =>
-      'Loads a fictional 25-person team, three floors, the demand table and the rules; change them to your own later.';
+      'Adds the fictional beach club team. You can also start with an empty team and add your own staff.';
 
   @override
   String get createBusiness => 'Create business';

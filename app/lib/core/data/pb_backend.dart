@@ -122,13 +122,11 @@ class PbBackend implements Backend {
       });
       await pb.collection('users').authWithPassword(email, password);
       final uid = pb.authStore.record!.id;
-      Map<String, dynamic> settings = const {};
-      List<Map<String, dynamic>> staff = const [];
-      if (withSample) {
-        final sample = await _engineGet('sample');
-        settings = (sample['settings'] as Map).cast<String, dynamic>();
-        staff = [for (final e in sample['employees'] as List) (e as Map).cast()];
-      }
+      final sample = await _engineGet('sample');
+      final settings = _sampleSettings(sample);
+      final staff = withSample
+          ? [for (final e in sample['employees'] as List) (e as Map).cast<String, dynamic>()]
+          : const <Map<String, dynamic>>[];
       final biz = await pb.collection('businesses').create(body: {
         'name': businessName,
         'owner': uid,
@@ -164,6 +162,9 @@ class PbBackend implements Backend {
         'tags': e['tags'] ?? const [],
         'active': true,
       };
+
+  Map<String, dynamic> _sampleSettings(Map<String, dynamic> sample) =>
+      (sample['settings'] as Map).cast<String, dynamic>();
 
   @override
   Future<void> signOut() async {
@@ -206,7 +207,8 @@ class PbBackend implements Backend {
   Future<Club> loadClub() async {
     try {
       final biz = await pb.collection('businesses').getOne(_biz);
-      final settings = (biz.get<Map<String, dynamic>>('settings', const {}));
+      final storedSettings = biz.get<Map<String, dynamic>>('settings', const {});
+      final settings = storedSettings.isEmpty ? _sampleSettings(await _engineGet('sample')) : storedSettings;
       final all = await pb.collection('employees').getFullList(filter: 'business = "$_biz"', sort: 'created');
       final emps = [for (final r in all) if (r.getBoolValue('active')) r];
       _staffRecords = [for (final r in emps) r.toJson()];

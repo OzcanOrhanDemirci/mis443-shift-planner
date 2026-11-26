@@ -43,6 +43,7 @@ class SettingsPage extends ConsumerWidget {
       _ShiftsCard(config: club.config),
     ]);
     final team = _StaffCard(staff: staff, accounts: accounts, config: club.config);
+    final needsTeam = club.needsTeamSetup;
     return PageFrame(location: '/ayarlar', hero: head, children: [
       if (wide) ...[
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -53,7 +54,11 @@ class SettingsPage extends ConsumerWidget {
       ] else
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Column(children: [left, const SizedBox(height: 16), team]),
+          child: Column(children: [
+            needsTeam ? team : left,
+            const SizedBox(height: 16),
+            needsTeam ? left : team,
+          ]),
         ),
     ]);
   }
@@ -301,16 +306,39 @@ class _PersonDialog extends StatefulWidget {
 }
 
 class _PersonDialogState extends State<_PersonDialog> {
+  static const _defaultPositions = <String, List<String>>{
+    'OWNER': ['CASH', 'OFFICE'],
+    'COOK': ['KITCHEN', 'DISH', 'BAR'],
+    'DISHWASHER': ['DISH'],
+    'BARTENDER': ['BAR'],
+    'CASHIER': ['CASH'],
+    'HOST': ['RECEPTION'],
+    'RESTAURANT_WAITER': ['RESTAURANT'],
+    'POOL': ['FLOOR_LOW', 'FLOOR_MID', 'RUNNER', 'RECEPTION'],
+    'SECURITY': ['SECURITY'],
+    'GROUNDS': ['GROUNDS'],
+    'HR': ['OFFICE'],
+    'NIGHT_WATCH': ['NIGHT_WATCH'],
+  };
+
   final name = TextEditingController();
-  // In the order the plan groups people: kitchen and bar, register, floor, support.
-  late final roles = [
+  late final roles = {
+    if (!widget.staff.any((e) => e.isOwner)) 'OWNER',
     for (final g in StaffGroup.values)
       ...{for (final e in widget.staff) if (!e.isOwner && ClubConfig.groupOf(e) == g) e.role},
-  ];
-  late String role = roles.isEmpty ? 'POOL' : roles.first;
-  // The role chosen at the start comes with its positions, like any other.
-  late final positions = <String>{...widget.staff.where((e) => e.role == role).expand((e) => e.positions)};
+    for (final entry in _defaultPositions.entries)
+      if (entry.key != 'OWNER' && entry.value.any(widget.config.positions.containsKey)) entry.key,
+  };
+  late String role = roles.first;
+  late final positions = positionsFor(role);
   int experience = 1;
+
+  Set<String> positionsFor(String role) {
+    final existing = widget.staff.where((e) => e.role == role).expand((e) => e.positions).toSet();
+    return existing.isNotEmpty
+        ? existing
+        : (_defaultPositions[role] ?? const <String>[]).where(widget.config.positions.containsKey).toSet();
+  }
 
   @override
   void dispose() {
@@ -322,24 +350,26 @@ class _PersonDialogState extends State<_PersonDialog> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final cfg = widget.config;
-    // Positions of the chosen role, as its current members have them.
     void pickRole(String r) {
       setState(() {
         role = r;
         positions
           ..clear()
-          ..addAll(widget.staff.where((e) => e.role == r).expand((e) => e.positions));
+          ..addAll(positionsFor(r));
       });
     }
 
     // A role is named the way the staff list names its members ("Havuz",
     // "Mutfak"), never by its code; the chef's own title is not the role's.
     String roleName(String r) {
-      final members = widget.staff.where((e) => e.role == r);
-      final m = members.where((e) => !e.tags.contains('chef')).firstOrNull ?? members.firstOrNull;
-      return m == null ? r : staffRole(l, cfg, m);
+      if (r == 'OWNER') return l.roleOwner;
+      final member = widget.staff.where((e) => e.role == r && !e.tags.contains('chef')).firstOrNull;
+      final example = member ?? Employee(id: '', name: '', role: r, positions: positionsFor(r).toList());
+      return staffRole(l, cfg, example);
     }
 
+    final owner = role == 'OWNER';
+    final nightWatch = role == 'NIGHT_WATCH';
     return AlertDialog(
       backgroundColor: Hc.paper,
       title: Text(l.addPerson, style: Ht.serif(26, weight: 450)),
@@ -360,29 +390,35 @@ class _PersonDialogState extends State<_PersonDialog> {
                   selected: r == role,
                   selectedColor: Hc.navyDeep,
                   backgroundColor: const Color(0xFFF7F1E7),
+                  visualDensity: VisualDensity.compact,
                   showCheckmark: false,
                   onSelected: (_) => pickRole(r),
                 ),
             ]),
-            const SizedBox(height: 14),
-            Text(l.editPosition, style: Ht.sans(13, weight: 650, color: Hc.ink2)),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final p in cfg.positions.keys)
-                FilterChip(
-                  label: Text(cfg.label(p), style: Ht.sans(13, color: positions.contains(p) ? Hc.cream : Hc.ink)),
-                  selected: positions.contains(p),
-                  selectedColor: Hc.navyDeep,
-                  backgroundColor: const Color(0xFFF7F1E7),
-                  showCheckmark: false,
-                  onSelected: (v) => setState(() => v ? positions.add(p) : positions.remove(p)),
-                ),
-            ]),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(child: Text(l.experience, style: Ht.sans(13, weight: 650, color: Hc.ink2))),
-              SegPills<int>(items: const [(1, '1'), (2, '2'), (3, '3')], value: experience, onChanged: (v) => setState(() => experience = v)),
-            ]),
+            if (!owner) ...[
+              if (!nightWatch) ...[
+                const SizedBox(height: 14),
+                Text(l.editPosition, style: Ht.sans(13, weight: 650, color: Hc.ink2)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final p in cfg.positions.keys.where((p) => p != 'NIGHT_WATCH'))
+                    FilterChip(
+                      label: Text(cfg.label(p), style: Ht.sans(13, color: positions.contains(p) ? Hc.cream : Hc.ink)),
+                      selected: positions.contains(p),
+                      selectedColor: Hc.navyDeep,
+                      backgroundColor: const Color(0xFFF7F1E7),
+                      visualDensity: VisualDensity.compact,
+                      showCheckmark: false,
+                      onSelected: (v) => setState(() => v ? positions.add(p) : positions.remove(p)),
+                    ),
+                ]),
+              ],
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(child: Text(l.experience, style: Ht.sans(13, weight: 650, color: Hc.ink2))),
+                SegPills<int>(items: const [(1, '1'), (2, '2'), (3, '3')], value: experience, onChanged: (v) => setState(() => experience = v)),
+              ]),
+            ],
           ]),
         ),
       ),
@@ -403,7 +439,13 @@ class _PersonDialogState extends State<_PersonDialog> {
                       positions: positions.toList(),
                       primary: positions.first,
                       experience: experience,
-                      tags: const ['newcomer'],
+                      planned: role != 'OWNER',
+                      tags: switch (role) {
+                        'OWNER' => const ['owner', 'last_resort_cash'],
+                        'HR' => const ['morning_only', 'newcomer'],
+                        'NIGHT_WATCH' => const ['night_only'],
+                        _ => const ['newcomer'],
+                      },
                     ),
                   ),
         ),
