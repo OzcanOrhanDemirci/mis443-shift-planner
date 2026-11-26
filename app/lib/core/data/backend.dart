@@ -115,6 +115,38 @@ class RepairResult {
   final List<Violation> violations;
 }
 
+enum FatigueLevel { low, medium, high }
+
+class FatigueReading {
+  const FatigueReading({
+    required this.employeeId,
+    required this.score,
+    required this.level,
+    required this.weeklyHours,
+    required this.consecutiveDays,
+    required this.lateShifts,
+    required this.strongestRule,
+  });
+
+  final String employeeId;
+  final int score;
+  final FatigueLevel level;
+  final double weeklyHours;
+  final int consecutiveDays;
+  final int lateShifts;
+  final String strongestRule;
+
+  factory FatigueReading.fromJson(Map<String, dynamic> json) => FatigueReading(
+        employeeId: json['employee_id'] as String,
+        score: json['score'] as int,
+        level: FatigueLevel.values.byName(json['level'] as String),
+        weeklyHours: (json['weekly_hours'] as num).toDouble(),
+        consecutiveDays: json['consecutive_days'] as int,
+        lateShifts: json['late_shifts'] as int,
+        strongestRule: json['strongest_rule'] as String,
+      );
+}
+
 /// A readable failure for the UI (server down, rate limit, rights).
 class BackendError implements Exception {
   const BackendError(this.message, {this.status});
@@ -172,6 +204,7 @@ abstract interface class Backend {
   // --- engine
   Future<SolveResult> solve(WeekContext week, {String method = 'memetic_ga', int seed = 0});
   Future<List<Violation>> validate(WeekPlan plan);
+  Future<List<FatigueReading>> fatigue(WeekContext week, WeekPlan plan);
 
   /// The week's figures of [plan] as the engine scores them: stored with
   /// every plan version, so each screen shows that version's own numbers.

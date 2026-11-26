@@ -177,6 +177,42 @@ Schedule? publishedSchedule(Ref ref) {
   return pub.last;
 }
 
+/// Tuesday through Sunday of the latest available previous week.
+Map<String, List<int>>? previousWeekTail(List<Schedule> schedules, DateTime week) {
+  final start = week.subtract(const Duration(days: 7));
+  Schedule? previous;
+  for (final schedule in schedules) {
+    if (schedule.weekStart == start && (previous == null || schedule.version > previous.version)) {
+      previous = schedule;
+    }
+  }
+  if (previous == null) return null;
+  const codes = {Shift.off: 0, Shift.morning: 1, Shift.evening: 2, Shift.night: 3, Shift.leave: 4};
+  return {
+    for (final e in previous.plan.cells.entries) e.key: [for (final a in e.value.skip(1)) codes[a.shift]!],
+  };
+}
+
+/// Ask once per schedule revision, including in-place edits to a draft.
+@Riverpod(keepAlive: true)
+Future<Map<String, FatigueReading>> planFatigue(Ref ref, String id, int version, DateTime? updated) async {
+  final backend = ref.watch(backendProvider);
+  if (backend.isFake || ref.watch(authProvider) == null) return const {};
+  final schedules = ref.read(schedulesProvider).value ?? const <Schedule>[];
+  final schedule = schedules.where((s) => s.id == id && s.version == version && s.updated == updated).firstOrNull;
+  if (schedule == null) return const {};
+  final week = WeekContext(
+    weekStart: schedule.weekStart,
+    prevTail: previousWeekTail(schedules, schedule.weekStart),
+  );
+  try {
+    return {for (final row in await backend.fatigue(week, schedule.plan)) row.employeeId: row};
+  } catch (_) {
+    // This optional reading must never interrupt the hours screen.
+    return const {};
+  }
+}
+
 /// Approved absences that are the person's own sick leave, as
 /// "employee id|yyyy-mm-dd". The plan stores every approved absence as the
 /// same leave cell; why it was given is on the request. Only these cells

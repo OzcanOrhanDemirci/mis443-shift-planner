@@ -1000,6 +1000,54 @@ class L10nTr extends L10n {
   String get hoursWarn => 'Fazla mesai sınırına dikkat';
 
   @override
+  String fatigueBadge(int score, String level) {
+    return 'Yorgunluk $score · $level';
+  }
+
+  @override
+  String get fatigueLow => 'düşük';
+
+  @override
+  String get fatigueMedium => 'orta';
+
+  @override
+  String get fatigueHigh => 'yüksek';
+
+  @override
+  String fatigueInputs(String h, int days, int late) {
+    return '$h saat · üst üste $days gün · $late akşam veya gece vardiyası';
+  }
+
+  @override
+  String get fatigueHoursAndRun =>
+      'Çalışma saatleri uzun ve üst üste çok gün çalışılmış.';
+
+  @override
+  String get fatigueHoursAndLate =>
+      'Çalışma saatleri uzun ve akşam veya gece vardiyası çok.';
+
+  @override
+  String get fatigueLightHours => 'Bu hafta az saat çalışılmış.';
+
+  @override
+  String get fatigueNormalAndFew =>
+      'Çalışma saati normal haftaya yakın veya daha az. Geç vardiya az.';
+
+  @override
+  String get fatigueNormalAndShort =>
+      'Çalışma saati normal haftaya yakın veya daha az. Üst üste az gün çalışılmış.';
+
+  @override
+  String get fatigueLongRun => 'Üst üste çok gün çalışılmış.';
+
+  @override
+  String get fatigueManyLate => 'Akşam veya gece vardiyası çok.';
+
+  @override
+  String get fatigueHighHours =>
+      'Çalışma saatleri uzun. Üst üste çalışılan gün ve geç vardiya sayısı az.';
+
+  @override
   String weeksN(int n) {
     return '$n hafta';
   }

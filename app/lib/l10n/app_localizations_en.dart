@@ -1072,6 +1072,65 @@ class L10nEn extends L10n {
   String get hoursWarn => 'Watch the overtime limit';
 
   @override
+  String fatigueBadge(int score, String level) {
+    return 'Fatigue $score · $level';
+  }
+
+  @override
+  String get fatigueLow => 'low';
+
+  @override
+  String get fatigueMedium => 'medium';
+
+  @override
+  String get fatigueHigh => 'high';
+
+  @override
+  String fatigueInputs(String h, int days, int late) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days in a row',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      late,
+      locale: localeName,
+      other: '$late late shifts',
+      one: '1 late shift',
+    );
+    return '$h h · $_temp0 · $_temp1';
+  }
+
+  @override
+  String get fatigueHoursAndRun => 'Long hours and a long run of working days.';
+
+  @override
+  String get fatigueHoursAndLate =>
+      'Long hours and many evening or night shifts.';
+
+  @override
+  String get fatigueLightHours => 'Few hours worked this week.';
+
+  @override
+  String get fatigueNormalAndFew =>
+      'Hours near or below the normal week, with few late shifts.';
+
+  @override
+  String get fatigueNormalAndShort =>
+      'Hours near or below the normal week, with a short run of working days.';
+
+  @override
+  String get fatigueLongRun => 'A long run of working days.';
+
+  @override
+  String get fatigueManyLate => 'Many evening or night shifts.';
+
+  @override
+  String get fatigueHighHours =>
+      'Long hours, with a short run of working days and few late shifts.';
+
+  @override
   String weeksN(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,

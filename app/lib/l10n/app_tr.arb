@@ -584,6 +584,32 @@
     }
   },
   "hoursWarn": "Fazla mesai sınırına dikkat",
+  "fatigueBadge": "Yorgunluk {score} · {level}",
+  "@fatigueBadge": {
+    "placeholders": {
+      "score": {"type": "int"},
+      "level": {"type": "String"}
+    }
+  },
+  "fatigueLow": "düşük",
+  "fatigueMedium": "orta",
+  "fatigueHigh": "yüksek",
+  "fatigueInputs": "{h} saat · üst üste {days} gün · {late} akşam veya gece vardiyası",
+  "@fatigueInputs": {
+    "placeholders": {
+      "h": {"type": "String"},
+      "days": {"type": "int"},
+      "late": {"type": "int"}
+    }
+  },
+  "fatigueHoursAndRun": "Çalışma saatleri uzun ve üst üste çok gün çalışılmış.",
+  "fatigueHoursAndLate": "Çalışma saatleri uzun ve akşam veya gece vardiyası çok.",
+  "fatigueLightHours": "Bu hafta az saat çalışılmış.",
+  "fatigueNormalAndFew": "Çalışma saati normal haftaya yakın veya daha az. Geç vardiya az.",
+  "fatigueNormalAndShort": "Çalışma saati normal haftaya yakın veya daha az. Üst üste az gün çalışılmış.",
+  "fatigueLongRun": "Üst üste çok gün çalışılmış.",
+  "fatigueManyLate": "Akşam veya gece vardiyası çok.",
+  "fatigueHighHours": "Çalışma saatleri uzun. Üst üste çalışılan gün ve geç vardiya sayısı az.",
   "weeksN": "{n} hafta",
   "@weeksN": {
     "placeholders": {

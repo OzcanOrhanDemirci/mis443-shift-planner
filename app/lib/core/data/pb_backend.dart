@@ -526,6 +526,19 @@ class PbBackend implements Backend {
   }
 
   @override
+  Future<List<FatigueReading>> fatigue(WeekContext week, WeekPlan plan) async {
+    final club = _club ??= await loadClub();
+    // An older plan can still contain assignments of staff who have left.
+    final ids = club.employees.map((e) => e.id).toSet();
+    final activePlan = WeekPlan(plan.weekStart, {
+      for (final id in plan.cells.keys)
+        if (ids.contains(id)) id: plan.cells[id]!,
+    });
+    final j = await _enginePost('fatigue', {...activePlan.toJson(), 'week': week.toJson(), ..._businessData});
+    return [for (final row in j['fatigue'] as List) FatigueReading.fromJson((row as Map).cast())];
+  }
+
+  @override
   Future<Evaluation?> evaluate(WeekContext week, WeekPlan plan) async {
     _club ??= await loadClub();
     final j = await _enginePost('validate', {...plan.toJson(), 'week': week.toJson(), ..._businessData});
