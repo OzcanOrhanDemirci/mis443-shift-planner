@@ -792,6 +792,15 @@ class L10nEn extends L10n {
   String get deactivate => 'Take off the roster';
 
   @override
+  String confirmDeactivate(String name) {
+    return 'Take $name off the roster?';
+  }
+
+  @override
+  String get deactivateNote =>
+      'Their staff record is kept. You can put them back on the roster later.';
+
+  @override
   String get activate => 'Put on the roster';
 
   @override

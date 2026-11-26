@@ -430,6 +430,15 @@
     }
   },
   "deactivate": "Planlamadan çıkar",
+  "confirmDeactivate": "{name} planlamadan çıkarılsın mı?",
+  "@confirmDeactivate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deactivateNote": "Personel kaydı saklanır. Daha sonra yeniden planlamaya alabilirsin.",
   "activate": "Planlamaya al",
   "yourNamePerson": "Ad",
   "role": "Görev",

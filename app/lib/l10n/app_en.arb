@@ -219,6 +219,8 @@
   "openAccount": "Open account",
   "accountCreated": "Account opened for {name}.",
   "deactivate": "Take off the roster",
+  "confirmDeactivate": "Take {name} off the roster?",
+  "deactivateNote": "Their staff record is kept. You can put them back on the roster later.",
   "activate": "Put on the roster",
   "yourNamePerson": "Name",
   "role": "Role",

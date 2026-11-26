@@ -1411,6 +1411,18 @@ abstract class L10n {
   /// **'Planlamadan çıkar'**
   String get deactivate;
 
+  /// No description provided for @confirmDeactivate.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} planlamadan çıkarılsın mı?'**
+  String confirmDeactivate(String name);
+
+  /// No description provided for @deactivateNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Personel kaydı saklanır. Daha sonra yeniden planlamaya alabilirsin.'**
+  String get deactivateNote;
+
   /// No description provided for @activate.
   ///
   /// In tr, this message translates to:

@@ -733,6 +733,15 @@ class L10nTr extends L10n {
   String get deactivate => 'Planlamadan çıkar';
 
   @override
+  String confirmDeactivate(String name) {
+    return '$name planlamadan çıkarılsın mı?';
+  }
+
+  @override
+  String get deactivateNote =>
+      'Personel kaydı saklanır. Daha sonra yeniden planlamaya alabilirsin.';
+
+  @override
   String get activate => 'Planlamaya al';
 
   @override
