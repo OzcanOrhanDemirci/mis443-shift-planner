@@ -73,7 +73,7 @@ class _CellEditorState extends State<_CellEditor> {
         if (widget.violations.isNotEmpty) ...[
           const SizedBox(height: 14),
           for (final v in widget.violations)
-            Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice('${v.rule} · ${v.message}')),
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice(v.message)),
         ],
         const SizedBox(height: 18),
         Text(l.editShift, style: Ht.sans(13, weight: 650, color: Hc.ink2)),

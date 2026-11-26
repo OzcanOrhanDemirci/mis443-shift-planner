@@ -212,6 +212,10 @@ class _EngineNote extends StatelessWidget {
         Text('“$quote”', style: Ht.serif(21, italic: true, weight: 380, height: 1.3, opsz: 36)),
         const SizedBox(height: 12),
         Text(body.toString(), style: Ht.sans(14, color: Hc.ink2, height: 1.6)),
+        if (view.schedule.violations.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Notice(view.schedule.violations.first.message),
+        ],
         const SizedBox(height: 14),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final t in [

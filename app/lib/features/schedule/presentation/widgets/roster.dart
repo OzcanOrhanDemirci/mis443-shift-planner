@@ -81,7 +81,7 @@ String cellTooltip(L10n l, ClubConfig cfg, Assignment a, List<Violation> vs, {bo
   }
   if (a.overtimeH > 0) b.write('\n${l.overtimeHours(a.overtimeH)}');
   for (final v in vs) {
-    b.write('\n${v.rule}: ${v.message}');
+    b.write('\n${v.message}');
   }
   return b.toString();
 }
@@ -361,7 +361,7 @@ class _Row extends ConsumerWidget {
           child: Tooltip(
             message: [
               l.weekHoursTip(hours(hoursV)),
-              for (final v in weekV) '${v.rule}: ${v.message}',
+              for (final v in weekV) v.message,
             ].join('\n'),
             child: Padding(
               padding: const EdgeInsets.only(right: 28, left: 4),
