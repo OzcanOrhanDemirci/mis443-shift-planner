@@ -63,7 +63,7 @@ The interface concept was made for this assignment. Its beach club is fictional 
 ## Local setup
 
 ```bash
-# Engine (Python 3.10+)
+# Engine and service (Python 3.10+)
 cd engine
 python -m venv .venv
 .venv/Scripts/pip install -e ".[dev,ortools,service]"
