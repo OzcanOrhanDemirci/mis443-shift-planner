@@ -285,7 +285,7 @@ final class ClubProvider
   }
 }
 
-String _$clubHash() => r'd660e49443473f66cb6ee9a72bf9587d21e1cc22';
+String _$clubHash() => r'3bde4507125f0712360e4145b5f2b1c3606db097';
 
 @ProviderFor(Schedules)
 final schedulesProvider = SchedulesProvider._();
@@ -665,6 +665,96 @@ final class PublishedScheduleProvider
 
 String _$publishedScheduleHash() => r'1036c9efb083398be926dbc6c5b3029af416b716';
 
+/// Ask once per schedule revision, including in-place edits to a draft.
+
+@ProviderFor(planFatigue)
+final planFatigueProvider = PlanFatigueFamily._();
+
+/// Ask once per schedule revision, including in-place edits to a draft.
+
+final class PlanFatigueProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, FatigueReading>>,
+          Map<String, FatigueReading>,
+          FutureOr<Map<String, FatigueReading>>
+        >
+    with
+        $FutureModifier<Map<String, FatigueReading>>,
+        $FutureProvider<Map<String, FatigueReading>> {
+  /// Ask once per schedule revision, including in-place edits to a draft.
+  PlanFatigueProvider._({
+    required PlanFatigueFamily super.from,
+    required (String, int, DateTime?) super.argument,
+  }) : super(
+         retry: null,
+         name: r'planFatigueProvider',
+         isAutoDispose: false,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$planFatigueHash();
+
+  @override
+  String toString() {
+    return r'planFatigueProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<Map<String, FatigueReading>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Map<String, FatigueReading>> create(Ref ref) {
+    final argument = this.argument as (String, int, DateTime?);
+    return planFatigue(ref, argument.$1, argument.$2, argument.$3);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PlanFatigueProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$planFatigueHash() => r'6bc15027809d2cf42df545026ba8dabacfa21cd7';
+
+/// Ask once per schedule revision, including in-place edits to a draft.
+
+final class PlanFatigueFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<Map<String, FatigueReading>>,
+          (String, int, DateTime?)
+        > {
+  PlanFatigueFamily._()
+    : super(
+        retry: null,
+        name: r'planFatigueProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: false,
+      );
+
+  /// Ask once per schedule revision, including in-place edits to a draft.
+
+  PlanFatigueProvider call(String id, int version, DateTime? updated) =>
+      PlanFatigueProvider._(argument: (id, version, updated), from: this);
+
+  @override
+  String toString() => r'planFatigueProvider';
+}
+
 /// Approved absences that are the person's own sick leave, as
 /// "employee id|yyyy-mm-dd". The plan stores every approved absence as the
 /// same leave cell; why it was given is on the request. Only these cells
@@ -816,7 +906,7 @@ final class AppLocaleProvider extends $NotifierProvider<AppLocale, Locale> {
   }
 }
 
-String _$appLocaleHash() => r'fb6fca35d58548b84a53192edb497f60f1d3f734';
+String _$appLocaleHash() => r'ead50790afadab724dc356260b84cba1d1aa3713';
 
 /// UI language: Turkish by default, English as the second locale; the
 /// choice is kept on the device.

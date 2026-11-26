@@ -692,6 +692,120 @@ What it does **not** promise: a better plan than the data allows. Some posts sta
 grounds keepers for 14 shifts), and every TRY weight is an assumption the owner should set.
 """)
 
+# ------------------------------------------------------------------- fatigue
+md(r"""
+### A small fuzzy fatigue score
+
+Fatigue has no sharp border. Someone who works 49 hours is already close to someone who works 51.
+Membership functions let similar weeks get similar scores, and the manager can read and challenge the
+if–then rules. The Team screen uses the score to spot legal but heavy weeks. The rule checker still
+enforces the hard limits, and the solver still plans against the same objective.
+
+The inputs are hours worked (including overtime), the longest run of working days reaching this week
+(including the previous week's tail when available), and the number of evening or night shifts. A
+normal week is six 7.5-hour shifts (45 h), and 51 h uses the full 6 h of weekly overtime. The short
+and long runs overlap between four and six days. Five late shifts fully belong to the "many" set
+because they take up most of a normal week.
+""")
+
+code(r"""
+from shiftplanner.fatigue import MEMBERSHIP_POINTS, RULES, SCORE_AXIS, infer_fatigue, membership, score_plan
+
+fatigue_axes = {
+    "weekly_hours": ("Hours in the week", 60),
+    "consecutive_days": ("Longest run (days)", 13),
+    "late_shifts": ("Evening or night shifts", 7),
+    "fatigue": ("Fatigue score", 100),
+}
+fig, axes = plt.subplots(2, 2, figsize=(8, 4.3), sharey=True)
+for ax, (variable, (label, upper)) in zip(axes.flat, fatigue_axes.items()):
+    x = np.linspace(0, upper, 241)
+    for term, c in zip(MEMBERSHIP_POINTS[variable], (BLUE, AQUA, ORANGE)):
+        ax.plot(x, membership(variable, term, x), label=term.replace("_", " "), color=c, lw=2)
+    ax.set(title=label, xlim=(0, upper), ylim=(0, 1.05), yticks=(0, 0.5, 1))
+    loc = "center left" if variable in ("weekly_hours", "fatigue") else "center right"
+    ax.legend(loc=loc, fontsize=8)
+fig.supylabel("Membership")
+plt.tight_layout()
+plt.show()
+
+terms = {"weekly_hours": "Hours", "consecutive_days": "Run of days", "late_shifts": "Late shifts"}
+subjects = {"weekly_hours": "hours are", "consecutive_days": "the run of days is",
+            "late_shifts": "late shifts are"}
+md_table(["Rule", "If", "Then fatigue is"],
+         [(rid, " and ".join(f"{subjects[var]} {term.replace('_', ' ')}" for var, term in conditions), output)
+          for rid, conditions, output in RULES])
+""")
+
+md(r"""
+**Worked example.** Take the person with the highest score in the repaired memetic GA week below.
+Fuzzification finds each input's membership degrees. Mamdani inference takes the minimum for AND,
+clips each rule's output set at that strength and aggregates the clipped sets by taking their
+pointwise maximum. Defuzzification takes the centroid of the aggregated shape. The badge rounds that
+number and labels it low (below 40), medium (40–69), or high (70 and above).
+""")
+
+code(r"""
+from dataclasses import replace
+from shiftplanner.simulator import baseline_excel_plan, excel_prev_tail, run_method
+
+# This seed from the study has no double shifts, so its plan arrays
+# record every evening or night assignment under both methods.
+fatigue_week = generate_week(sc, seed=SEED + 4)
+paper = baseline_excel_plan(sc, fatigue_week.ctx, seed=fatigue_week.seed)
+excel_tail = excel_prev_tail(sc, paper)
+current = run_today_practice(fatigue_week, sc, prev_tail=excel_tail)
+planned = run_method(fatigue_week, sc, method="memetic_ga")
+today_fatigue = score_plan(current.realized, replace(fatigue_week.ctx, prev_tail=excel_tail), sc)
+ga_fatigue = score_plan(planned.realized, fatigue_week.ctx, sc)
+
+example = max(ga_fatigue, key=lambda row: row.score)
+inputs = (example.weekly_hours, example.consecutive_days, example.late_shifts)
+trace = infer_fatigue(*inputs)
+print(f"{sc.employee_by_id(example.employee_id).name}: {inputs[0]:g} h, "
+      f"{inputs[1]} days in a row, {inputs[2]} late shifts")
+print("1. Fuzzification")
+md_table(["Input", "Membership degrees"],
+         [(terms[var], ", ".join(f"{term.replace('_', ' ')} {degree:.2f}" for term, degree in values.items()))
+          for var, values in trace.memberships.items()])
+print("2. Rule strengths and clipping heights")
+md_table(["Rule", "Strength"], [(rid, f"{strength:.2f}") for rid, strength in trace.rule_strengths.items()])
+print(f"3. Maximum across the clipped sets at each point: aggregate peaks at {trace.aggregate.max():.2f}")
+numerator = SCORE_AXIS @ trace.aggregate
+denominator = trace.aggregate.sum()
+print(f"4. Centroid = Σ(score × membership) / Σ(membership) = {numerator:.1f} / {denominator:.1f}"
+      f" = {trace.centroid:.2f} → {example.score} ({example.level})")
+""")
+
+code(r"""
+print(f"The same simulated week after disruptions, starting {fatigue_week.ctx.week_start}")
+summary = []
+for label, readings in (("Today's practice", today_fatigue), ("Memetic GA after repairs", ga_fatigue)):
+    scores = [row.score for row in readings]
+    counts = Counter(row.level for row in readings)
+    summary.append((label, f"{min(scores)}–{max(scores)}", f"{np.mean(scores):.1f}",
+                    counts["low"], counts["medium"], counts["high"]))
+md_table(["Method", "Range", "Mean", "Low", "Medium", "High"], summary)
+
+fig, ax = plt.subplots(figsize=(7, 2.8))
+bins = np.arange(-2.5, 103, 5)
+ax.hist([[r.score for r in rows] for rows in (today_fatigue, ga_fatigue)], bins=bins,
+        color=[ORANGE, BLUE], label=["Today's practice", "Memetic GA after repairs"])
+for cutoff in (40, 70):
+    ax.axvline(cutoff, color=GREY, ls="--", lw=1)
+ax.set(xlim=(0, 100), xlabel="Fatigue score", ylabel="Employees")
+ax.legend()
+plt.tight_layout()
+plt.show()
+""")
+
+md(r"""
+**What to notice:** the memetic plan has a slightly lower average for this week, and its highest
+score is higher. The rule base flags one person whose 51-hour week also includes four late shifts.
+This is one comparison on simulated data. The score reflects the chosen rules and the schedule,
+so a manager can use it to decide whose week to look at more closely.
+""")
+
 # ---------------------------------------------------------------- try it
 md(r"""
 ## 8. Try it yourself

@@ -265,6 +265,33 @@ def test_solve_and_validate_with_business_data(client, auth):
     assert client.post("/validate", json=plan, headers=auth).status_code == 422
 
 
+def test_employee_can_score_fatigue_with_previous_week(client, auth):
+    data = business_data()
+    worker = next(e for e in data["employees"] if e["planned"] and e["primary"])
+    payload = {
+        **data, "week_start": WEEK.isoformat(),
+        "assignments": [{"employee_id": worker["id"], "date": WEEK.isoformat(),
+                         "shift": "EVENING", "position": worker["primary"], "overtime_h": 1}],
+        "week": {"week_start": WEEK.isoformat(), "prev_tail": {worker["id"]: [0, 0, 0, 0, 1, 2]}},
+    }
+    r = client.post("/fatigue", json=payload, headers={"Authorization": "Bearer emp-token"})
+    assert r.status_code == 200, r.text
+    scores = {row["employee_id"]: row for row in r.json()["fatigue"]}
+    assert set(scores) == {e["id"] for e in data["employees"] if e["planned"]}
+    assert scores[worker["id"]] == {
+        "employee_id": worker["id"], "score": 16, "level": "low",
+        "weekly_hours": 8.5, "consecutive_days": 3, "late_shifts": 1,
+        "strongest_rule": "light_hours",
+    }
+
+
+def test_fatigue_requires_auth_and_own_business(client, auth):
+    payload = {**business_data(), "week_start": WEEK.isoformat(), "assignments": []}
+    assert client.post("/fatigue", json=payload).status_code == 401
+    headers = {"Authorization": "Bearer emp-token"}
+    assert client.post("/fatigue", json={**payload, "business": "b2"}, headers=headers).status_code == 403
+
+
 def test_business_must_be_the_callers(client, auth):
     week = {"week_start": WEEK.isoformat()}
     data = business_data()

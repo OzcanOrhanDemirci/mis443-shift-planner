@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import time
 from collections import defaultdict
+from dataclasses import asdict
 from datetime import date, datetime
 from functools import lru_cache
 from typing import Any
@@ -27,6 +28,7 @@ from pydantic import BaseModel, Field
 
 from shiftplanner.business import sample_data, scenario_from_data
 from shiftplanner.evaluate import evaluate
+from shiftplanner.fatigue import score_plan
 from shiftplanner.llm.agent import run_agent
 from shiftplanner.llm.client import LLMClient, LLMError
 from shiftplanner.llm.explain import explain_facts
@@ -365,6 +367,15 @@ async def validate_plan(req: ValidateRequest, user: PBUser = Depends(require_use
     return {"violations": [v.to_dict() for v in violations],
             "n_violations": len(violations),
             "evaluation": _evaluation(plan, ctx, scenario)}
+
+
+@app.post("/fatigue")
+async def fatigue(req: ValidateRequest, user: PBUser = Depends(require_user)):
+    scenario = scenario_for(req, user)
+    week = req.week or WeekContextIn(week_start=req.week_start)
+    ctx = _build_ctx(week, scenario)
+    plan = _parse_plan(req, scenario)
+    return {"fatigue": [asdict(row) for row in score_plan(plan, ctx, scenario)]}
 
 
 @app.post("/repair")
