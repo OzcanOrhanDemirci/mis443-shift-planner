@@ -16,6 +16,7 @@ A hybrid **LLM + Genetic Algorithm** shift planner for a three-floor beach club 
 | Genetic algorithms | the main weekly solver and the repair after disruptions |
 | Large language models | reading WhatsApp-style requests and explaining the plan, always checked by code |
 | Simulation as a data source | a seeded season of weeks and disruptions in place of real records |
+| Fuzzy logic | a small fatigue score on the Team screen and in the notebook, a reading aid alongside the plan |
 
 ## Status
 
