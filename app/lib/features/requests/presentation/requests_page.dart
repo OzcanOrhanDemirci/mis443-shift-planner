@@ -210,6 +210,7 @@ class _Row extends ConsumerWidget {
     final viewer = ref.watch(authProvider)?.employeeId;
     final a = club.byId(r.employeeId);
     final b = club.byId(r.counterpartId);
+    final days = r.parsed?.resolvedDates.map(dayMonthShort).join(' ⇄ ') ?? '';
     final statusColor = switch (r.status) {
       RequestStatus.approved => Hc.ok,
       RequestStatus.rejected || RequestStatus.counterpartDeclined => Hc.muted,
@@ -233,16 +234,16 @@ class _Row extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(
-                      b == null ? (a?.name ?? '?') : '${a?.name} & ${b.name}',
-                      overflow: TextOverflow.ellipsis,
-                      style: Ht.sans(15, weight: 650, color: selected ? Hc.cream : Hc.ink),
-                    ),
+                Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(
+                    b == null ? (a?.name ?? '?') : '${a?.name} & ${b.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Ht.sans(15, weight: 650, color: selected ? Hc.cream : Hc.ink),
                   ),
-                  const SizedBox(width: 8),
-                  Text(dmHm(context, r.created), style: Ht.mono(10.5, spacing: 0, color: selected ? const Color(0xFFC9D3DE) : Hc.muted)),
+                  if (days.isNotEmpty)
+                    Text(days, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: Ht.mono(10.5, spacing: 0, color: selected ? const Color(0xFFC9D3DE) : Hc.muted)),
                 ]),
                 const SizedBox(height: 3),
                 Text(r.rawText,
@@ -440,6 +441,9 @@ class _SenderPicker extends StatelessWidget {
   }
 }
 
+bool _withinRequestClock(Club club, DateTime now, DateTime timestamp) =>
+    !timestamp.isAfter(now) && club.config.inSeason(dateOnly(timestamp.toLocal()));
+
 /// The detail of one request: understood fields, check, diff, explanation
 /// and the decision buttons for whoever decides next.
 class RequestDetail extends ConsumerWidget {
@@ -465,6 +469,13 @@ class RequestDetail extends ConsumerWidget {
     final isCounterpart = !manager && r.counterpartId == s.employeeId;
     final pad = compact ? 20.0 : 32.0;
     final turnedDown = r.status == RequestStatus.rejected || r.status == RequestStatus.counterpartDeclined;
+    final now = ref.watch(clockProvider);
+    final decidedAt = r.decidedAt;
+    final heading = [
+      statusName(l, r, viewer: s.employeeId),
+      sourceName(l, r.source),
+      if (_withinRequestClock(club, now, r.created)) dmHm(context, r.created),
+    ].join(' · ');
 
     final decision = <Widget>[];
     if (r.open) {
@@ -493,7 +504,7 @@ class RequestDetail extends ConsumerWidget {
           color: Hc.navyDeep,
           padding: EdgeInsets.fromLTRB(pad, pad - 4, pad, pad - 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(upperTr('${statusName(l, r, viewer: s.employeeId)} · ${sourceName(l, r.source)} · ${dmHm(context, r.created)}'),
+            Text(upperTr(heading),
                 style: Ht.mono(11, spacing: .14, color: Hc.sunPale, height: 1.5)),
             const SizedBox(height: 10),
             Text.rich(
@@ -602,10 +613,10 @@ class RequestDetail extends ConsumerWidget {
                 ],
               ]),
             ],
-            if (r.decidedAt != null)
+            if (decidedAt != null && _withinRequestClock(club, now, decidedAt))
               Padding(
                 padding: const EdgeInsets.only(top: 18),
-                child: Text(l.decidedAt(statusName(l, r, viewer: s.employeeId), dmHm(context, r.decidedAt!)),
+                child: Text(l.decidedAt(statusName(l, r, viewer: s.employeeId), dmHm(context, decidedAt)),
                     style: Ht.mono(11, spacing: .08)),
               ),
           ]),
