@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/backend.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/util/format.dart';
-import '../../../../core/util/lang.dart';
 import '../../../../core/widgets/hasir.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../club/domain/club.dart';
@@ -40,16 +39,6 @@ String staffRole(L10n l, ClubConfig cfg, Employee e) {
     'SECURITY' => l.roleSecurity,
     _ => cfg.label(e.mainPosition),
   };
-}
-
-/// "Mutfak · Orta kat" under a name. The English position names of the
-/// waiters already say their floor ("Middle-floor waiter"), so the floor is
-/// not said twice there: the line has room for one of them.
-String positionAndFloor(L10n l, ClubConfig cfg, Assignment a) {
-  final label = cfg.label(a.position);
-  final floor = floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning));
-  if (AppLang.en && label.toLowerCase().startsWith(floor.split(' ').first.toLowerCase())) return label;
-  return '$label · $floor';
 }
 
 Map<StaffGroup, List<Employee>> groupStaff(Club club) {
@@ -88,7 +77,7 @@ String cellTooltip(L10n l, ClubConfig cfg, Assignment a, List<Violation> vs, {bo
   if (a.shift == Shift.morning) b.write(' 08:30–16:30');
   if (a.shift == Shift.evening) b.write(' 13:30–21:30');
   if (a.shift.works && a.position != null) {
-    b.write('\n${cfg.label(a.position)} · ${floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning))}');
+    b.write('\n${positionAndFloor(l, cfg, a.position!, morning: a.shift == Shift.morning)}');
   }
   if (a.overtimeH > 0) b.write('\n${l.overtimeHours(a.overtimeH)}');
   for (final v in vs) {
@@ -596,7 +585,9 @@ class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
                               if (e.isKey) Text(' ★', style: Ht.sans(12, color: Hc.sun)),
                             ]),
                             Text(
-                              a.shift.works && a.position != null ? positionAndFloor(l, cfg, a) : staffRole(l, cfg, e),
+                              a.shift.works && a.position != null
+                                  ? positionAndFloor(l, cfg, a.position!, morning: a.shift == Shift.morning)
+                                  : staffRole(l, cfg, e),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Ht.sans(12, color: Hc.muted),

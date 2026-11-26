@@ -113,7 +113,7 @@ class _CellEditorState extends State<_CellEditor> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
-                    '${cfg.label(p)} · ${floorName(l, cfg.floorOf(p, morning: shift == Shift.morning))}',
+                    positionAndFloor(l, cfg, p, morning: shift == Shift.morning),
                     style: Ht.sans(13, weight: 600, color: position == p ? Hc.cream : Hc.ink),
                   ),
                 ),
@@ -152,6 +152,16 @@ class _CellEditorState extends State<_CellEditor> {
       ]),
     );
   }
+}
+
+String positionAndFloor(L10n l, ClubConfig cfg, String position, {required bool morning}) {
+  final label = cfg.label(position);
+  final floor = floorName(l, cfg.floorOf(position, morning: morning));
+  final name = label.toLowerCase();
+  final floorWords = floor.toLowerCase();
+  // The waiter positions already name their floor in both languages.
+  if (name.startsWith('$floorWords ') || name.startsWith('${floorWords.replaceAll(' ', '-')} ')) return label;
+  return '$label · $floor';
 }
 
 String floorName(L10n l, Floor f) => switch (f) {
