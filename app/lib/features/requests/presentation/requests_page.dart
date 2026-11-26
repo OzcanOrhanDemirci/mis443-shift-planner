@@ -291,11 +291,16 @@ class _ComposerState extends ConsumerState<_Composer> {
   }
 
   void _takeShared() {
+    if (!mounted) return;
     final t = ref.read(sharedTextProvider.notifier).take();
-    if (t != null && mounted) {
+    if (t != null) {
       setState(() {
         text.text = t;
+        sender = null;
         fromShare = true;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Scrollable.ensureVisible(context, alignment: .07);
       });
     }
   }
