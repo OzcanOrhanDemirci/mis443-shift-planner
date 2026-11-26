@@ -469,6 +469,7 @@ class RequestDetail extends ConsumerWidget {
     final isCounterpart = !manager && r.counterpartId == s.employeeId;
     final pad = compact ? 20.0 : 32.0;
     final turnedDown = r.status == RequestStatus.rejected || r.status == RequestStatus.counterpartDeclined;
+    final approved = r.status == RequestStatus.approved;
     final now = ref.watch(clockProvider);
     final decidedAt = r.decidedAt;
     final heading = [
@@ -564,7 +565,11 @@ class RequestDetail extends ConsumerWidget {
               _ParsedEditor(request: r, club: club, editable: manager && r.open && !busy),
             ],
             const SizedBox(height: 26),
-            _SectionTitle(turnedDown ? l.requestedChange : l.checkAndChange),
+            _SectionTitle(switch (r.status) {
+              RequestStatus.approved => c?.diff.isNotEmpty == true ? l.approvedChange : l.statusApproved,
+              RequestStatus.rejected || RequestStatus.counterpartDeclined => l.requestedChange,
+              _ => l.checkAndChange,
+            }),
             const SizedBox(height: 10),
             if (c == null)
               Row(children: [
@@ -582,7 +587,10 @@ class RequestDetail extends ConsumerWidget {
                       style: Ht.sans(14, color: Hc.ink2, height: 1.4)),
                 )
               else if (c.violations.isEmpty)
-                Notice(c.diff.isEmpty ? l.checkNoChange : l.checkCleanN(c.diff.length), error: false)
+                Notice(
+                  c.diff.isEmpty ? l.checkNoChange : (approved ? l.approvedCleanN(c.diff.length) : l.checkCleanN(c.diff.length)),
+                  error: false,
+                )
               else
                 for (final v in c.violations) Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice('${v.rule} · ${v.message}')),
               if (c.diff.isNotEmpty) ...[
@@ -595,7 +603,7 @@ class RequestDetail extends ConsumerWidget {
             ],
             if ((r.explanation ?? '').isNotEmpty && !turnedDown) ...[
               const SizedBox(height: 26),
-              _SectionTitle(l.explanation),
+              _SectionTitle(approved ? l.originalProposal : l.explanation),
               const SizedBox(height: 10),
               NotePanel(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),

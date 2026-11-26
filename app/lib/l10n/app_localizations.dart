@@ -1549,6 +1549,12 @@ abstract class L10n {
   /// **'Kontrol ve önerilen değişiklik'**
   String get checkAndChange;
 
+  /// No description provided for @approvedChange.
+  ///
+  /// In tr, this message translates to:
+  /// **'Onaylanan değişiklik'**
+  String get approvedChange;
+
   /// No description provided for @checkNeedsDate.
   ///
   /// In tr, this message translates to:
@@ -1567,6 +1573,12 @@ abstract class L10n {
   /// **'{n} hücre değişiyor, 15 kuralın hepsi sağlanıyor.'**
   String checkCleanN(int n);
 
+  /// No description provided for @approvedCleanN.
+  ///
+  /// In tr, this message translates to:
+  /// **'{n} hücre değişti, 15 kuralın hepsi sağlandı.'**
+  String approvedCleanN(int n);
+
   /// No description provided for @noPlanThatWeek.
   ///
   /// In tr, this message translates to:
@@ -1578,6 +1590,12 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Açıklama'**
   String get explanation;
+
+  /// No description provided for @originalProposal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neden önerildi?'**
+  String get originalProposal;
 
   /// No description provided for @decline.
   ///

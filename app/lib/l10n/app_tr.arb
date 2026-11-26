@@ -467,6 +467,7 @@
     }
   },
   "checkAndChange": "Kontrol ve önerilen değişiklik",
+  "approvedChange": "Onaylanan değişiklik",
   "checkNeedsDate": "Kontrol için tarih gerekli; yukarıdan gün seç.",
   "checkNoChange": "Plan değişmiyor; kurallar sağlanıyor.",
   "checkCleanN": "{n} hücre değişiyor, 15 kuralın hepsi sağlanıyor.",
@@ -477,8 +478,17 @@
       }
     }
   },
+  "approvedCleanN": "{n} hücre değişti, 15 kuralın hepsi sağlandı.",
+  "@approvedCleanN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "noPlanThatWeek": "O haftanın planı henüz yok; onaylanırsa izin plan kurulurken hesaba katılır.",
   "explanation": "Açıklama",
+  "originalProposal": "Neden önerildi?",
   "decline": "Reddet",
   "acceptSwap": "Takası kabul et",
   "reject": "Reddet",
