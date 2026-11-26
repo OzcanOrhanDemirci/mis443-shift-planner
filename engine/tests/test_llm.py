@@ -490,7 +490,7 @@ def test_explain_template_fallback_on_bad_numbers(scenario):
     class BadLLM(MockLLM):
         def chat(self, messages, **kw):
             from shiftplanner.llm.client import LLMResponse
-            return LLMResponse("99 saat fazla mesai doğdu, Ali ve Kerem çalışıyor.",
+            return LLMResponse("99 saat fazla mesai doğdu, Ali ve Can çalışıyor.",
                                "mock", cached=True)
 
     res = explain_facts({"n_changed": 1, "changes": [], "violations": []},
