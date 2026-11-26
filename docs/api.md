@@ -149,6 +149,25 @@ plans pass through here before publication. Without `week` the plan is scored
 in an empty week context (no approved leaves, no season overtime, no previous
 week); send `week` when the evaluation is to be stored.
 
+## POST /fatigue (any user)
+
+Body: the same plan document, optional `week` and business data as
+`/validate`. If supplied, `week.prev_tail` lets a run of working days carry
+over from the previous week. Hours include overtime and late shifts count
+both EVENING and NIGHT in the plan week.
+
+Response: one row per planned employee.
+
+```json
+{"fatigue": [{"employee_id": "e02", "score": 75, "level": "high",
+              "weekly_hours": 51.0, "consecutive_days": 6, "late_shifts": 5,
+              "strongest_rule": "hours_and_run"}]}
+```
+
+The score is an integer from 0 to 100. Levels are `low` below 40, `medium`
+from 40 through 69 and `high` from 70. The app localizes the level and rule
+id. The score helps managers read the plan alongside the hard-rule checks.
+
 ## POST /repair (manager)
 
 Body: `week` (as in /solve) + `plan` (current) + `event` + business data.
