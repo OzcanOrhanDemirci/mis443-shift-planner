@@ -13,6 +13,7 @@ from .prompts import (EXPLAIN_SYSTEM_EN_V1, EXPLAIN_SYSTEM_V3, EXPLAIN_USER_EN_V
                       EXPLAIN_USER_V1)
 
 _NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
+_DETAILED_CHANGE_LIMIT = 3
 
 
 @dataclass
@@ -38,6 +39,9 @@ def _collect_fact_numbers(facts: dict) -> set[str]:
             for x in v:
                 walk(x)
     walk(facts)
+    changes = facts.get("changes")
+    if isinstance(changes, list) and len(changes) > _DETAILED_CHANGE_LIMIT:
+        nums.add(str(len(changes) - _DETAILED_CHANGE_LIMIT))
     return nums
 
 
@@ -71,16 +75,27 @@ def change_line(change: dict, lang: str = "tr") -> str:
     return f"{head}: {change.get('from')} → {change.get('to')}."
 
 
+def change_summary_lines(changes: list[dict], lang: str) -> list[str]:
+    parts = [change_line(change, lang) for change in changes[:_DETAILED_CHANGE_LIMIT]]
+    remaining = len(changes) - _DETAILED_CHANGE_LIMIT
+    if remaining > 0:
+        if lang == "en":
+            noun = "change" if remaining == 1 else "changes"
+            parts.append(f"And {remaining} more {noun}.")
+        else:
+            parts.append(f"Ve {remaining} değişiklik daha.")
+    return parts
+
+
 def template_explanation(facts: dict, lang: str = "tr") -> str:
+    parts = change_summary_lines(facts.get("changes") or [], lang)
     if lang == "en":
-        parts = [change_line(change, "en") for change in facts.get("changes", [])[:3]]
         if facts.get("overtime_try_delta"):
             parts.append(f"Change in overtime cost: {facts['overtime_try_delta']} TRY.")
         n = len(facts.get("violations") or [])
         parts.append("No new rule is broken." if not n
                      else f"{n} rule violation{'s' if n > 1 else ''} reported.")
         return " ".join(parts)
-    parts = [change_line(change) for change in facts.get("changes", [])[:3]]
     if facts.get("overtime_try_delta"):
         parts.append(f"Fazla mesai maliyeti değişimi: {facts['overtime_try_delta']} TL.")
     parts.append("Yeni kural ihlali yok." if not facts.get("violations")
