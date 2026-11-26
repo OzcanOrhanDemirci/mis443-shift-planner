@@ -462,6 +462,8 @@
   "ownerTimeCost": "kasaya bağlanma bedeli (maaş değil)",
   "nightWatch": "Gece nöbeti 21:30–05:00",
   "clarify": "Netleştirme sorusu: {q}",
+  "confirmClarification": "Netleştir ve denetle",
+  "checkNeedsClarification": "Talebi denetlemek için netleştirmeyi onayla.",
   "@clarify": {
     "placeholders": {
       "q": {
@@ -470,7 +472,7 @@
     }
   },
   "checkAndChange": "Kontrol ve önerilen değişiklik",
-  "checkNeedsDate": "Kontrol için tarih gerekli; yukarıdan gün seç.",
+  "checkNeedsDate": "Talebi denetlemek için yukarıdan gün seç.",
   "checkNoChange": "Plan değişmiyor; kurallar sağlanıyor.",
   "checkCleanN": "{n} hücre değişiyor, 15 kuralın hepsi sağlanıyor.",
   "@checkCleanN": {

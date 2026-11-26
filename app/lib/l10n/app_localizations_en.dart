@@ -873,11 +873,17 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get confirmClarification => 'Confirm and check';
+
+  @override
+  String get checkNeedsClarification =>
+      'Confirm the clarification to check this request.';
+
+  @override
   String get checkAndChange => 'Check and proposed change';
 
   @override
-  String get checkNeedsDate =>
-      'A date is needed for the check; pick a day above.';
+  String get checkNeedsDate => 'Pick a day above to check this request.';
 
   @override
   String get checkNoChange => 'The plan does not change; the rules hold.';

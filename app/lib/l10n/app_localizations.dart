@@ -1561,6 +1561,18 @@ abstract class L10n {
   /// **'Netleştirme sorusu: {q}'**
   String clarify(String q);
 
+  /// No description provided for @confirmClarification.
+  ///
+  /// In tr, this message translates to:
+  /// **'Netleştir ve denetle'**
+  String get confirmClarification;
+
+  /// No description provided for @checkNeedsClarification.
+  ///
+  /// In tr, this message translates to:
+  /// **'Talebi denetlemek için netleştirmeyi onayla.'**
+  String get checkNeedsClarification;
+
   /// No description provided for @checkAndChange.
   ///
   /// In tr, this message translates to:
@@ -1570,7 +1582,7 @@ abstract class L10n {
   /// No description provided for @checkNeedsDate.
   ///
   /// In tr, this message translates to:
-  /// **'Kontrol için tarih gerekli; yukarıdan gün seç.'**
+  /// **'Talebi denetlemek için yukarıdan gün seç.'**
   String get checkNeedsDate;
 
   /// No description provided for @checkNoChange.

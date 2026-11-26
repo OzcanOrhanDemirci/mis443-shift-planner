@@ -814,10 +814,17 @@ class L10nTr extends L10n {
   }
 
   @override
+  String get confirmClarification => 'Netleştir ve denetle';
+
+  @override
+  String get checkNeedsClarification =>
+      'Talebi denetlemek için netleştirmeyi onayla.';
+
+  @override
   String get checkAndChange => 'Kontrol ve önerilen değişiklik';
 
   @override
-  String get checkNeedsDate => 'Kontrol için tarih gerekli; yukarıdan gün seç.';
+  String get checkNeedsDate => 'Talebi denetlemek için yukarıdan gün seç.';
 
   @override
   String get checkNoChange => 'Plan değişmiyor; kurallar sağlanıyor.';

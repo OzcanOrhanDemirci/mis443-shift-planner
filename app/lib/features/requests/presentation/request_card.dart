@@ -26,6 +26,7 @@ String intentName(L10n l, ReqIntent i) => switch (i) {
 /// [viewer] is the signed-in employee, if any: the colleague a swap is
 /// addressed to reads it from their own side.
 String statusName(L10n l, ShiftRequest r, {String? viewer}) {
+  if (r.open && r.needsClarification) return l.statusNeedsClarification;
   final mine = viewer != null && viewer == r.counterpartId;
   return switch (r.status) {
       RequestStatus.pending => !r.isSwap ? l.statusPending : (mine ? l.statusAwaitingYou : l.statusAwaitingCounterpart),
@@ -66,7 +67,7 @@ String requestMeta(L10n l, ShiftRequest r) {
 }
 
 /// Steps of the pipeline: understood, solved, checked, explained.
-List<bool> requestSteps(ShiftRequest r) => [
+List<bool> requestSteps(ShiftRequest r) => r.open && r.needsClarification ? const [false, false, false, false] : [
       r.parsed != null && !r.parsed!.needsClarification,
       r.check != null,
       r.check != null && r.check!.violations.isEmpty,
@@ -88,7 +89,7 @@ class PendingRequestCard extends ConsumerWidget {
     final a = club?.byId(r.employeeId);
     final b = club?.byId(r.counterpartId);
     final steps = requestSteps(r);
-    final c = r.check;
+    final c = r.needsClarification ? null : r.check;
     final hoursOk = c?.plan == null
         ? null
         : [a, b].whereType<Employee>().every((e) => (c!.plan!.weeklyHours(e.id)) <= 45);

@@ -93,6 +93,7 @@ class ParsedRequest {
     String? shift,
     bool clearShift = false,
     String? reason,
+    bool clearClarification = false,
   }) =>
       ParsedRequest(
         intent: intent ?? this.intent,
@@ -104,8 +105,8 @@ class ParsedRequest {
         reason: reason ?? this.reason,
         urgency: urgency,
         confidence: confidence,
-        needsClarification: needsClarification,
-        clarificationQuestion: clarificationQuestion,
+        needsClarification: !clearClarification && needsClarification,
+        clarificationQuestion: clearClarification ? null : clarificationQuestion,
       );
 }
 
@@ -212,6 +213,7 @@ class ShiftRequest {
   final DateTime created;
 
   bool get isSwap => parsed?.intent == ReqIntent.swap;
+  bool get needsClarification => parsed?.needsClarification == true;
 
   /// Still waiting for someone. A swap the counterpart declined is closed:
   /// nobody can approve it any more.
@@ -221,26 +223,29 @@ class ShiftRequest {
       status == RequestStatus.needsClarification;
 
   /// A swap waits for the counterpart before the manager can approve.
-  bool get awaitingCounterpart => isSwap && status == RequestStatus.pending;
+  bool get awaitingCounterpart => isSwap && !needsClarification && status == RequestStatus.pending;
 
   ShiftRequest copyWith({
+    String? employeeId,
     String? counterpartId,
+    bool clearCounterpart = false,
     ParsedRequest? parsed,
     RequestStatus? status,
     RequestCheck? check,
+    bool clearCheck = false,
     String? explanation,
     String? decidedBy,
     DateTime? decidedAt,
   }) =>
       ShiftRequest(
         id: id,
-        employeeId: employeeId,
-        counterpartId: counterpartId ?? this.counterpartId,
+        employeeId: employeeId ?? this.employeeId,
+        counterpartId: clearCounterpart ? null : (counterpartId ?? this.counterpartId),
         rawText: rawText,
         source: source,
         parsed: parsed ?? this.parsed,
         status: status ?? this.status,
-        check: check ?? this.check,
+        check: clearCheck ? null : (check ?? this.check),
         explanation: explanation ?? this.explanation,
         decidedBy: decidedBy ?? this.decidedBy,
         decidedAt: decidedAt ?? this.decidedAt,

@@ -464,7 +464,8 @@ class RequestDetail extends ConsumerWidget {
     final a = club.byId(r.employeeId);
     final b = club.byId(r.counterpartId);
     final p = r.parsed;
-    final c = r.check;
+    final needsClarification = r.open && r.needsClarification;
+    final c = needsClarification ? null : r.check;
     final busy = st.busy(r.id);
     final manager = s.isManager;
     final isCounterpart = !manager && r.counterpartId == s.employeeId;
@@ -481,11 +482,12 @@ class RequestDetail extends ConsumerWidget {
       } else if (manager) {
         decision.addAll([
           GhostPill(label: l.reject, height: 48, expand: true, onPressed: busy ? null : () => act.reject(r)),
-          GoldPill(
-            label: r.awaitingCounterpart ? l.waitingCounterpart : l.approveAndApply,
-            busy: busy && st.step == 'approve',
-            onPressed: !busy && c != null && c.violations.isEmpty && !r.awaitingCounterpart ? () => act.approve(r) : null,
-          ),
+          if (!needsClarification)
+            GoldPill(
+              label: r.awaitingCounterpart ? l.waitingCounterpart : l.approveAndApply,
+              busy: busy && st.step == 'approve',
+              onPressed: !busy && c != null && c.violations.isEmpty && !r.awaitingCounterpart ? () => act.approve(r) : null,
+            ),
         ]);
       }
     }
@@ -562,8 +564,15 @@ class RequestDetail extends ConsumerWidget {
             const SizedBox(height: 10),
             if (c == null)
               Row(children: [
-                Expanded(child: Text(p == null || p.resolvedDates.isEmpty ? l.checkNeedsDate : l.checkNotYet, style: Ht.sans(14, color: Hc.muted))),
-                if (manager && r.open && p != null && p.resolvedDates.isNotEmpty)
+                Expanded(
+                  child: Text(
+                    p == null || p.resolvedDates.isEmpty
+                        ? l.checkNeedsDate
+                        : (needsClarification ? l.checkNeedsClarification : l.checkNotYet),
+                    style: Ht.sans(14, color: Hc.muted),
+                  ),
+                ),
+                if (manager && r.open && !needsClarification && p != null && p.resolvedDates.isNotEmpty)
                   GhostPill(label: l.checkNow, height: 40, onPressed: busy ? null : () => act.recheck(r)),
               ])
             else ...[
@@ -587,7 +596,7 @@ class RequestDetail extends ConsumerWidget {
               if (c.plan == null && c.diff.isEmpty && p != null && p.resolvedDates.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.noPlanThatWeek, style: Ht.sans(13, color: Hc.muted))),
             ],
-            if ((r.explanation ?? '').isNotEmpty && !turnedDown) ...[
+            if ((r.explanation ?? '').isNotEmpty && !turnedDown && !needsClarification) ...[
               const SizedBox(height: 26),
               _SectionTitle(l.explanation),
               const SizedBox(height: 10),
@@ -764,6 +773,17 @@ class _ParsedEditor extends ConsumerWidget {
             reasonName(l, p.reason),
             [('sick', l.reasonSick), ('family', l.reasonFamily), ('personal', l.reasonPersonal), ('other', l.reasonOther)],
             (v) => update(p.copyWith(reason: v)),
+          ),
+        ),
+      if (editable && p.needsClarification)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: PrimaryPill(
+            label: l.confirmClarification,
+            height: 42,
+            onPressed: RequestActions.canConfirmClarification(p, club)
+                ? () => update(p.copyWith(clearClarification: true))
+                : null,
           ),
         ),
     ]);
