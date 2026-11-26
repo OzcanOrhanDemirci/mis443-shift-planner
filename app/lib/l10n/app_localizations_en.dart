@@ -792,6 +792,15 @@ class L10nEn extends L10n {
   String get deactivate => 'Take off the roster';
 
   @override
+  String confirmDeactivate(String name) {
+    return 'Take $name off the roster?';
+  }
+
+  @override
+  String get deactivateNote =>
+      'Their staff record is kept. You can put them back on the roster later.';
+
+  @override
   String get activate => 'Put on the roster';
 
   @override
@@ -866,6 +875,9 @@ class L10nEn extends L10n {
   String get checkAndChange => 'Check and proposed change';
 
   @override
+  String get approvedChange => 'Approved change';
+
+  @override
   String get checkNeedsDate =>
       'A date is needed for the check; pick a day above.';
 
@@ -884,11 +896,25 @@ class L10nEn extends L10n {
   }
 
   @override
+  String approvedCleanN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n cells changed and all 15 rules passed.',
+      one: '1 cell changed and all 15 rules passed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noPlanThatWeek =>
       'That week has no plan yet; once approved, the leave goes into the plan.';
 
   @override
   String get explanation => 'Explanation';
+
+  @override
+  String get originalProposal => 'Why it was proposed';
 
   @override
   String get decline => 'Decline';

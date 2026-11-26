@@ -733,6 +733,15 @@ class L10nTr extends L10n {
   String get deactivate => 'Planlamadan çıkar';
 
   @override
+  String confirmDeactivate(String name) {
+    return '$name planlamadan çıkarılsın mı?';
+  }
+
+  @override
+  String get deactivateNote =>
+      'Personel kaydı saklanır. Daha sonra yeniden planlamaya alabilirsin.';
+
+  @override
   String get activate => 'Planlamaya al';
 
   @override
@@ -807,6 +816,9 @@ class L10nTr extends L10n {
   String get checkAndChange => 'Kontrol ve önerilen değişiklik';
 
   @override
+  String get approvedChange => 'Onaylanan değişiklik';
+
+  @override
   String get checkNeedsDate => 'Kontrol için tarih gerekli; yukarıdan gün seç.';
 
   @override
@@ -818,11 +830,19 @@ class L10nTr extends L10n {
   }
 
   @override
+  String approvedCleanN(int n) {
+    return '$n hücre değişti, 15 kuralın hepsi sağlandı.';
+  }
+
+  @override
   String get noPlanThatWeek =>
       'O haftanın planı henüz yok; onaylanırsa izin plan kurulurken hesaba katılır.';
 
   @override
   String get explanation => 'Açıklama';
+
+  @override
+  String get originalProposal => 'Neden önerildi?';
 
   @override
   String get decline => 'Reddet';

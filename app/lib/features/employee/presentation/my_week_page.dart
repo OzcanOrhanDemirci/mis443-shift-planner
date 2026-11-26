@@ -59,44 +59,58 @@ class MyWeekPage extends ConsumerWidget {
     final ot = view.plan.weeklyOvertime(emp.id);
     final seasonNow = (season[emp.id] ?? 0) + ot;
 
-    final days = Wrap(spacing: 10, runSpacing: 10, children: [
-      for (var d = 0; d < 7; d++)
-        Builder(builder: (context) {
-          final a = view.plan.at(emp.id, d)!;
-          final date = view.plan.day(d);
-          final today = d == view.todayIndex;
-          final width = wide ? 150.0 : (MediaQuery.sizeOf(context).width - 28 - 10) / 2;
-          return Container(
-            width: width,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: today ? Hc.navyDeep : Hc.paper,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: Hs.card,
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(upperTr(dayLong(l)[d]), style: Ht.mono(10.5, spacing: .14, color: today ? const Color(0xFFE9C27A) : Hc.muted)),
-              Text('${date.day}', style: Ht.serif(34, weight: 420, height: 1.05, color: today ? Hc.cream : Hc.ink)),
-              const SizedBox(height: 10),
-              // A rest or leave chip is see-through; on today's navy card it
-              // gets a paper backing to stay readable.
-              DecoratedBox(
-                decoration: BoxDecoration(color: today ? Hc.paper : null, borderRadius: BorderRadius.circular(15)),
-                child: ShiftChip(shift: a.shift, label: shiftName(l, a.shift, sick: view.sickAt(emp.id, d)), overtime: a.overtimeH),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                a.shift.works && a.position != null
-                    ? '${cfg.label(a.position)}\n${floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning))} · ${a.shift == Shift.morning ? '08:30–16:30' : '13:30–21:30'}'
-                    // A rest day and an approved leave both read "İzin";
-                    // the line under the chip says which one it is.
-                    : '${a.shift == Shift.leave ? l.leaveSub : l.dayOffSub}\n',
-                style: Ht.sans(12.5, color: today ? const Color(0xFFC9D3DE) : Hc.muted, height: 1.35),
-              ),
+    final dayCards = List.generate(7, (d) {
+      final a = view.plan.at(emp.id, d)!;
+      final date = view.plan.day(d);
+      final today = d == view.todayIndex;
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: today ? Hc.navyDeep : Hc.paper,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: Hs.card,
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(upperTr(dayLong(l)[d]), style: Ht.mono(10.5, spacing: .14, color: today ? const Color(0xFFE9C27A) : Hc.muted)),
+          Text('${date.day}', style: Ht.serif(34, weight: 420, height: 1.05, color: today ? Hc.cream : Hc.ink)),
+          const SizedBox(height: 10),
+          // A rest or leave chip is see-through; on today's navy card it
+          // gets a paper backing to stay readable.
+          DecoratedBox(
+            decoration: BoxDecoration(color: today ? Hc.paper : null, borderRadius: BorderRadius.circular(15)),
+            child: ShiftChip(shift: a.shift, label: shiftName(l, a.shift, sick: view.sickAt(emp.id, d)), overtime: a.overtimeH),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            a.shift.works && a.position != null
+                ? '${cfg.label(a.position)}\n${floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning))} · ${a.shift == Shift.morning ? '08:30–16:30' : '13:30–21:30'}'
+                // A rest day and an approved leave both read "İzin";
+                // the line under the chip says which one it is.
+                : '${a.shift == Shift.leave ? l.leaveSub : l.dayOffSub}\n',
+            style: Ht.sans(12.5, color: today ? const Color(0xFFC9D3DE) : Hc.muted, height: 1.35),
+          ),
+        ]),
+      );
+    });
+
+    final days = LayoutBuilder(builder: (context, constraints) {
+      const gap = 10.0;
+      final width = wide ? 150.0 : (constraints.maxWidth - gap) / 2;
+      final perRow = wide ? (constraints.maxWidth + gap) ~/ (width + gap) : 2;
+      return Column(children: [
+        for (var start = 0; start < dayCards.length; start += perRow) ...[
+          if (start > 0) const SizedBox(height: gap),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (index, card) in dayCards.skip(start).take(perRow).indexed) ...[
+                if (index > 0) const SizedBox(width: gap),
+                SizedBox(width: width, child: card),
+              ],
             ]),
-          );
-        }),
-    ]);
+          ),
+        ],
+      ]);
+    });
 
     final hoursCard = PaperCard(
       padding: const EdgeInsets.all(24),
@@ -164,11 +178,13 @@ class MyWeekPage extends ConsumerWidget {
       Padding(padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 14), child: days),
       SizedBox(height: wide ? 28 : 16),
       if (wide)
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 420, child: hoursCard),
-          const SizedBox(width: 28),
-          Expanded(child: reqCard),
-        ])
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(width: 420, child: hoursCard),
+            const SizedBox(width: 28),
+            Expanded(child: reqCard),
+          ]),
+        )
       else
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),

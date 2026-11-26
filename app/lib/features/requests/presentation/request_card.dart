@@ -184,7 +184,7 @@ class PendingRequestCard extends ConsumerWidget {
                         ? l.checkNotYet
                         : c.violations.isEmpty
                             ? (hoursOk == true ? l.checkCleanHours : l.checkClean)
-                            : l.checkViolations(c.violations.length),
+                            : '${l.checkViolations(c.violations.length)}\n${c.violations.first.message}',
                     style: Ht.sans(13.5, color: const Color(0xFFD7E0E8)),
                   ),
                 ),

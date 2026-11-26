@@ -77,17 +77,17 @@ class MockLLM(LLMClient):
             facts = json.loads(self._grab(r"Facts \(JSON\):\s*(\{.*)", user))
         except (json.JSONDecodeError, ValueError):
             facts = {}
-        from .explain import change_line
+        from .explain import change_summary_lines
 
-        if "Write the English explanation." in user:
-            parts = [change_line(change, "en") for change in facts.get("changes", [])[:3]]
+        english = "Write the English explanation." in user
+        parts = change_summary_lines(facts.get("changes") or [], "en" if english else "tr")
+        if english:
             if not parts:
                 return "The plan needs no change."
             n = len(facts.get("violations") or [])
             parts.append("The check reports no new rule violation." if not n
                          else f"{n} rule violation{'s' if n > 1 else ''} found.")
             return " ".join(parts)
-        parts = [change_line(change) for change in facts.get("changes", [])[:3]]
         if parts:
             parts.append("Denetçi raporunda yeni kural ihlali yok."
                          if not facts.get("violations") else

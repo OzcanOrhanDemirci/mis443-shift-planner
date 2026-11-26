@@ -21,6 +21,7 @@ import httpx
 MANAGER_EMAIL = "manager@demo.test"
 EMPLOYEE_EMAIL = "employee@demo.test"
 SUPERUSER_EMAIL = "superuser@demo.test"
+OWNER_ROLE_NAME = "İşletme Sahibi"
 EMPLOYEE_STAFF_NAME = "Ece"
 
 
@@ -45,7 +46,7 @@ def main() -> None:
 
     r = pb.post("/api/collections/users/records", json={
         "email": MANAGER_EMAIL, "password": mgr_pw, "passwordConfirm": mgr_pw,
-        "name": "Demo Manager", "role": "manager"})
+        "name": OWNER_ROLE_NAME, "role": "manager"})
     r.raise_for_status()
     auth = pb.post("/api/collections/users/auth-with-password",
                    json={"identity": MANAGER_EMAIL, "password": mgr_pw}).json()
@@ -56,13 +57,15 @@ def main() -> None:
                        timeout=15)
     sample.raise_for_status()
     sample = sample.json()
+    owner = next((e for e in sample["employees"] if e.get("role") == "OWNER"), {})
+    manager_name = (owner.get("display_name") or "").strip() or OWNER_ROLE_NAME
 
     r = pb.post("/api/collections/businesses/records", json={
         "name": "Örnek Beach Club", "owner": manager["id"], "settings": sample["settings"]})
     r.raise_for_status()
     business = r.json()["id"]
     pb.patch(f"/api/collections/users/records/{manager['id']}",
-             json={"business": business}).raise_for_status()
+             json={"business": business, "name": manager_name}).raise_for_status()
 
     staff_body = [{k: v for k, v in e.items() if k != "sample_id"} | {"business": business}
                   for e in sample["employees"]]
