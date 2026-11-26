@@ -351,44 +351,47 @@ class _ComposerState extends ConsumerState<_Composer> {
               value: who,
               onChanged: (v) => setState(() => sender = v),
             ),
-          GhostPill(
-            label: l.paste,
-            icon: HIcon.paste,
-            height: 40,
-            onPressed: () async {
-              final d = await Clipboard.getData(Clipboard.kTextPlain);
-              if (d?.text != null) setState(() => text.text = d!.text!.trim());
-            },
-          ),
-          PrimaryPill(
-            label: l.send,
-            height: 40,
-            icon: HIcon.arrowRight,
-            busy: st.busy('new'),
-            onPressed: text.text.trim().isEmpty || who == null
-                ? null
-                : () async {
-                    final sent = text.text;
-                    final r = await ref.read(requestActionsProvider.notifier).submit(
-                          text: sent,
-                          employeeId: who,
-                          source: fromShare ? RequestSource.share : (manager ? RequestSource.manager : RequestSource.app),
-                        );
-                    if (r != null && mounted) {
-                      // Only what was sent is cleared: a next message typed
-                      // while this one was being checked stays.
-                      if (text.text == sent) {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        setState(() {
-                          text.clear();
-                          fromShare = false;
-                          sender = null;
-                        });
+          // When the sender needs more room, the actions move together.
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            GhostPill(
+              label: l.paste,
+              icon: HIcon.paste,
+              height: 40,
+              onPressed: () async {
+                final d = await Clipboard.getData(Clipboard.kTextPlain);
+                if (d?.text != null) setState(() => text.text = d!.text!.trim());
+              },
+            ),
+            PrimaryPill(
+              label: l.send,
+              height: 40,
+              icon: HIcon.arrowRight,
+              busy: st.busy('new'),
+              onPressed: text.text.trim().isEmpty || who == null
+                  ? null
+                  : () async {
+                      final sent = text.text;
+                      final r = await ref.read(requestActionsProvider.notifier).submit(
+                            text: sent,
+                            employeeId: who,
+                            source: fromShare ? RequestSource.share : (manager ? RequestSource.manager : RequestSource.app),
+                          );
+                      if (r != null && mounted) {
+                        // Only what was sent is cleared: a next message typed
+                        // while this one was being checked stays.
+                        if (text.text == sent) {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          setState(() {
+                            text.clear();
+                            fromShare = false;
+                            sender = null;
+                          });
+                        }
+                        if (context.mounted) context.go('/talepler?id=${r.id}');
                       }
-                      if (context.mounted) context.go('/talepler?id=${r.id}');
-                    }
-                  },
-          ),
+                    },
+            ),
+          ]),
         ]),
         if (st.busy('new') || (st.step != null && st.busyId != null && st.busyId != 'new' && st.step == 'check'))
           Padding(
@@ -434,7 +437,10 @@ class _SenderPicker extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const HIconView(HIcon.user, size: 16),
           const SizedBox(width: 8),
-          Text(cur == null ? l.pickSender : l.senderIs(cur.name), style: Ht.sans(13.5, weight: 600)),
+          Flexible(
+            child: Text(cur == null ? l.pickSender : l.senderIs(cur.name),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: Ht.sans(13.5, weight: 600)),
+          ),
         ]),
       ),
     );
