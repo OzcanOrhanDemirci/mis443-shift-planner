@@ -706,10 +706,6 @@ class L10nEn extends L10n {
 
   @override
   String get composerPlaceholder =>
-      'e.g. can\'t come tomorrow, my mother is in hospital';
-
-  @override
-  String get sampleComposerPlaceholder =>
       'e.g. “abi yarın gelemiyorum annem hastanede”';
 
   @override

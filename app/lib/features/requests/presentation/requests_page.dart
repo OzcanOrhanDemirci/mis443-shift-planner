@@ -331,7 +331,6 @@ class _ComposerState extends ConsumerState<_Composer> {
     });
     final st = ref.watch(requestActionsProvider);
     final manager = widget.session.isManager;
-    final fake = ref.watch(backendProvider).isFake;
     final people = widget.club.planned;
     final who = manager ? (sender ?? _guessSender(text.text)) : widget.session.employeeId;
     final android = !const bool.fromEnvironment('dart.library.js_util') && Platform.isAndroid;
@@ -359,7 +358,7 @@ class _ComposerState extends ConsumerState<_Composer> {
           onChanged: (_) => setState(() {}),
           style: Ht.serif(16, italic: true, weight: 380, opsz: 16, height: 1.45),
           decoration: InputDecoration(
-            hintText: fake ? l.sampleComposerPlaceholder : l.composerPlaceholder,
+            hintText: l.composerPlaceholder,
             counterText: '',
           ),
         ),

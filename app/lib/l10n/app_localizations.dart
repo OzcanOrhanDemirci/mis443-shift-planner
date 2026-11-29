@@ -1261,12 +1261,6 @@ abstract class L10n {
   /// **'ör. abi yarın gelemiyorum annem hastanede'**
   String get composerPlaceholder;
 
-  /// No description provided for @sampleComposerPlaceholder.
-  ///
-  /// In tr, this message translates to:
-  /// **'ör. abi yarın gelemiyorum annem hastanede'**
-  String get sampleComposerPlaceholder;
-
   /// No description provided for @paste.
   ///
   /// In tr, this message translates to:

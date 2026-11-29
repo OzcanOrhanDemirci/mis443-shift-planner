@@ -650,10 +650,6 @@ class L10nTr extends L10n {
   String get composerPlaceholder => 'ör. abi yarın gelemiyorum annem hastanede';
 
   @override
-  String get sampleComposerPlaceholder =>
-      'ör. abi yarın gelemiyorum annem hastanede';
-
-  @override
   String get paste => 'Yapıştır';
 
   @override
