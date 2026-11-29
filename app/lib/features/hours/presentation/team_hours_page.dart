@@ -303,7 +303,9 @@ class _FatigueBadge extends StatelessWidget {
       backgroundColor: Hc.surface,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Padding(
+        // The sheet's width is loose; without this it shrinks to the text.
+        child: Container(
+          width: double.infinity,
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
