@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'dart:ui' show Locale;
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -259,8 +259,9 @@ Map<String, double> seasonOvertime(Ref ref) {
 }
 
 
-/// UI language: Turkish by default, English as the second locale; the
-/// choice is kept on the device.
+/// UI language: Turkish or English. Until a choice is made in the account
+/// menu, the device's own language decides: Turkish on a Turkish device,
+/// English everywhere else. The choice is kept on the device.
 @Riverpod(keepAlive: true)
 class AppLocale extends _$AppLocale {
   static const _key = 'locale';
@@ -270,7 +271,11 @@ class AppLocale extends _$AppLocale {
     // Read from the preferences loaded at start, so the first frame is
     // already in the chosen language.
     final saved = ref.watch(devicePrefsProvider)?.getString(_key);
-    final code = saved == 'en' ? 'en' : 'tr';
+    final device = PlatformDispatcher.instance.locale.languageCode;
+    final code = switch (saved) {
+      'en' || 'tr' => saved!,
+      _ => device == 'tr' ? 'tr' : 'en',
+    };
     AppLang.code = code;
     return Locale(code);
   }

@@ -26,8 +26,9 @@ The portfolio release contains `beach-shift-planner-android.apk` and a zip
 of the `beach-shift-planner-windows` folder. Install the APK on Android or
 extract the Windows zip and run `shiftplanner.exe` from the extracted folder.
 Both run on the built-in sample beach club without a server. Choose a
-sample role on the sign-in screen. The app starts in Turkish on a fresh
-install. Choose **English** from the account menu after signing in.
+sample role on the sign-in screen. On a fresh install the app follows the
+device language (Turkish on a Turkish device, English otherwise); the
+account menu switches it after signing in.
 The sample clock opens on Friday, 24 July 2026, in the published week
 of 20 July.
 
