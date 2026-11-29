@@ -32,6 +32,7 @@ class RequestsPage extends ConsumerStatefulWidget {
 }
 
 class _RequestsPageState extends ConsumerState<RequestsPage> {
+  final _desktopDetailKey = GlobalKey();
   String? selected;
 
   @override
@@ -128,7 +129,7 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
         Expanded(
           child: sel == null
               ? PaperCard(padding: const EdgeInsets.all(40), child: Text(l.pickRequest, style: Ht.sans(15, color: Hc.muted)))
-              : RequestDetail(request: sel, club: club),
+              : RequestDetail(key: _desktopDetailKey, request: sel, club: club),
         ),
       ]),
     ]);
@@ -137,6 +138,16 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
   void _open(ShiftRequest r) {
     if (isWide(context)) {
       setState(() => selected = r.id);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final detail = _desktopDetailKey.currentContext;
+        if (detail == null) return;
+        Scrollable.ensureVisible(
+          detail,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      });
       return;
     }
     showModalBottomSheet<void>(
