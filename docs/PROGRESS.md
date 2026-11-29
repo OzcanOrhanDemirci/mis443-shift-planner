@@ -535,3 +535,27 @@ practice of today in every week; the saving is in assumed costs, and real
 money is about 1,900 TRY a week higher with the planner; the remaining
 hard violations after disruptions are one case (a stand-in on the event
 night ends the week with two days off).
+
+### App finish and portfolio release (2026-11-26 to 2026-11-29)
+
+Done:
+
+- Known small faults fixed: request rows show the affected dates,
+  approved requests read as a record, rule ids off the screen, a
+  deactivate confirmation, each position's floor shown once, equal My
+  Week cards, Paste and Send kept together.
+- Fuzzy fatigue score (`engine/src/shiftplanner/fatigue.py`,
+  `POST /fatigue`): a badge per person on the Team screen and one
+  notebook section. It is a reading aid; the GA and the result tables
+  do not use it.
+- Walked on the Android emulator and in the real Windows window, and
+  fixed what the walks found: first-team guidance for a new manager,
+  Android shares landing in the request composer, a clarification
+  question answered before the check runs, engine failures said in
+  plain words in the interface language, staff added after a week was
+  published, the desktop week summary in narrower windows.
+- The offline sample mode (no server) reads in English as well as
+  Turkish and opens on the published sample week; the release builds
+  use it. A fresh install follows the device language.
+- Screenshots of the app itself in `app/screenshots/phone/` and
+  `app/screenshots/desktop/`, shown in the README.
