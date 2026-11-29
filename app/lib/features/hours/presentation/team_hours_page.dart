@@ -247,7 +247,7 @@ class _HoursRow extends StatelessWidget {
           SizedBox(width: 92, child: seasonText),
           if (badge != null) ...[
             const SizedBox(width: 12),
-            SizedBox(width: 136, child: Align(alignment: Alignment.centerLeft, child: badge)),
+            SizedBox(width: 168, child: Align(alignment: Alignment.centerLeft, child: badge)),
           ],
         ]),
       ),
