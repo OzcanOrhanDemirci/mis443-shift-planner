@@ -24,6 +24,18 @@ A hybrid **LLM + Genetic Algorithm** shift planner for a three-floor beach club 
 - **Study:** 200 simulated weeks, every method on the same weeks and disruptions. The results and their limits are in [`docs/results.md`](docs/results.md); the notebook [`notebooks/shift_planner_study.ipynb`](notebooks/shift_planner_study.ipynb) walks through them and runs without a key in about a minute.
 - **LLM:** Claude (`claude-haiku-5-5`) through the Anthropic API. Its replies for the study were recorded once into `data/llm_cache/` and are replayed, so the notebook and the tests need no key. The service calls the live model when it is given a key and runs on a keyword baseline without one.
 - **App and server:** a Flutter app for Windows and Android on the design in [`design/`](design/), a PocketBase server (schema and access rules as migrations, tested against a real PocketBase) and the stateless engine service. They run together on a local development server ([`docs/deploy.md`](docs/deploy.md)); there is no public deployment.
+- **Try it:** the [Releases](../../releases) page has an Android APK and a Windows zip. They run offline on the built-in sample club, with no server and no key: pick "Try as manager" or "Try as employee" on the sign-in screen. The planning engine and the language model are not in these builds, so plans and request readings come from a small built-in sample; the full system is set up as [`docs/deploy.md`](docs/deploy.md) describes.
+
+## The app
+
+| | | |
+|---|---|---|
+| <img src="app/screenshots/phone/03-weekly-plan.png" width="250" alt="Weekly plan on a phone"> | <img src="app/screenshots/phone/17-request-explanation-and-decision.png" width="250" alt="A WhatsApp request read, checked and explained"> | <img src="app/screenshots/phone/19-team-weekly-hours.png" width="250" alt="Weekly hours with fuzzy fatigue badges"> |
+| The week: the GA's plan, checked against all 15 rules | A WhatsApp message read by the LLM, repaired by the GA, explained | Weekly hours with the fuzzy fatigue score |
+
+![The weekly plan in the Windows app](app/screenshots/desktop/01-week-overview.png)
+
+Every screen at phone size is in [`app/screenshots/phone/`](app/screenshots/phone/), the Windows manager screens in [`app/screenshots/desktop/`](app/screenshots/desktop/). The interface is English or Turkish; the staff's own WhatsApp messages stay in casual Turkish, as they would in a Turkish business.
 
 ## Results in short
 
