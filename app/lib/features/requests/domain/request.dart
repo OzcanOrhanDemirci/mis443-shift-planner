@@ -2,6 +2,7 @@
 /// rule check and proposed repair, and the decision.
 library;
 
+import '../../../core/util/lang.dart';
 import '../../schedule/domain/plan.dart';
 
 enum ReqIntent { absence, leaveRequest, swap, availability, overtimeOffer, late, other }
@@ -38,8 +39,10 @@ class ParsedRequest {
     this.urgency,
     this.confidence = 0,
     this.needsClarification = false,
-    this.clarificationQuestion,
-  });
+    String? clarificationQuestion,
+    String? clarificationQuestionEn,
+  })  : _clarificationQuestion = clarificationQuestion,
+        _clarificationQuestionEn = clarificationQuestionEn;
 
   final ReqIntent intent;
   final String? employee;
@@ -51,7 +54,11 @@ class ParsedRequest {
   final String? urgency; // same_day | next_day | future
   final double confidence;
   final bool needsClarification;
-  final String? clarificationQuestion;
+  final String? _clarificationQuestion;
+  final String? _clarificationQuestionEn;
+
+  String? get clarificationQuestion =>
+      AppLang.en ? _clarificationQuestionEn ?? _clarificationQuestion : _clarificationQuestion;
 
   factory ParsedRequest.fromJson(Map<String, dynamic> j) => ParsedRequest(
         intent: intentFrom(j['intent'] as String?),
@@ -106,7 +113,8 @@ class ParsedRequest {
         urgency: urgency,
         confidence: confidence,
         needsClarification: !clearClarification && needsClarification,
-        clarificationQuestion: clearClarification ? null : clarificationQuestion,
+        clarificationQuestion: clearClarification ? null : _clarificationQuestion,
+        clarificationQuestionEn: clearClarification ? null : _clarificationQuestionEn,
       );
 }
 
@@ -191,11 +199,13 @@ class ShiftRequest {
     this.parsed,
     this.status = RequestStatus.pending,
     this.check,
-    this.explanation,
+    String? explanation,
+    String? explanationEn,
     this.decidedBy,
     this.decidedAt,
     required this.created,
-  });
+  })  : _explanation = explanation,
+        _explanationEn = explanationEn;
 
   final String id;
 
@@ -207,7 +217,9 @@ class ShiftRequest {
   final ParsedRequest? parsed;
   final RequestStatus status;
   final RequestCheck? check;
-  final String? explanation;
+  final String? _explanation;
+  final String? _explanationEn;
+  String? get explanation => AppLang.en ? _explanationEn ?? _explanation : _explanation;
   final String? decidedBy;
   final DateTime? decidedAt;
   final DateTime created;
@@ -226,6 +238,7 @@ class ShiftRequest {
   bool get awaitingCounterpart => isSwap && !needsClarification && status == RequestStatus.pending;
 
   ShiftRequest copyWith({
+    String? id,
     String? employeeId,
     String? counterpartId,
     bool clearCounterpart = false,
@@ -234,11 +247,12 @@ class ShiftRequest {
     RequestCheck? check,
     bool clearCheck = false,
     String? explanation,
+    String? explanationEn,
     String? decidedBy,
     DateTime? decidedAt,
   }) =>
       ShiftRequest(
-        id: id,
+        id: id ?? this.id,
         employeeId: employeeId ?? this.employeeId,
         counterpartId: clearCounterpart ? null : (counterpartId ?? this.counterpartId),
         rawText: rawText,
@@ -246,7 +260,8 @@ class ShiftRequest {
         parsed: parsed ?? this.parsed,
         status: status ?? this.status,
         check: clearCheck ? null : (check ?? this.check),
-        explanation: explanation ?? this.explanation,
+        explanation: explanation ?? _explanation,
+        explanationEn: explanation == null ? _explanationEn : explanationEn,
         decidedBy: decidedBy ?? this.decidedBy,
         decidedAt: decidedAt ?? this.decidedAt,
         created: created,

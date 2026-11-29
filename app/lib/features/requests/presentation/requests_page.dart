@@ -331,6 +331,7 @@ class _ComposerState extends ConsumerState<_Composer> {
     });
     final st = ref.watch(requestActionsProvider);
     final manager = widget.session.isManager;
+    final fake = ref.watch(backendProvider).isFake;
     final people = widget.club.planned;
     final who = manager ? (sender ?? _guessSender(text.text)) : widget.session.employeeId;
     final android = !const bool.fromEnvironment('dart.library.js_util') && Platform.isAndroid;
@@ -357,7 +358,10 @@ class _ComposerState extends ConsumerState<_Composer> {
           maxLength: 1000,
           onChanged: (_) => setState(() {}),
           style: Ht.serif(16, italic: true, weight: 380, opsz: 16, height: 1.45),
-          decoration: InputDecoration(hintText: l.composerPlaceholder, counterText: ''),
+          decoration: InputDecoration(
+            hintText: fake ? l.sampleComposerPlaceholder : l.composerPlaceholder,
+            counterText: '',
+          ),
         ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -493,6 +497,7 @@ class RequestDetail extends ConsumerWidget {
     final pad = compact ? 20.0 : 32.0;
     final turnedDown = r.status == RequestStatus.rejected || r.status == RequestStatus.counterpartDeclined;
     final approved = r.status == RequestStatus.approved;
+    final needsDate = p == null || p.resolvedDates.isEmpty;
     final now = ref.watch(clockProvider);
     final decidedAt = r.decidedAt;
     final heading = [
@@ -599,8 +604,8 @@ class RequestDetail extends ConsumerWidget {
               Row(children: [
                 Expanded(
                   child: Text(
-                    p == null || p.resolvedDates.isEmpty
-                        ? l.checkNeedsDate
+                    needsDate
+                        ? (manager ? l.checkNeedsDate : l.checkNeedsDateEmployee)
                         : (needsClarification ? l.checkNeedsClarification : l.checkNotYet),
                     style: Ht.sans(14, color: Hc.muted),
                   ),

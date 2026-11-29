@@ -85,6 +85,19 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       padding: EdgeInsets.all(wide ? 36 : 24),
       child: AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          if (fake) ...[
+            Text(upperOf(context, l.sampleModeTitle), style: Ht.mono(11, spacing: .14, color: Hc.terra, weight: 600)),
+            const SizedBox(height: 6),
+            Text(l.sampleModeBody, style: Ht.sans(13.5, color: Hc.ink2, height: 1.45)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              GhostPill(label: l.tryAsManager, height: 40, onPressed: busy ? null : () => _go(asEmail: 'hakan@ornek.club')),
+              GhostPill(label: l.tryAsEmployee('Kaan'), height: 40, onPressed: busy ? null : () => _go(asEmail: 'kaan@ornek.club')),
+            ]),
+            const SizedBox(height: 16),
+            Container(height: 1, color: Hc.line),
+            const SizedBox(height: 22),
+          ],
           SegPills<bool>(
             items: [(false, l.signIn), (true, l.signUpManager)],
             value: signUp,
@@ -152,19 +165,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             alignment: Alignment.centerLeft,
             child: PrimaryPill(label: signUp ? l.createBusiness : l.signIn, busy: busy, onPressed: () => _go()),
           ),
-          if (fake) ...[
-            const SizedBox(height: 22),
-            Container(height: 1, color: Hc.line),
-            const SizedBox(height: 16),
-            Text(upperOf(context, l.sampleModeTitle), style: Ht.mono(11, spacing: .14, color: Hc.terra, weight: 600)),
-            const SizedBox(height: 6),
-            Text(l.sampleModeBody, style: Ht.sans(13.5, color: Hc.ink2, height: 1.45)),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              GhostPill(label: l.tryAsManager, height: 40, onPressed: busy ? null : () => _go(asEmail: 'hakan@ornek.club')),
-              GhostPill(label: l.tryAsEmployee('Kaan'), height: 40, onPressed: busy ? null : () => _go(asEmail: 'kaan@ornek.club')),
-            ]),
-          ],
         ]),
       ),
     );

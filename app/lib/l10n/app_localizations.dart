@@ -1261,6 +1261,12 @@ abstract class L10n {
   /// **'ör. abi yarın gelemiyorum annem hastanede'**
   String get composerPlaceholder;
 
+  /// No description provided for @sampleComposerPlaceholder.
+  ///
+  /// In tr, this message translates to:
+  /// **'ör. abi yarın gelemiyorum annem hastanede'**
+  String get sampleComposerPlaceholder;
+
   /// No description provided for @paste.
   ///
   /// In tr, this message translates to:
@@ -1602,6 +1608,12 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Talebi denetlemek için yukarıdan gün seç.'**
   String get checkNeedsDate;
+
+  /// No description provided for @checkNeedsDateEmployee.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yöneticinin talebi denetleyebilmesi için tarih gerekli.'**
+  String get checkNeedsDateEmployee;
 
   /// No description provided for @checkNoChange.
   ///
@@ -2472,6 +2484,12 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'E-posta ya da parola yanlış.'**
   String get errWrongLogin;
+
+  /// No description provided for @credentialsRequired.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta ve parola gerekli.'**
+  String get credentialsRequired;
 
   /// No description provided for @errBadRequest.
   ///

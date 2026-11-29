@@ -355,7 +355,8 @@ class _LiveClock extends ConsumerWidget {
     final l = L10n.of(context);
     final now = ref.watch(clockProvider);
     final week = ref.watch(activeWeekProvider);
-    final live = week != null && !now.isBefore(week) && now.isBefore(week.add(const Duration(days: 7)));
+    final sample = ref.watch(backendProvider).isFake;
+    final live = !sample && week != null && !now.isBefore(week) && now.isBefore(week.add(const Duration(days: 7)));
     final t = hm(now);
     if (!live) {
       return LivePill(short ? l.liveSample : '${l.liveSample} · ${weekRangeShort(l, week)}', live: false, height: height);
