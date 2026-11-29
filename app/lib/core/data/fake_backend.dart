@@ -51,12 +51,11 @@ class FakeBackend implements Backend {
     _season = [
       for (final w in season['weeks'] as List) SolveResult.fromJson((w as Map).cast()),
     ];
-    for (final (i, w) in _season.indexed) {
-      final last = i == _season.length - 1;
+    for (final w in _season) {
       _schedules.add(Schedule(
         id: _id('s'),
         weekStart: w.plan.weekStart,
-        status: last ? ScheduleStatus.draft : ScheduleStatus.published,
+        status: ScheduleStatus.published,
         version: 1,
         plan: w.plan,
         evaluation: w.evaluation,
