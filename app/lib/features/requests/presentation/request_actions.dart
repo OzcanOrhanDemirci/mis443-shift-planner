@@ -328,19 +328,10 @@ String engineCell(Assignment a) {
 /// plan (rolling rest, evening-to-morning turnarounds).
 WeekContext weekContextOf(Ref ref, DateTime week) {
   final schedules = ref.read(schedulesProvider).value ?? const <Schedule>[];
-  final prev = schedules.where((s) => s.weekStart == week.subtract(const Duration(days: 7))).toList()
-    ..sort((a, b) => a.version.compareTo(b.version));
-  Map<String, List<int>>? tail;
-  if (prev.isNotEmpty) {
-    const codes = {Shift.off: 0, Shift.morning: 1, Shift.evening: 2, Shift.night: 3, Shift.leave: 4};
-    tail = {
-      for (final e in prev.last.plan.cells.entries) e.key: [for (final a in e.value.sublist(1)) codes[a.shift]!],
-    };
-  }
   return WeekContext(
     weekStart: week,
     seasonOtSoFar: ref.read(seasonOvertimeProvider),
-    prevTail: tail,
+    prevTail: previousWeekTail(schedules, week),
     approvedLeaves: approvedLeaves(ref.read(requestsProvider).value ?? const [], week, ref.read(clubProvider).value),
   );
 }

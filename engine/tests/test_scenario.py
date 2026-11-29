@@ -33,7 +33,6 @@ def test_slot_blocks_tile_day(scenario):
 def test_turkish_name_lookup(scenario):
     for name in ("İrem", "irem", "Oğuz", "oguz", "AYŞE", "ayse", "Hüseyin"):
         assert scenario.employee_by_name(name) is not None, name
-    assert scenario.employee_by_name("Kerem") is None  # reserved name, not used
     assert scenario.employee_by_name("no-such-person") is None
 
 

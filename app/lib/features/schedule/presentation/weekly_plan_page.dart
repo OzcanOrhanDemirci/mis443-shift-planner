@@ -32,8 +32,9 @@ class WeeklyPlanPage extends ConsumerWidget {
     final loading = ref.watch(schedulesProvider).isLoading || ref.watch(clubProvider).isLoading;
     ref.listen(planActionsProvider, (_, next) {
       final l = L10n.of(context);
-      final msg = next.error == 'blocked'
-          ? l.publishBlocked
+      final blockedBy = next.publishBlockedBy;
+      final msg = blockedBy != null
+          ? '${l.publishBlocked}\n${blockedBy.message}'
           : next.error ?? switch (next.notice) {
               'solved' => l.solvedNotice,
               'published' => l.publishedNotice,
@@ -42,7 +43,7 @@ class WeeklyPlanPage extends ConsumerWidget {
       if (msg != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(msg, style: Ht.sans(14, weight: 550, color: Hc.cream)),
-          backgroundColor: next.error != null ? Hc.terraInk : Hc.navyDeep,
+          backgroundColor: next.error != null || blockedBy != null ? Hc.terraInk : Hc.navyDeep,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           width: wide ? 460 : null,

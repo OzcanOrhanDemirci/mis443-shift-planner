@@ -799,6 +799,15 @@ class L10nEn extends L10n {
   String get deactivate => 'Take off the roster';
 
   @override
+  String confirmDeactivate(String name) {
+    return 'Take $name off the roster?';
+  }
+
+  @override
+  String get deactivateNote =>
+      'Their staff record is kept. You can put them back on the roster later.';
+
+  @override
   String get activate => 'Put on the roster';
 
   @override
@@ -883,6 +892,9 @@ class L10nEn extends L10n {
   String get checkAndChange => 'Check and proposed change';
 
   @override
+  String get approvedChange => 'Approved change';
+
+  @override
   String get checkNeedsDate => 'Pick a day above to check this request.';
 
   @override
@@ -900,11 +912,25 @@ class L10nEn extends L10n {
   }
 
   @override
+  String approvedCleanN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n cells changed and all 15 rules passed.',
+      one: '1 cell changed and all 15 rules passed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get noPlanThatWeek =>
       'That week has no plan yet; once approved, the leave goes into the plan.';
 
   @override
   String get explanation => 'Explanation';
+
+  @override
+  String get originalProposal => 'Why it was proposed';
 
   @override
   String get decline => 'Decline';
@@ -1086,6 +1112,65 @@ class L10nEn extends L10n {
 
   @override
   String get hoursWarn => 'Watch the overtime limit';
+
+  @override
+  String fatigueBadge(int score, String level) {
+    return 'Fatigue $score · $level';
+  }
+
+  @override
+  String get fatigueLow => 'low';
+
+  @override
+  String get fatigueMedium => 'medium';
+
+  @override
+  String get fatigueHigh => 'high';
+
+  @override
+  String fatigueInputs(String h, int days, int late) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days in a row',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      late,
+      locale: localeName,
+      other: '$late late shifts',
+      one: '1 late shift',
+    );
+    return '$h h · $_temp0 · $_temp1';
+  }
+
+  @override
+  String get fatigueHoursAndRun => 'Long hours and a long run of working days.';
+
+  @override
+  String get fatigueHoursAndLate =>
+      'Long hours and many evening or night shifts.';
+
+  @override
+  String get fatigueLightHours => 'Few hours worked this week.';
+
+  @override
+  String get fatigueNormalAndFew =>
+      'Hours near or below the normal week, with few late shifts.';
+
+  @override
+  String get fatigueNormalAndShort =>
+      'Hours near or below the normal week, with a short run of working days.';
+
+  @override
+  String get fatigueLongRun => 'A long run of working days.';
+
+  @override
+  String get fatigueManyLate => 'Many evening or night shifts.';
+
+  @override
+  String get fatigueHighHours =>
+      'Long hours, with a short run of working days and few late shifts.';
 
   @override
   String weeksN(int n) {

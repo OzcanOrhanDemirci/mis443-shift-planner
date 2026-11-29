@@ -10,10 +10,11 @@ part 'plan_actions.g.dart';
 enum PlanBusy { none, solving, publishing, validating }
 
 class PlanActionState {
-  const PlanActionState({this.busy = PlanBusy.none, this.error, this.notice});
+  const PlanActionState({this.busy = PlanBusy.none, this.error, this.notice, this.publishBlockedBy});
   final PlanBusy busy;
   final String? error;
   final String? notice;
+  final Violation? publishBlockedBy;
 }
 
 /// Manager actions on the week's plan: build it with the engine, publish
@@ -56,7 +57,7 @@ class PlanActions extends _$PlanActions {
 
   Future<void> publish(Schedule s) async {
     if (s.violations.isNotEmpty) {
-      state = const PlanActionState(error: 'blocked');
+      state = PlanActionState(publishBlockedBy: s.violations.first);
       return;
     }
     state = const PlanActionState(busy: PlanBusy.publishing);

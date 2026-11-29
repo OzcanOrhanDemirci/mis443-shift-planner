@@ -1423,6 +1423,18 @@ abstract class L10n {
   /// **'Planlamadan çıkar'**
   String get deactivate;
 
+  /// No description provided for @confirmDeactivate.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} planlamadan çıkarılsın mı?'**
+  String confirmDeactivate(String name);
+
+  /// No description provided for @deactivateNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Personel kaydı saklanır. Daha sonra yeniden planlamaya alabilirsin.'**
+  String get deactivateNote;
+
   /// No description provided for @activate.
   ///
   /// In tr, this message translates to:
@@ -1579,6 +1591,12 @@ abstract class L10n {
   /// **'Kontrol ve önerilen değişiklik'**
   String get checkAndChange;
 
+  /// No description provided for @approvedChange.
+  ///
+  /// In tr, this message translates to:
+  /// **'Onaylanan değişiklik'**
+  String get approvedChange;
+
   /// No description provided for @checkNeedsDate.
   ///
   /// In tr, this message translates to:
@@ -1597,6 +1615,12 @@ abstract class L10n {
   /// **'{n} hücre değişiyor, 15 kuralın hepsi sağlanıyor.'**
   String checkCleanN(int n);
 
+  /// No description provided for @approvedCleanN.
+  ///
+  /// In tr, this message translates to:
+  /// **'{n} hücre değişti, 15 kuralın hepsi sağlandı.'**
+  String approvedCleanN(int n);
+
   /// No description provided for @noPlanThatWeek.
   ///
   /// In tr, this message translates to:
@@ -1608,6 +1632,12 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Açıklama'**
   String get explanation;
+
+  /// No description provided for @originalProposal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neden önerildi?'**
+  String get originalProposal;
 
   /// No description provided for @decline.
   ///
@@ -1932,6 +1962,84 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Fazla mesai sınırına dikkat'**
   String get hoursWarn;
+
+  /// No description provided for @fatigueBadge.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yorgunluk {score} · {level}'**
+  String fatigueBadge(int score, String level);
+
+  /// No description provided for @fatigueLow.
+  ///
+  /// In tr, this message translates to:
+  /// **'düşük'**
+  String get fatigueLow;
+
+  /// No description provided for @fatigueMedium.
+  ///
+  /// In tr, this message translates to:
+  /// **'orta'**
+  String get fatigueMedium;
+
+  /// No description provided for @fatigueHigh.
+  ///
+  /// In tr, this message translates to:
+  /// **'yüksek'**
+  String get fatigueHigh;
+
+  /// No description provided for @fatigueInputs.
+  ///
+  /// In tr, this message translates to:
+  /// **'{h} saat · üst üste {days} gün · {late} akşam veya gece vardiyası'**
+  String fatigueInputs(String h, int days, int late);
+
+  /// No description provided for @fatigueHoursAndRun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalışma saatleri uzun ve üst üste çok gün çalışılmış.'**
+  String get fatigueHoursAndRun;
+
+  /// No description provided for @fatigueHoursAndLate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalışma saatleri uzun ve akşam veya gece vardiyası çok.'**
+  String get fatigueHoursAndLate;
+
+  /// No description provided for @fatigueLightHours.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu hafta az saat çalışılmış.'**
+  String get fatigueLightHours;
+
+  /// No description provided for @fatigueNormalAndFew.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalışma saati normal haftaya yakın veya daha az. Geç vardiya az.'**
+  String get fatigueNormalAndFew;
+
+  /// No description provided for @fatigueNormalAndShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalışma saati normal haftaya yakın veya daha az. Üst üste az gün çalışılmış.'**
+  String get fatigueNormalAndShort;
+
+  /// No description provided for @fatigueLongRun.
+  ///
+  /// In tr, this message translates to:
+  /// **'Üst üste çok gün çalışılmış.'**
+  String get fatigueLongRun;
+
+  /// No description provided for @fatigueManyLate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Akşam veya gece vardiyası çok.'**
+  String get fatigueManyLate;
+
+  /// No description provided for @fatigueHighHours.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalışma saatleri uzun. Üst üste çalışılan gün ve geç vardiya sayısı az.'**
+  String get fatigueHighHours;
 
   /// No description provided for @weeksN.
   ///

@@ -78,7 +78,7 @@ per §0.2 so they can be reviewed in one place:
 | D16 | F9 | Manual Riverpod 3 Notifier providers instead of riverpod_generator; Turkish strings inline with gen-l10n (TR+EN arb) deferred to polish | same riverpod package without a build_runner step; see docs/decisions.md |
 | D17 | F9 | Android share-intent wiring deferred (platform channel / receive_sharing_intent) | needs a live build/device; the request screen's text box already receives shared text |
 | D18 | test pkg | Login screen gained a "demo modunda gez" button (manager session over built-in sample data) | Özcan explicitly asked for testable artifacts (APK/exe) before the server exists; demo mode makes the UI walkable serverless and is clearly labeled |
-| D19 | test pkg | Desktop folder `C:\Users\<user>\Desktop\vardiya-test` created **outside the repo** (exe copy, APK, demo bat, notebook HTML export, shortcuts, TEST_REHBERI.md) | §0.6 exception — explicit user request (2026-10-24); the repo itself never leaves C:\dev\vardiya |
+| D19 | test pkg | A local folder held the test package **outside the repo** (exe copy, APK, demo bat, notebook HTML export, shortcuts, TEST_REHBERI.md) | An explicit user request on 2026-10-24 made this a §0.6 exception. The repository stayed in its original checkout. |
 | D20 | UI v2 | Full UI/UX redesign requested by Özcan (2026-10-25, "modern, kurumsal, estetik, sınırları zorla"). Direction: dark-first "operations console" — deep navy surfaces, sea-teal→sky brand gradient, sunset-amber secondary; GlassCard surfaces, Okabe-Ito shift colors, hand-painted charts (zero new dependencies), adaptive shell (NavigationRail desktop / bottom bar + "Diğer" sheet on narrow), animated sea hero on login, live-clock header. Mock layer expanded to the full 25-person roster with a realistic deterministic week (core/mock_data.dart) so demo mode looks production-like | explicit user brief; engine/service architecture untouched; same rules (no push/server/system changes) |
 | D21 | UI v2 | Ambient animations (hero waves, header clock) are disabled under the FLUTTER_TEST define; tests use bounded pumping instead of pumpAndSettle | infinite animations make pumpAndSettle non-deterministic; FLUTTER_TEST is the documented test-time define |
 | D22 | Engine 2026-11-23 | Night watchman Bekir (e26, NIGHT_WATCH) holds a nightly demand of 1 on 21:30-05:00; an uncovered night costs **1,500 TRY** (owner sleeps on site) | assumption: 200 TRY/h over the 7.5 h night, a time cost, not a wage (the owner takes no salary); below the till's 500 TRY/h because he can sleep and is not held from running the business by day. Requested by Özcan via the leader |
@@ -100,12 +100,12 @@ per §0.2 so they can be reviewed in one place:
 Environment check (read-only):
 
 - `python --version` → Python 3.14.5 (only 3.14 installed; code targets 3.10+)
-- `git --version` → git version 2.55.0.windows.2; identity: Özcan Orhan Demirci
+- `git --version` → git version 2.55.0.windows.2 (Git identity set to Özcan Orhan Demirci)
 - `flutter --version` → Flutter 3.41.4 stable, Dart 3.11.1 (no upgrade performed)
 
 Done:
 
-- `git init -b main` in `C:\dev\vardiya`
+- `git init -b main` in the project root
 - Repo skeleton per §7 (engine, service, notebooks, data, results, scripts,
   pocketbase, app placeholder, docs, .github/workflows)
 - `.gitignore` (venv, .env*, pb_data, pocketbase.exe, build outputs, results/raw)
@@ -153,8 +153,8 @@ Commands and results:
 
 - Demand table committed as §4.5 specifies (S/A): no changes were needed;
   the capacity check confirmed solvability, so no demand values were tuned.
-- Fictional names exactly the §4.4 list (Hakan…Tolga). "Kerem" unused;
-  venue name absent everywhere; test asserts `employee_by_name("Kerem") is None`.
+- The roster uses the fictional names in §4.4 (Hakan…Tolga).
+  No venue name is used. The tests cover lookup for known and unknown names.
 - Assumption-based weights I had to add beyond §5.5 (see decisions D1-D5):
   CASH understaffed 2000 TL/h, OFFICE 100 TL/h, overtime/low-floor fairness
   200 TL/unit, peak-inexperience gap 300 TL/occurrence.
@@ -301,8 +301,7 @@ Commands and results:
 
 **KN4 report — for Özcan:** the dataset
 (`data/messages_labeled.jsonl`) is ready for your realism review
-(fictional names only, "Kerem" absent — asserted in tests). The recording
-run is **not done** (I have no key): run
+(fictional names only). The recording run is **not done** (I have no key): run
 `engine/.venv/Scripts/python scripts/record_llm.py --yes` with
 `ANTHROPIC_API_KEY` set (`docs/deploy.md`) to fill `data/llm_cache/`; until
 then all LLM paths run on MockLLM/replay and are labeled as such in
@@ -424,7 +423,7 @@ key) remain as planned — both are outside the agent's boundary.
 
 ### Manual test package (2026-10-24, explicit user request)
 
-Built and placed in `C:\Users\<user>\Desktop\vardiya-test\` (D18/D19):
+Built and placed in a local folder outside the repository (D18/D19):
 
 - `app-windows/vardiya.exe` — `flutter build windows --release`
   (smoke-launched once and killed: process starts, no missing DLLs)
@@ -497,8 +496,8 @@ Commands and results:
   dashboard KPIs, plan grid roster, hours screen, offline hint, narrow
   "Diğer" folding, model parsing ×2)
 - `flutter build windows --release` + `flutter build apk --release` → OK
-  (exe smoke-launched); Desktop test folder refreshed, TEST_REHBERI
-  updated for the new walkthrough.
+  (exe smoke-launched). The local test folder and TEST_REHBERI were updated
+  for the new walkthrough.
 
 Notes: ambient animations are disabled under FLUTTER_TEST (D21); tests
 pump bounded frames instead of pumpAndSettle. No new package

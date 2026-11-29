@@ -210,6 +210,7 @@ class _Row extends ConsumerWidget {
     final viewer = ref.watch(authProvider)?.employeeId;
     final a = club.byId(r.employeeId);
     final b = club.byId(r.counterpartId);
+    final days = r.parsed?.resolvedDates.map(dayMonthShort).join(' ⇄ ') ?? '';
     final statusColor = switch (r.status) {
       RequestStatus.approved => Hc.ok,
       RequestStatus.rejected || RequestStatus.counterpartDeclined => Hc.muted,
@@ -233,16 +234,16 @@ class _Row extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(
-                      b == null ? (a?.name ?? '?') : '${a?.name} & ${b.name}',
-                      overflow: TextOverflow.ellipsis,
-                      style: Ht.sans(15, weight: 650, color: selected ? Hc.cream : Hc.ink),
-                    ),
+                Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(
+                    b == null ? (a?.name ?? '?') : '${a?.name} & ${b.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Ht.sans(15, weight: 650, color: selected ? Hc.cream : Hc.ink),
                   ),
-                  const SizedBox(width: 8),
-                  Text(dmHm(context, r.created), style: Ht.mono(10.5, spacing: 0, color: selected ? const Color(0xFFC9D3DE) : Hc.muted)),
+                  if (days.isNotEmpty)
+                    Text(days, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: Ht.mono(10.5, spacing: 0, color: selected ? const Color(0xFFC9D3DE) : Hc.muted)),
                 ]),
                 const SizedBox(height: 3),
                 Text(r.rawText,
@@ -355,44 +356,47 @@ class _ComposerState extends ConsumerState<_Composer> {
               value: who,
               onChanged: (v) => setState(() => sender = v),
             ),
-          GhostPill(
-            label: l.paste,
-            icon: HIcon.paste,
-            height: 40,
-            onPressed: () async {
-              final d = await Clipboard.getData(Clipboard.kTextPlain);
-              if (d?.text != null) setState(() => text.text = d!.text!.trim());
-            },
-          ),
-          PrimaryPill(
-            label: l.send,
-            height: 40,
-            icon: HIcon.arrowRight,
-            busy: st.busy('new'),
-            onPressed: text.text.trim().isEmpty || who == null
-                ? null
-                : () async {
-                    final sent = text.text;
-                    final r = await ref.read(requestActionsProvider.notifier).submit(
-                          text: sent,
-                          employeeId: who,
-                          source: fromShare ? RequestSource.share : (manager ? RequestSource.manager : RequestSource.app),
-                        );
-                    if (r != null && mounted) {
-                      // Only what was sent is cleared: a next message typed
-                      // while this one was being checked stays.
-                      if (text.text == sent) {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        setState(() {
-                          text.clear();
-                          fromShare = false;
-                          sender = null;
-                        });
+          // When the sender needs more room, the actions move together.
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            GhostPill(
+              label: l.paste,
+              icon: HIcon.paste,
+              height: 40,
+              onPressed: () async {
+                final d = await Clipboard.getData(Clipboard.kTextPlain);
+                if (d?.text != null) setState(() => text.text = d!.text!.trim());
+              },
+            ),
+            PrimaryPill(
+              label: l.send,
+              height: 40,
+              icon: HIcon.arrowRight,
+              busy: st.busy('new'),
+              onPressed: text.text.trim().isEmpty || who == null
+                  ? null
+                  : () async {
+                      final sent = text.text;
+                      final r = await ref.read(requestActionsProvider.notifier).submit(
+                            text: sent,
+                            employeeId: who,
+                            source: fromShare ? RequestSource.share : (manager ? RequestSource.manager : RequestSource.app),
+                          );
+                      if (r != null && mounted) {
+                        // Only what was sent is cleared: a next message typed
+                        // while this one was being checked stays.
+                        if (text.text == sent) {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          setState(() {
+                            text.clear();
+                            fromShare = false;
+                            sender = null;
+                          });
+                        }
+                        if (context.mounted) context.go('/talepler?id=${r.id}');
                       }
-                      if (context.mounted) context.go('/talepler?id=${r.id}');
-                    }
-                  },
-          ),
+                    },
+            ),
+          ]),
         ]),
         if (st.busy('new') || (st.step != null && st.busyId != null && st.busyId != 'new' && st.step == 'check'))
           Padding(
@@ -438,12 +442,18 @@ class _SenderPicker extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const HIconView(HIcon.user, size: 16),
           const SizedBox(width: 8),
-          Text(cur == null ? l.pickSender : l.senderIs(cur.name), style: Ht.sans(13.5, weight: 600)),
+          Flexible(
+            child: Text(cur == null ? l.pickSender : l.senderIs(cur.name),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: Ht.sans(13.5, weight: 600)),
+          ),
         ]),
       ),
     );
   }
 }
+
+bool _withinRequestClock(Club club, DateTime now, DateTime timestamp) =>
+    !timestamp.isAfter(now) && club.config.inSeason(dateOnly(timestamp.toLocal()));
 
 /// The detail of one request: understood fields, check, diff, explanation
 /// and the decision buttons for whoever decides next.
@@ -471,6 +481,14 @@ class RequestDetail extends ConsumerWidget {
     final isCounterpart = !manager && r.counterpartId == s.employeeId;
     final pad = compact ? 20.0 : 32.0;
     final turnedDown = r.status == RequestStatus.rejected || r.status == RequestStatus.counterpartDeclined;
+    final approved = r.status == RequestStatus.approved;
+    final now = ref.watch(clockProvider);
+    final decidedAt = r.decidedAt;
+    final heading = [
+      statusName(l, r, viewer: s.employeeId),
+      sourceName(l, r.source),
+      if (_withinRequestClock(club, now, r.created)) dmHm(context, r.created),
+    ].join(' · ');
 
     final decision = <Widget>[];
     if (r.open) {
@@ -500,7 +518,7 @@ class RequestDetail extends ConsumerWidget {
           color: Hc.navyDeep,
           padding: EdgeInsets.fromLTRB(pad, pad - 4, pad, pad - 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(upperTr('${statusName(l, r, viewer: s.employeeId)} · ${sourceName(l, r.source)} · ${dmHm(context, r.created)}'),
+            Text(upperTr(heading),
                 style: Ht.mono(11, spacing: .14, color: Hc.sunPale, height: 1.5)),
             const SizedBox(height: 10),
             Text.rich(
@@ -560,7 +578,11 @@ class RequestDetail extends ConsumerWidget {
               _ParsedEditor(request: r, club: club, editable: manager && r.open && !busy),
             ],
             const SizedBox(height: 26),
-            _SectionTitle(turnedDown ? l.requestedChange : l.checkAndChange),
+            _SectionTitle(switch (r.status) {
+              RequestStatus.approved => c?.diff.isNotEmpty == true ? l.approvedChange : l.statusApproved,
+              RequestStatus.rejected || RequestStatus.counterpartDeclined => l.requestedChange,
+              _ => l.checkAndChange,
+            }),
             const SizedBox(height: 10),
             if (c == null)
               Row(children: [
@@ -585,9 +607,12 @@ class RequestDetail extends ConsumerWidget {
                       style: Ht.sans(14, color: Hc.ink2, height: 1.4)),
                 )
               else if (c.violations.isEmpty)
-                Notice(c.diff.isEmpty ? l.checkNoChange : l.checkCleanN(c.diff.length), error: false)
+                Notice(
+                  c.diff.isEmpty ? l.checkNoChange : (approved ? l.approvedCleanN(c.diff.length) : l.checkCleanN(c.diff.length)),
+                  error: false,
+                )
               else
-                for (final v in c.violations) Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice('${v.rule} · ${v.message}')),
+                for (final v in c.violations) Padding(padding: const EdgeInsets.only(bottom: 6), child: Notice(v.message)),
               if (c.diff.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 for (final d in c.diff)
@@ -598,7 +623,7 @@ class RequestDetail extends ConsumerWidget {
             ],
             if ((r.explanation ?? '').isNotEmpty && !turnedDown && !needsClarification) ...[
               const SizedBox(height: 26),
-              _SectionTitle(l.explanation),
+              _SectionTitle(approved ? l.originalProposal : l.explanation),
               const SizedBox(height: 10),
               NotePanel(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -616,10 +641,10 @@ class RequestDetail extends ConsumerWidget {
                 ],
               ]),
             ],
-            if (r.decidedAt != null)
+            if (decidedAt != null && _withinRequestClock(club, now, decidedAt))
               Padding(
                 padding: const EdgeInsets.only(top: 18),
-                child: Text(l.decidedAt(statusName(l, r, viewer: s.employeeId), dmHm(context, r.decidedAt!)),
+                child: Text(l.decidedAt(statusName(l, r, viewer: s.employeeId), dmHm(context, decidedAt)),
                     style: Ht.mono(11, spacing: .08)),
               ),
           ]),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/shell.dart';
+import '../../../core/data/backend.dart';
 import '../../../core/data/providers.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/util/format.dart';
@@ -25,6 +26,8 @@ class TeamHoursPage extends ConsumerWidget {
     if (view == null) {
       return PageFrame(location: '/ekip', hero: HeroMessage(text: l.noPlanYet), children: const []);
     }
+    final schedule = view.schedule;
+    final fatigue = ref.watch(planFatigueProvider(schedule.id, schedule.version, schedule.updated)).value;
     final cfg = view.club.config;
     final staff = view.club.planned;
     final weekOt = {for (final e in staff) e.id: view.plan.weeklyOvertime(e.id)};
@@ -81,7 +84,14 @@ class TeamHoursPage extends ConsumerWidget {
       rows.add(GroupRule(groupTitle(l, g.key), l.peopleCount(g.value.length),
           padding: EdgeInsets.fromLTRB(wide ? 28 : 18, 18, wide ? 28 : 18, 8)));
       for (final e in g.value) {
-        rows.add(_HoursRow(view: view, e: e, seasonBefore: season[e.id] ?? 0, cfg: cfg, wide: wide));
+        rows.add(_HoursRow(
+          view: view,
+          e: e,
+          seasonBefore: season[e.id] ?? 0,
+          cfg: cfg,
+          wide: wide,
+          fatigue: fatigue?[e.id],
+        ));
       }
     }
     final card = PaperCard(
@@ -116,12 +126,20 @@ class TeamHoursPage extends ConsumerWidget {
 }
 
 class _HoursRow extends StatelessWidget {
-  const _HoursRow({required this.view, required this.e, required this.seasonBefore, required this.cfg, required this.wide});
+  const _HoursRow({
+    required this.view,
+    required this.e,
+    required this.seasonBefore,
+    required this.cfg,
+    required this.wide,
+    required this.fatigue,
+  });
   final PlanView view;
   final Employee e;
   final double seasonBefore;
   final ClubConfig cfg;
   final bool wide;
+  final FatigueReading? fatigue;
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +209,8 @@ class _HoursRow extends StatelessWidget {
 
     final seasonText = Text(l.seasonOf(hours(seasonNow), cap.round()),
         style: Ht.sans(12.5, weight: near ? 650 : 450, color: near ? Hc.terra : Hc.muted));
+    final reading = fatigue;
+    final badge = reading == null ? null : _FatigueBadge(reading: reading, employeeName: e.name);
 
     if (!wide) {
       return Container(
@@ -201,7 +221,12 @@ class _HoursRow extends StatelessWidget {
           const SizedBox(height: 8),
           week,
           const SizedBox(height: 8),
-          Row(children: [Expanded(child: seasonBar), const SizedBox(width: 10), seasonText]),
+          Row(children: [
+            Expanded(child: seasonBar),
+            const SizedBox(width: 10),
+            seasonText,
+            if (badge != null) ...[const SizedBox(width: 10), badge],
+          ]),
         ]),
       );
     }
@@ -220,7 +245,83 @@ class _HoursRow extends StatelessWidget {
           Expanded(flex: 3, child: seasonBar),
           const SizedBox(width: 12),
           SizedBox(width: 92, child: seasonText),
+          if (badge != null) ...[
+            const SizedBox(width: 12),
+            SizedBox(width: 136, child: Align(alignment: Alignment.centerLeft, child: badge)),
+          ],
         ]),
+      ),
+    );
+  }
+}
+
+class _FatigueBadge extends StatelessWidget {
+  const _FatigueBadge({required this.reading, required this.employeeName});
+
+  final FatigueReading reading;
+  final String employeeName;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final (level, ink, fill) = switch (reading.level) {
+      FatigueLevel.low => (l.fatigueLow, Hc.ok, Hc.okTint),
+      FatigueLevel.medium => (l.fatigueMedium, Hc.gold, Hc.sunTint),
+      FatigueLevel.high => (l.fatigueHigh, Hc.terraInk, Hc.terraTint),
+    };
+    final label = l.fatigueBadge(reading.score, level);
+    final round = BorderRadius.circular(14);
+    return Material(
+      color: fill,
+      borderRadius: round,
+      child: InkWell(
+        borderRadius: round,
+        onTap: () => _showDetails(context, l, label),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Text(label, style: Ht.sans(12, color: ink, weight: 650)),
+        ),
+      ),
+    );
+  }
+
+  void _showDetails(BuildContext context, L10n l, String label) {
+    final rule = switch (reading.strongestRule) {
+      'hours_and_run' => l.fatigueHoursAndRun,
+      'hours_and_late' => l.fatigueHoursAndLate,
+      'light_hours' => l.fatigueLightHours,
+      'normal_and_few' => l.fatigueNormalAndFew,
+      'normal_and_short' => l.fatigueNormalAndShort,
+      'long_run' => l.fatigueLongRun,
+      'many_late' => l.fatigueManyLate,
+      'high_hours' => l.fatigueHighHours,
+      _ => '',
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: Hc.surface,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(employeeName, style: Ht.serif(26)),
+              const SizedBox(height: 4),
+              Text(label, style: Ht.sans(15, weight: 650)),
+              const SizedBox(height: 10),
+              Text(l.fatigueInputs(hours(reading.weeklyHours), reading.consecutiveDays, reading.lateShifts),
+                  style: Ht.sans(14, color: Hc.ink2)),
+              if (rule.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(rule, style: Ht.sans(14, color: Hc.muted)),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

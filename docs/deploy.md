@@ -22,7 +22,7 @@ All commands run from the repository root in PowerShell.
 
 ## Setup
 
-1. **Python environment** for the engine (Python 3.12 or newer):
+1. **Python environment** for the engine service (Python 3.10 or newer):
 
    ```powershell
    python -m venv engine\.venv
@@ -201,7 +201,7 @@ Windows; only the scripts under `scripts/windows` and `server/download.ps1`
 are (PowerShell). On the Mac the same steps are done by hand, or by two small
 shell scripts still to be written:
 
-1. Python 3.12 or newer:
+1. Python 3.10 or newer:
    `python3 -m venv engine/.venv && engine/.venv/bin/pip install -e "engine[service]"`
 2. The pinned PocketBase for Apple silicon, `pocketbase_0.40.6_darwin_arm64.zip`
    from the same release (SHA256

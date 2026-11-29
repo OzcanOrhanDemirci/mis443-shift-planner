@@ -490,7 +490,7 @@ def test_explain_template_fallback_on_bad_numbers(scenario):
     class BadLLM(MockLLM):
         def chat(self, messages, **kw):
             from shiftplanner.llm.client import LLMResponse
-            return LLMResponse("99 saat fazla mesai doğdu, Ali ve Kerem çalışıyor.",
+            return LLMResponse("99 saat fazla mesai doğdu, Ali ve Can çalışıyor.",
                                "mock", cached=True)
 
     res = explain_facts({"n_changed": 1, "changes": [], "violations": []},
@@ -511,6 +511,23 @@ def test_template_explanation_content():
     text = template_explanation(facts)
     assert "Can" in text and "Yeni kural ihlali yok" in text
     assert text.startswith("Can, 6. gün: MORNING → OFF.")
+
+
+@pytest.mark.parametrize(("lang", "n", "suffix"), [
+    ("en", 4, "And 1 more change."),
+    ("en", 5, "And 2 more changes."),
+    ("tr", 5, "Ve 2 değişiklik daha."),
+])
+def test_template_explanations_count_unlisted_changes(scenario, lang, n, suffix):
+    names = ["Can", "Merve", "Ece", "Ali", "Tolga"]
+    facts = {"changes": [{"employee": name, "weekday": "Friday", "from": "OFF", "to": "MORNING"}
+                         for name in names[:n]]}
+    mock = explain_facts(facts, scenario, MockLLM(), lang)
+    assert not mock.used_template_fallback
+    for text in (template_explanation(facts, lang), mock.text):
+        assert suffix in text
+        assert all(f"{name}, Friday:" in text for name in names[:3])
+        assert all(name not in text for name in names[3:])
 
 
 def test_template_explanation_names_the_day_the_app_sends():

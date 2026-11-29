@@ -432,6 +432,15 @@
     }
   },
   "deactivate": "Planlamadan çıkar",
+  "confirmDeactivate": "{name} planlamadan çıkarılsın mı?",
+  "@confirmDeactivate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deactivateNote": "Personel kaydı saklanır. Daha sonra yeniden planlamaya alabilirsin.",
   "activate": "Planlamaya al",
   "yourNamePerson": "Ad",
   "role": "Görev",
@@ -472,6 +481,7 @@
     }
   },
   "checkAndChange": "Kontrol ve önerilen değişiklik",
+  "approvedChange": "Onaylanan değişiklik",
   "checkNeedsDate": "Talebi denetlemek için yukarıdan gün seç.",
   "checkNoChange": "Plan değişmiyor; kurallar sağlanıyor.",
   "checkCleanN": "{n} hücre değişiyor, 15 kuralın hepsi sağlanıyor.",
@@ -482,8 +492,17 @@
       }
     }
   },
+  "approvedCleanN": "{n} hücre değişti, 15 kuralın hepsi sağlandı.",
+  "@approvedCleanN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "noPlanThatWeek": "O haftanın planı henüz yok; onaylanırsa izin plan kurulurken hesaba katılır.",
   "explanation": "Açıklama",
+  "originalProposal": "Neden önerildi?",
   "decline": "Reddet",
   "acceptSwap": "Takası kabul et",
   "reject": "Reddet",
@@ -589,6 +608,32 @@
     }
   },
   "hoursWarn": "Fazla mesai sınırına dikkat",
+  "fatigueBadge": "Yorgunluk {score} · {level}",
+  "@fatigueBadge": {
+    "placeholders": {
+      "score": {"type": "int"},
+      "level": {"type": "String"}
+    }
+  },
+  "fatigueLow": "düşük",
+  "fatigueMedium": "orta",
+  "fatigueHigh": "yüksek",
+  "fatigueInputs": "{h} saat · üst üste {days} gün · {late} akşam veya gece vardiyası",
+  "@fatigueInputs": {
+    "placeholders": {
+      "h": {"type": "String"},
+      "days": {"type": "int"},
+      "late": {"type": "int"}
+    }
+  },
+  "fatigueHoursAndRun": "Çalışma saatleri uzun ve üst üste çok gün çalışılmış.",
+  "fatigueHoursAndLate": "Çalışma saatleri uzun ve akşam veya gece vardiyası çok.",
+  "fatigueLightHours": "Bu hafta az saat çalışılmış.",
+  "fatigueNormalAndFew": "Çalışma saati normal haftaya yakın veya daha az. Geç vardiya az.",
+  "fatigueNormalAndShort": "Çalışma saati normal haftaya yakın veya daha az. Üst üste az gün çalışılmış.",
+  "fatigueLongRun": "Üst üste çok gün çalışılmış.",
+  "fatigueManyLate": "Akşam veya gece vardiyası çok.",
+  "fatigueHighHours": "Çalışma saatleri uzun. Üst üste çalışılan gün ve geç vardiya sayısı az.",
   "weeksN": "{n} hafta",
   "@weeksN": {
     "placeholders": {

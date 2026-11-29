@@ -279,6 +279,26 @@ class _StaffCard extends ConsumerWidget {
                       activeThumbColor: Hc.sun,
                       activeTrackColor: Hc.navyDeep,
                       onChanged: (v) async {
+                        if (!v) {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              backgroundColor: Hc.paper,
+                              title: Text(l.confirmDeactivate(e.name), style: Ht.serif(26, weight: 450)),
+                              content: Text(l.deactivateNote, style: Ht.sans(14, color: Hc.ink2, height: 1.4)),
+                              actions: [
+                                GhostPill(label: l.cancel, height: 44, onPressed: () => Navigator.pop(dialogContext)),
+                                PrimaryPill(
+                                  label: l.deactivate,
+                                  height: 44,
+                                  icon: HIcon.check,
+                                  onPressed: () => Navigator.pop(dialogContext, true),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed != true || !context.mounted) return;
+                        }
                         try {
                           await b.saveEmployee(e.copyWith(active: v));
                           ref.invalidate(clubProvider);

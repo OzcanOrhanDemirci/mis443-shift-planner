@@ -384,6 +384,9 @@ class FakeBackend implements Backend {
   }
 
   @override
+  Future<List<FatigueReading>> fatigue(WeekContext week, WeekPlan plan) async => const [];
+
+  @override
   Future<Evaluation?> evaluate(WeekContext week, WeekPlan plan) async => null;
 
   @override
