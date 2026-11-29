@@ -19,8 +19,10 @@ model's key lives on the server.
 
 Screenshots of every screen at phone size are in
 [`screenshots/phone/`](screenshots/phone/), taken in the English interface
-(the staff's own messages stay Turkish). The interface is Turkish, with
-English as a second language in the account menu.
+(the staff's own messages stay Turkish). The
+[`screenshots/desktop/`](screenshots/desktop/) set shows the Windows manager
+screens in English and the weekly grid after a shift edit in Turkish. Switch
+languages in the account menu.
 
 ## Run it
 
