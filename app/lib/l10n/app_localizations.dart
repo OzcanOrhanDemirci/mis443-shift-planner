@@ -1756,7 +1756,7 @@ abstract class L10n {
   /// No description provided for @notOnPublishedRoster.
   ///
   /// In tr, this message translates to:
-  /// **'Bu haftanın yayımlanan planında henüz vardiyan yok.'**
+  /// **'Bu haftanın yayınlanan planında henüz vardiyan yok.'**
   String get notOnPublishedRoster;
 
   /// No description provided for @noPlanYet.
