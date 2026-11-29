@@ -332,6 +332,13 @@ class L10nTr extends L10n {
       'Genetik algoritma ekibi, talep tablosunu ve 15 kuralı hesaba katarak haftayı kurar; kural denetçisi her vardiyayı ayrı kontrol eder. Plan önce taslak olur, sen onaylayınca ekibe yayınlanır.';
 
   @override
+  String get emptyWeekNeedsTeam =>
+      'İlk haftayı kurmak için patronu, iki kasiyeri, bir bulaşıkçıyı ve bir barmeni ekle.';
+
+  @override
+  String get setUpTeam => 'Ekibi kur';
+
+  @override
   String get emptyWeekEmployee => 'Plan henüz yayınlanmadı';
 
   @override
@@ -781,6 +788,9 @@ class L10nTr extends L10n {
   String get roleNightWatch => 'Gece bekçisi';
 
   @override
+  String get roleOwner => 'Patron';
+
+  @override
   String get roleSecurity => 'Güvenlik · depo';
 
   @override
@@ -813,13 +823,20 @@ class L10nTr extends L10n {
   }
 
   @override
+  String get confirmClarification => 'Netleştir ve denetle';
+
+  @override
+  String get checkNeedsClarification =>
+      'Talebi denetlemek için netleştirmeyi onayla.';
+
+  @override
   String get checkAndChange => 'Kontrol ve önerilen değişiklik';
 
   @override
   String get approvedChange => 'Onaylanan değişiklik';
 
   @override
-  String get checkNeedsDate => 'Kontrol için tarih gerekli; yukarıdan gün seç.';
+  String get checkNeedsDate => 'Talebi denetlemek için yukarıdan gün seç.';
 
   @override
   String get checkNoChange => 'Plan değişmiyor; kurallar sağlanıyor.';
@@ -902,6 +919,10 @@ class L10nTr extends L10n {
 
   @override
   String get noPublishedPlan => 'Bu hafta için yayınlanmış plan yok.';
+
+  @override
+  String get notOnPublishedRoster =>
+      'Bu haftanın yayımlanan planında henüz vardiyan yok.';
 
   @override
   String get noPlanYet => 'Henüz plan yok.';
@@ -1230,11 +1251,11 @@ class L10nTr extends L10n {
   String get passwordShort => 'Parola en az 8 karakter olmalı.';
 
   @override
-  String get startWithSample => 'Örnek beach club verisiyle başla';
+  String get startWithSample => 'Örnek ekiple başla';
 
   @override
   String get startWithSampleNote =>
-      '25 kişilik kurgu ekip, üç kat, talep tablosu ve kurallar yüklenir; sonra kendi ekibine göre değiştirirsin.';
+      'Kurgu beach club ekibi eklenir. İstersen boş bir ekiple başlayıp kendi çalışanlarını ekleyebilirsin.';
 
   @override
   String get createBusiness => 'İşletmeyi aç';
@@ -1282,9 +1303,21 @@ class L10nTr extends L10n {
       'Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.';
 
   @override
-  String errEngine(int code, String msg) {
-    return 'Motor hatası ($code): $msg';
-  }
+  String get errEngine =>
+      'Planlama motoru bu işlemi tamamlayamadı. Yeniden dene.';
+
+  @override
+  String get errSolve => 'Plan oluşturulamadı. Yeniden dene.';
+
+  @override
+  String get errParseRequest => 'Dil modeli bu mesajı okuyamadı. Yeniden dene.';
+
+  @override
+  String get errCheckPlan => 'Plan denetlenemedi. Yeniden dene.';
+
+  @override
+  String get errDuplicateStaffName =>
+      'Aktif ekipte aynı adı taşıyan iki kişi var. Ayarlar\'dan ekibi kontrol et.';
 
   @override
   String get errServerUnreachable =>
@@ -1304,9 +1337,7 @@ class L10nTr extends L10n {
   String get errNotFound => 'Kayıt bulunamadı.';
 
   @override
-  String errServer(int code) {
-    return 'Sunucu hatası ($code).';
-  }
+  String get errServer => 'Sunucu bu işlemi tamamlayamadı. Yeniden dene.';
 
   @override
   String get errNoSession => 'Oturum yok.';

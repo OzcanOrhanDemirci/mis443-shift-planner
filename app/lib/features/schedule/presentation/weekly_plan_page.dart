@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../app/shell.dart';
@@ -83,7 +84,7 @@ class _HeroFacts {
   _HeroFacts(BuildContext context, PlanView v) {
     final l = L10n.of(context);
     final cov = v.coverage;
-    final staff = v.club.planned;
+    final staff = v.club.planned.where((e) => v.plan.cells.containsKey(e.id));
     violations = v.schedule.violations.length;
     final hours = [for (final e in staff) v.plan.weeklyHours(e.id)];
     final counts = <double, int>{};
@@ -116,7 +117,7 @@ class _HeroFacts {
         .take(3)
         .map((s) => '${dayLong(l)[s.day]} ${s.shift == Shift.morning ? l.morningLower : l.eveningLower}')
         .join(', ');
-    staffCount = staff.length;
+    staffCount = hours.length;
   }
 
   late final int violations;
@@ -493,6 +494,7 @@ class _EmptyWeek extends ConsumerWidget {
     final wide = isWide(context);
     final we = week.add(const Duration(days: 6));
     final offSeason = club != null && !club.config.inSeason(week.add(const Duration(days: 3)));
+    final needsTeam = manager && (club?.needsTeamSetup ?? false);
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Kicker([l.weekNo(isoWeek(week)), if (offSeason) l.offSeason, '${week.year}'], size: wide ? 12 : 11, rule: wide ? 44 : 18),
@@ -522,14 +524,20 @@ class _EmptyWeek extends ConsumerWidget {
         child: Text.rich(
           TextSpan(children: [
             TextSpan(text: '${manager ? l.emptyWeekTitle : l.emptyWeekEmployee}. ', style: Ht.sans(wide ? 19 : 15.5, weight: 650, height: 1.5)),
-            TextSpan(text: manager ? l.emptyWeekBody : l.emptyWeekEmployeeBody),
+            TextSpan(text: needsTeam ? l.emptyWeekNeedsTeam : (manager ? l.emptyWeekBody : l.emptyWeekEmployeeBody)),
           ]),
           style: Ht.sans(wide ? 19 : 15.5, color: Hc.ink2, height: 1.5),
         ),
       ),
       SizedBox(height: wide ? 30 : 18),
       Wrap(spacing: 10, runSpacing: 10, children: [
-        if (manager)
+        if (needsTeam)
+          PrimaryPill(
+            label: l.setUpTeam,
+            height: wide ? 52 : 46,
+            onPressed: () => context.go('/ayarlar'),
+          )
+        else if (manager)
           PrimaryPill(
             label: l.buildPlan,
             height: wide ? 52 : 46,

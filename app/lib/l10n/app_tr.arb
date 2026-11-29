@@ -167,6 +167,8 @@
   },
   "emptyWeekTitle": "Bu hafta için plan yok",
   "emptyWeekBody": "Genetik algoritma ekibi, talep tablosunu ve 15 kuralı hesaba katarak haftayı kurar; kural denetçisi her vardiyayı ayrı kontrol eder. Plan önce taslak olur, sen onaylayınca ekibe yayınlanır.",
+  "emptyWeekNeedsTeam": "İlk haftayı kurmak için patronu, iki kasiyeri, bir bulaşıkçıyı ve bir barmeni ekle.",
+  "setUpTeam": "Ekibi kur",
   "emptyWeekEmployee": "Plan henüz yayınlanmadı",
   "emptyWeekEmployeeBody": "Yönetici planı onaylayınca burada görünecek.",
   "rosterTitleA": "Vardiya",
@@ -458,6 +460,7 @@
   "rolePool": "Havuz",
   "roleHr": "İK · muhasebe",
   "roleNightWatch": "Gece bekçisi",
+  "roleOwner": "Patron",
   "roleSecurity": "Güvenlik · depo",
   "momentNight": "gece",
   "momentNightNote": "gece nöbeti",
@@ -468,6 +471,8 @@
   "ownerTimeCost": "kasaya bağlanma bedeli (maaş değil)",
   "nightWatch": "Gece nöbeti 21:30–05:00",
   "clarify": "Netleştirme sorusu: {q}",
+  "confirmClarification": "Netleştir ve denetle",
+  "checkNeedsClarification": "Talebi denetlemek için netleştirmeyi onayla.",
   "@clarify": {
     "placeholders": {
       "q": {
@@ -477,7 +482,7 @@
   },
   "checkAndChange": "Kontrol ve önerilen değişiklik",
   "approvedChange": "Onaylanan değişiklik",
-  "checkNeedsDate": "Kontrol için tarih gerekli; yukarıdan gün seç.",
+  "checkNeedsDate": "Talebi denetlemek için yukarıdan gün seç.",
   "checkNoChange": "Plan değişmiyor; kurallar sağlanıyor.",
   "checkCleanN": "{n} hücre değişiyor, 15 kuralın hepsi sağlanıyor.",
   "@checkCleanN": {
@@ -527,6 +532,7 @@
   "reasonPersonal": "kişisel",
   "reasonOther": "diğer",
   "noPublishedPlan": "Bu hafta için yayınlanmış plan yok.",
+  "notOnPublishedRoster": "Bu haftanın yayımlanan planında henüz vardiyan yok.",
   "noPlanYet": "Henüz plan yok.",
   "allPositionsFilled": "Tüm pozisyonlar dolu",
   "ownerAtRegisterNow": "Patron kasada",
@@ -730,8 +736,8 @@
   "password": "Parola",
   "fillAll": "Tüm alanları doldur.",
   "passwordShort": "Parola en az 8 karakter olmalı.",
-  "startWithSample": "Örnek beach club verisiyle başla",
-  "startWithSampleNote": "25 kişilik kurgu ekip, üç kat, talep tablosu ve kurallar yüklenir; sonra kendi ekibine göre değiştirirsin.",
+  "startWithSample": "Örnek ekiple başla",
+  "startWithSampleNote": "Kurgu beach club ekibi eklenir. İstersen boş bir ekiple başlayıp kendi çalışanlarını ekleyebilirsin.",
   "createBusiness": "İşletmeyi aç",
   "sampleModeTitle": "Örnek mod",
   "sampleModeBody": "Sunucu adresi verilmedi; uygulama örnek beach club verisiyle çalışıyor. Çalışan olarak girmek için e-postaya adını yaz (ör. kaan@ornek).",
@@ -752,30 +758,17 @@
   "errManagerOnly": "Bu işlem yalnız yöneticiye açık.",
   "errSolveLimit": "Bu saat için plan oluşturma sınırına ulaşıldı. Biraz sonra yeniden dene.",
   "errLlmLimit": "Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.",
-  "errEngine": "Motor hatası ({code}): {msg}",
-  "@errEngine": {
-    "placeholders": {
-      "code": {
-        "type": "int"
-      },
-      "msg": {
-        "type": "String"
-      }
-    }
-  },
+  "errEngine": "Planlama motoru bu işlemi tamamlayamadı. Yeniden dene.",
+  "errSolve": "Plan oluşturulamadı. Yeniden dene.",
+  "errParseRequest": "Dil modeli bu mesajı okuyamadı. Yeniden dene.",
+  "errCheckPlan": "Plan denetlenemedi. Yeniden dene.",
+  "errDuplicateStaffName": "Aktif ekipte aynı adı taşıyan iki kişi var. Ayarlar'dan ekibi kontrol et.",
   "errServerUnreachable": "Sunucuya ulaşılamadı. Bağlantını kontrol et.",
   "errWrongLogin": "E-posta ya da parola yanlış.",
   "errBadRequest": "İstek reddedildi. Girdiğin bilgileri kontrol et.",
   "errForbidden": "Bu işlem için yetkin yok.",
   "errNotFound": "Kayıt bulunamadı.",
-  "errServer": "Sunucu hatası ({code}).",
-  "@errServer": {
-    "placeholders": {
-      "code": {
-        "type": "int"
-      }
-    }
-  },
+  "errServer": "Sunucu bu işlemi tamamlayamadı. Yeniden dene.",
   "errNoSession": "Oturum yok.",
   "errPlanChanged": "Plan bu arada değişti. Talep yeni plana göre yeniden kontrol edildi; sonucu görüp yeniden onayla.",
   "navFloorsShort": "Kim nerede",

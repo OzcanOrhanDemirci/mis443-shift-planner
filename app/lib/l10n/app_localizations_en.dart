@@ -368,6 +368,13 @@ class L10nEn extends L10n {
       'The genetic algorithm builds the week from the staff, the demand table and the 15 rules; the rule checker checks every shift. The plan starts as a draft and reaches the team when you publish it.';
 
   @override
+  String get emptyWeekNeedsTeam =>
+      'Add the owner, two people for the register, one for dishes and one for the bar. Then you can build your first week.';
+
+  @override
+  String get setUpTeam => 'Set up team';
+
+  @override
   String get emptyWeekEmployee => 'The plan is not published yet';
 
   @override
@@ -840,6 +847,9 @@ class L10nEn extends L10n {
   String get roleNightWatch => 'Night watch';
 
   @override
+  String get roleOwner => 'Owner';
+
+  @override
   String get roleSecurity => 'Security';
 
   @override
@@ -872,14 +882,20 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get confirmClarification => 'Confirm and check';
+
+  @override
+  String get checkNeedsClarification =>
+      'Confirm the clarification to check this request.';
+
+  @override
   String get checkAndChange => 'Check and proposed change';
 
   @override
   String get approvedChange => 'Approved change';
 
   @override
-  String get checkNeedsDate =>
-      'A date is needed for the check; pick a day above.';
+  String get checkNeedsDate => 'Pick a day above to check this request.';
 
   @override
   String get checkNoChange => 'The plan does not change; the rules hold.';
@@ -974,6 +990,10 @@ class L10nEn extends L10n {
 
   @override
   String get noPublishedPlan => 'No published plan for this week.';
+
+  @override
+  String get notOnPublishedRoster =>
+      'This week\'s published plan has no shifts for you yet.';
 
   @override
   String get noPlanYet => 'No plan yet.';
@@ -1325,11 +1345,11 @@ class L10nEn extends L10n {
   String get passwordShort => 'The password needs at least 8 characters.';
 
   @override
-  String get startWithSample => 'Start with the sample beach club';
+  String get startWithSample => 'Start with the sample team';
 
   @override
   String get startWithSampleNote =>
-      'Loads a fictional 25-person team, three floors, the demand table and the rules; change them to your own later.';
+      'Adds the fictional beach club team. You can also start with an empty team and add your own staff.';
 
   @override
   String get createBusiness => 'Create business';
@@ -1378,9 +1398,22 @@ class L10nEn extends L10n {
       'The language model\'s limit for today is reached. Try again tomorrow.';
 
   @override
-  String errEngine(int code, String msg) {
-    return 'Engine error ($code): $msg';
-  }
+  String get errEngine =>
+      'The planning engine could not complete this action. Try again.';
+
+  @override
+  String get errSolve => 'The plan could not be built. Try again.';
+
+  @override
+  String get errParseRequest =>
+      'The language model could not read this message. Try again.';
+
+  @override
+  String get errCheckPlan => 'The plan could not be checked. Try again.';
+
+  @override
+  String get errDuplicateStaffName =>
+      'Two active team members have the same name. Check the team in Settings.';
 
   @override
   String get errServerUnreachable =>
@@ -1400,9 +1433,8 @@ class L10nEn extends L10n {
   String get errNotFound => 'Record not found.';
 
   @override
-  String errServer(int code) {
-    return 'Server error ($code).';
-  }
+  String get errServer =>
+      'The server could not complete this action. Try again.';
 
   @override
   String get errNoSession => 'Not signed in.';

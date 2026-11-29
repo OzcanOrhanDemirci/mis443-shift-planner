@@ -10,6 +10,7 @@ import '../features/floors/presentation/who_where_page.dart';
 import '../features/hours/presentation/team_hours_page.dart';
 import '../features/reports/presentation/reports_page.dart';
 import '../features/requests/presentation/requests_page.dart';
+import '../features/requests/presentation/share_intake.dart';
 import '../features/schedule/presentation/weekly_plan_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import 'shell.dart';
@@ -44,7 +45,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       final s = ref.read(authProvider);
       final atLogin = state.matchedLocation == '/giris';
       if (s == null) return atLogin ? null : '/giris';
-      if (atLogin) return s.isManager ? '/plan' : '/haftam';
+      if (atLogin) {
+        if (ref.read(sharedTextProvider) != null) return '/talepler';
+        return s.isManager ? '/plan' : '/haftam';
+      }
       final managerOnly = ['/ekip', '/raporlar', '/ayarlar'];
       if (!s.isManager && managerOnly.any(state.matchedLocation.startsWith)) return '/haftam';
       if (s.isManager && state.matchedLocation.startsWith('/haftam')) return '/plan';

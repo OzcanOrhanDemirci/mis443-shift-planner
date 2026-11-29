@@ -31,6 +31,7 @@ class MyWeekPage extends ConsumerWidget {
     final season = ref.watch(seasonOvertimeProvider);
     final me = s.employeeId;
     final emp = view?.club.byId(me);
+    final assignments = view?.plan.cells[emp?.id];
     final toMe = reqs.where((r) => r.counterpartId == me && r.awaitingCounterpart).toList();
     final mine = reqs.where((r) => r.employeeId == me).toList();
 
@@ -46,11 +47,12 @@ class MyWeekPage extends ConsumerWidget {
       ]),
     );
 
-    if (view == null || emp == null) {
+    if (view == null || emp == null || assignments == null) {
+      final message = view == null || emp == null ? l.noPublishedPlan : l.notOnPublishedRoster;
       return PageFrame(location: '/haftam', hero: head, children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 14),
-          child: PaperCard(padding: const EdgeInsets.all(28), child: Text(l.noPublishedPlan, style: Ht.sans(15, color: Hc.muted))),
+          child: PaperCard(padding: const EdgeInsets.all(28), child: Text(message, style: Ht.sans(15, color: Hc.muted))),
         ),
       ]);
     }
@@ -60,7 +62,7 @@ class MyWeekPage extends ConsumerWidget {
     final seasonNow = (season[emp.id] ?? 0) + ot;
 
     final dayCards = List.generate(7, (d) {
-      final a = view.plan.at(emp.id, d)!;
+      final a = assignments[d];
       final date = view.plan.day(d);
       final today = d == view.todayIndex;
       return Container(

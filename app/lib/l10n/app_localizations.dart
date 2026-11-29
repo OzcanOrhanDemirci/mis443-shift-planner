@@ -703,6 +703,18 @@ abstract class L10n {
   /// **'Genetik algoritma ekibi, talep tablosunu ve 15 kuralı hesaba katarak haftayı kurar; kural denetçisi her vardiyayı ayrı kontrol eder. Plan önce taslak olur, sen onaylayınca ekibe yayınlanır.'**
   String get emptyWeekBody;
 
+  /// No description provided for @emptyWeekNeedsTeam.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlk haftayı kurmak için patronu, iki kasiyeri, bir bulaşıkçıyı ve bir barmeni ekle.'**
+  String get emptyWeekNeedsTeam;
+
+  /// No description provided for @setUpTeam.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekibi kur'**
+  String get setUpTeam;
+
   /// No description provided for @emptyWeekEmployee.
   ///
   /// In tr, this message translates to:
@@ -1495,6 +1507,12 @@ abstract class L10n {
   /// **'Gece bekçisi'**
   String get roleNightWatch;
 
+  /// No description provided for @roleOwner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Patron'**
+  String get roleOwner;
+
   /// No description provided for @roleSecurity.
   ///
   /// In tr, this message translates to:
@@ -1555,6 +1573,18 @@ abstract class L10n {
   /// **'Netleştirme sorusu: {q}'**
   String clarify(String q);
 
+  /// No description provided for @confirmClarification.
+  ///
+  /// In tr, this message translates to:
+  /// **'Netleştir ve denetle'**
+  String get confirmClarification;
+
+  /// No description provided for @checkNeedsClarification.
+  ///
+  /// In tr, this message translates to:
+  /// **'Talebi denetlemek için netleştirmeyi onayla.'**
+  String get checkNeedsClarification;
+
   /// No description provided for @checkAndChange.
   ///
   /// In tr, this message translates to:
@@ -1570,7 +1600,7 @@ abstract class L10n {
   /// No description provided for @checkNeedsDate.
   ///
   /// In tr, this message translates to:
-  /// **'Kontrol için tarih gerekli; yukarıdan gün seç.'**
+  /// **'Talebi denetlemek için yukarıdan gün seç.'**
   String get checkNeedsDate;
 
   /// No description provided for @checkNoChange.
@@ -1722,6 +1752,12 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Bu hafta için yayınlanmış plan yok.'**
   String get noPublishedPlan;
+
+  /// No description provided for @notOnPublishedRoster.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu haftanın yayımlanan planında henüz vardiyan yok.'**
+  String get notOnPublishedRoster;
 
   /// No description provided for @noPlanYet.
   ///
@@ -2308,13 +2344,13 @@ abstract class L10n {
   /// No description provided for @startWithSample.
   ///
   /// In tr, this message translates to:
-  /// **'Örnek beach club verisiyle başla'**
+  /// **'Örnek ekiple başla'**
   String get startWithSample;
 
   /// No description provided for @startWithSampleNote.
   ///
   /// In tr, this message translates to:
-  /// **'25 kişilik kurgu ekip, üç kat, talep tablosu ve kurallar yüklenir; sonra kendi ekibine göre değiştirirsin.'**
+  /// **'Kurgu beach club ekibi eklenir. İstersen boş bir ekiple başlayıp kendi çalışanlarını ekleyebilirsin.'**
   String get startWithSampleNote;
 
   /// No description provided for @createBusiness.
@@ -2398,8 +2434,32 @@ abstract class L10n {
   /// No description provided for @errEngine.
   ///
   /// In tr, this message translates to:
-  /// **'Motor hatası ({code}): {msg}'**
-  String errEngine(int code, String msg);
+  /// **'Planlama motoru bu işlemi tamamlayamadı. Yeniden dene.'**
+  String get errEngine;
+
+  /// No description provided for @errSolve.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan oluşturulamadı. Yeniden dene.'**
+  String get errSolve;
+
+  /// No description provided for @errParseRequest.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dil modeli bu mesajı okuyamadı. Yeniden dene.'**
+  String get errParseRequest;
+
+  /// No description provided for @errCheckPlan.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan denetlenemedi. Yeniden dene.'**
+  String get errCheckPlan;
+
+  /// No description provided for @errDuplicateStaffName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktif ekipte aynı adı taşıyan iki kişi var. Ayarlar\'dan ekibi kontrol et.'**
+  String get errDuplicateStaffName;
 
   /// No description provided for @errServerUnreachable.
   ///
@@ -2434,8 +2494,8 @@ abstract class L10n {
   /// No description provided for @errServer.
   ///
   /// In tr, this message translates to:
-  /// **'Sunucu hatası ({code}).'**
-  String errServer(int code);
+  /// **'Sunucu bu işlemi tamamlayamadı. Yeniden dene.'**
+  String get errServer;
 
   /// No description provided for @errNoSession.
   ///

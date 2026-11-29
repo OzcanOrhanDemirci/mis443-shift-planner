@@ -76,6 +76,16 @@ class Club {
 
   Employee? get owner => employees.where((e) => e.isOwner).firstOrNull;
   List<Employee> get planned => [for (final e in employees) if (e.planned && !e.isOwner) e];
+
+  /// The owner sits outside the roster. The two paired days-off rules need
+  /// two cashiers, a dishwasher and a bartender in the active team.
+  bool get needsTeamSetup {
+    final roles = planned.map((e) => e.role).toList();
+    return owner == null ||
+        roles.where((role) => role == 'CASHIER').length < 2 ||
+        !roles.contains('DISHWASHER') ||
+        !roles.contains('BARTENDER');
+  }
 }
 
 class OvertimeEntry {

@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Page;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
@@ -27,8 +28,12 @@ final shareIntakeProvider = Provider<void>((ref) {
   if (!Platform.isAndroid) return;
   void receive(String? text) {
     if (text == null || text.trim().isEmpty) return;
+    final router = ref.read(routerProvider);
+    // GoRouter keeps an active page's modal routes when the path stays the
+    // same. Dismiss them so the new draft is visible above the old detail.
+    router.routerDelegate.navigatorKey.currentState?.popUntil((route) => route.settings is Page);
     ref.read(sharedTextProvider.notifier).set(text.trim());
-    ref.read(routerProvider).go('/talepler?yeni=1');
+    router.go('/talepler');
   }
 
   _channel.setMethodCallHandler((call) async {

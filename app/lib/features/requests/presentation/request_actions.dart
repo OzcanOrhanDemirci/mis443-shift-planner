@@ -53,7 +53,7 @@ class RequestActions extends _$RequestActions {
       await _b.audit('request', r.id, {'intent': parsed.toJson()['intent']});
       // Only a manager may run the repair and write the check (schema rules);
       // an employee's request is checked when the manager opens it.
-      if (ref.read(authProvider)?.isManager ?? false) {
+      if (!r.needsClarification && (ref.read(authProvider)?.isManager ?? false)) {
         state = RequestActionState(busyId: r.id, step: 'check');
         r = await _checkAndSave(r);
       }
@@ -92,10 +92,16 @@ class RequestActions extends _$RequestActions {
     state = RequestActionState(busyId: r.id, step: 'check');
     try {
       final club = await ref.read(clubProvider.future);
+      final person = club.byName(parsed.employee);
+      final counterpart = parsed.intent == ReqIntent.swap ? club.byName(parsed.counterpart) : null;
       var next = r.copyWith(
         parsed: parsed,
-        counterpartId: club.byName(parsed.counterpart)?.id,
-        status: r.status == RequestStatus.needsClarification ? RequestStatus.pending : r.status,
+        employeeId: parsed.needsClarification ? null : person?.id,
+        counterpartId: counterpart?.id,
+        clearCounterpart: counterpart == null,
+        status: parsed.needsClarification
+            ? RequestStatus.needsClarification
+            : (r.status == RequestStatus.needsClarification ? RequestStatus.pending : r.status),
       );
       next = await _checkAndSave(next);
       ref.invalidate(requestsProvider);
@@ -107,7 +113,18 @@ class RequestActions extends _$RequestActions {
 
   Future<void> recheck(ShiftRequest r) => updateParsed(r, r.parsed!);
 
+  static bool canConfirmClarification(ParsedRequest parsed, Club club) {
+    final person = club.byName(parsed.employee);
+    if (person == null || parsed.resolvedDates.isEmpty) return false;
+    if (parsed.intent != ReqIntent.swap) return true;
+    final counterpart = club.byName(parsed.counterpart);
+    return counterpart != null && counterpart.id != person.id;
+  }
+
   Future<ShiftRequest> _checkAndSave(ShiftRequest r) async {
+    if (r.needsClarification) {
+      return _b.saveRequest(r.copyWith(clearCheck: true, explanation: ''));
+    }
     final check = await _check(r);
     var next = r.copyWith(check: check);
     // Nothing to explain when the check proposes no change.
@@ -239,6 +256,7 @@ class RequestActions extends _$RequestActions {
 
   /// Manager approval: the proposed plan becomes a new version of the week.
   Future<void> approve(ShiftRequest r) async {
+    if (r.needsClarification) return;
     state = RequestActionState(busyId: r.id, step: 'approve');
     try {
       final s = ref.read(authProvider);
