@@ -20,6 +20,29 @@ break things, so the version is pinned and only patch releases are taken.
 
 All commands run from the repository root in PowerShell.
 
+## Release builds (sample mode)
+
+The portfolio release contains `beach-shift-planner-android.apk` and a zip
+of the `beach-shift-planner-windows` folder. Install the APK on Android or
+extract the Windows zip and run `shiftplanner.exe` from the extracted folder.
+Both run on the built-in sample beach club without a server. Choose a
+sample role on the sign-in screen. The app starts in Turkish on a fresh
+install. Choose **English** from the account menu after signing in.
+The sample clock opens on Friday, 24 July 2026, in the published week
+of 20 July.
+
+```powershell
+cd app
+flutter build apk --release
+flutter build windows --release
+```
+
+These builds take no Dart defines. Package
+`app/build/app/outputs/flutter-apk/app-release.apk` and the entire
+`app/build/windows/x64/runner/Release/` folder. Follow the rest of this
+document to set up the full system with PocketBase, the planning engine
+and the live language model.
+
 ## Setup
 
 1. **Python environment** for the engine service (Python 3.10 or newer):
