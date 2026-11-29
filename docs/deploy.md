@@ -227,6 +227,10 @@ shell scripts still to be written:
        --host 127.0.0.1 --port 8191 --no-access-log
    ```
 
+   This engine serves every endpoint the app calls, the fuzzy fatigue score
+   on the Team screen (`POST /fatigue`) included; it needs nothing beyond the
+   install in step 1.
+
 5. The language model. With `ANTHROPIC_API_KEY` in the engine's environment
    the requests are read by the live model, which needs the internet; if the
    key is set and the network is down, reading a message fails with "LLM
