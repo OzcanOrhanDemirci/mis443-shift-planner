@@ -83,7 +83,7 @@ class _HeroFacts {
   _HeroFacts(BuildContext context, PlanView v) {
     final l = L10n.of(context);
     final cov = v.coverage;
-    final staff = v.club.planned;
+    final staff = v.club.planned.where((e) => v.plan.cells.containsKey(e.id));
     violations = v.schedule.violations.length;
     final hours = [for (final e in staff) v.plan.weeklyHours(e.id)];
     final counts = <double, int>{};
@@ -116,7 +116,7 @@ class _HeroFacts {
         .take(3)
         .map((s) => '${dayLong(l)[s.day]} ${s.shift == Shift.morning ? l.morningLower : l.eveningLower}')
         .join(', ');
-    staffCount = staff.length;
+    staffCount = hours.length;
   }
 
   late final int violations;

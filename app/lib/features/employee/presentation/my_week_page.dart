@@ -46,7 +46,7 @@ class MyWeekPage extends ConsumerWidget {
       ]),
     );
 
-    if (view == null || emp == null) {
+    if (view == null || emp == null || !view.plan.cells.containsKey(emp.id)) {
       return PageFrame(location: '/haftam', hero: head, children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 14),

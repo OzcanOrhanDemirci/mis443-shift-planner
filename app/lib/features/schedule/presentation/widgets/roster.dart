@@ -52,9 +52,10 @@ String positionAndFloor(L10n l, ClubConfig cfg, Assignment a) {
   return '$label · $floor';
 }
 
-Map<StaffGroup, List<Employee>> groupStaff(Club club) {
+Map<StaffGroup, List<Employee>> groupStaff(Club club, {WeekPlan? plan}) {
   final out = {for (final g in StaffGroup.values) g: <Employee>[]};
   for (final e in club.planned) {
+    if (plan != null && !plan.cells.containsKey(e.id)) continue;
     out[ClubConfig.groupOf(e)]!.add(e);
   }
   out.removeWhere((_, v) => v.isEmpty);
@@ -120,10 +121,10 @@ class RosterTable extends ConsumerWidget {
     final filter = ref.watch(_filterProvider);
     final positions = ref.watch(_labelModeProvider);
     final cfg = view.club.config;
-    final groups = groupStaff(view.club);
+    final groups = groupStaff(view.club, plan: view.plan);
     final today = view.todayIndex;
     final busy = ref.watch(planActionsProvider).busy == PlanBusy.validating;
-    final staffN = view.club.planned.length;
+    final staffN = groups.values.fold<int>(0, (total, group) => total + group.length);
 
     Widget dayHead(int i) {
       final date = view.plan.day(i);
@@ -509,7 +510,7 @@ class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
     final l = L10n.of(context);
     final v = widget.view;
     final cfg = v.club.config;
-    final groups = groupStaff(v.club);
+    final groups = groupStaff(v.club, plan: v.plan);
     final (mh, mn) = v.coverage.shiftCount(day, Shift.morning);
     final (eh, en) = v.coverage.shiftCount(day, Shift.evening);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
