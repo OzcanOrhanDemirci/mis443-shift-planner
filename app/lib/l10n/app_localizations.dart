@@ -2320,8 +2320,32 @@ abstract class L10n {
   /// No description provided for @errEngine.
   ///
   /// In tr, this message translates to:
-  /// **'Motor hatası ({code}): {msg}'**
-  String errEngine(int code, String msg);
+  /// **'Planlama motoru bu işlemi tamamlayamadı. Yeniden dene.'**
+  String get errEngine;
+
+  /// No description provided for @errSolve.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan oluşturulamadı. Yeniden dene.'**
+  String get errSolve;
+
+  /// No description provided for @errParseRequest.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dil modeli bu mesajı okuyamadı. Yeniden dene.'**
+  String get errParseRequest;
+
+  /// No description provided for @errCheckPlan.
+  ///
+  /// In tr, this message translates to:
+  /// **'Plan denetlenemedi. Yeniden dene.'**
+  String get errCheckPlan;
+
+  /// No description provided for @errDuplicateStaffName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktif ekipte aynı adı taşıyan iki kişi var. Ayarlar\'dan ekibi kontrol et.'**
+  String get errDuplicateStaffName;
 
   /// No description provided for @errServerUnreachable.
   ///
@@ -2356,8 +2380,8 @@ abstract class L10n {
   /// No description provided for @errServer.
   ///
   /// In tr, this message translates to:
-  /// **'Sunucu hatası ({code}).'**
-  String errServer(int code);
+  /// **'Sunucu bu işlemi tamamlayamadı. Yeniden dene.'**
+  String get errServer;
 
   /// No description provided for @errNoSession.
   ///

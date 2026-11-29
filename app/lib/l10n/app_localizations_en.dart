@@ -1309,9 +1309,22 @@ class L10nEn extends L10n {
       'The language model\'s limit for today is reached. Try again tomorrow.';
 
   @override
-  String errEngine(int code, String msg) {
-    return 'Engine error ($code): $msg';
-  }
+  String get errEngine =>
+      'The planning engine could not complete this action. Try again.';
+
+  @override
+  String get errSolve => 'The plan could not be built. Try again.';
+
+  @override
+  String get errParseRequest =>
+      'The language model could not read this message. Try again.';
+
+  @override
+  String get errCheckPlan => 'The plan could not be checked. Try again.';
+
+  @override
+  String get errDuplicateStaffName =>
+      'Two active team members have the same name. Check the team in Settings.';
 
   @override
   String get errServerUnreachable =>
@@ -1331,9 +1344,8 @@ class L10nEn extends L10n {
   String get errNotFound => 'Record not found.';
 
   @override
-  String errServer(int code) {
-    return 'Server error ($code).';
-  }
+  String get errServer =>
+      'The server could not complete this action. Try again.';
 
   @override
   String get errNoSession => 'Not signed in.';

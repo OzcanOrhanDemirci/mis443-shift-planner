@@ -1231,9 +1231,21 @@ class L10nTr extends L10n {
       'Dil modelinin bugünkü kullanım sınırı doldu. Yarın yeniden dene.';
 
   @override
-  String errEngine(int code, String msg) {
-    return 'Motor hatası ($code): $msg';
-  }
+  String get errEngine =>
+      'Planlama motoru bu işlemi tamamlayamadı. Yeniden dene.';
+
+  @override
+  String get errSolve => 'Plan oluşturulamadı. Yeniden dene.';
+
+  @override
+  String get errParseRequest => 'Dil modeli bu mesajı okuyamadı. Yeniden dene.';
+
+  @override
+  String get errCheckPlan => 'Plan denetlenemedi. Yeniden dene.';
+
+  @override
+  String get errDuplicateStaffName =>
+      'Aktif ekipte aynı adı taşıyan iki kişi var. Ayarlar\'dan ekibi kontrol et.';
 
   @override
   String get errServerUnreachable =>
@@ -1253,9 +1265,7 @@ class L10nTr extends L10n {
   String get errNotFound => 'Kayıt bulunamadı.';
 
   @override
-  String errServer(int code) {
-    return 'Sunucu hatası ($code).';
-  }
+  String get errServer => 'Sunucu bu işlemi tamamlayamadı. Yeniden dene.';
 
   @override
   String get errNoSession => 'Oturum yok.';

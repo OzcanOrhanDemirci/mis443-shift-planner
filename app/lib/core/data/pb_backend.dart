@@ -482,7 +482,7 @@ class PbBackend implements Backend {
     } catch (_) {
       throw BackendError(AppLang.l10n.errEngineUnreachable);
     }
-    return _decode(res);
+    return _decode(res, path);
   }
 
   Future<Map<String, dynamic>> _engineGet(String path) async {
@@ -493,27 +493,34 @@ class PbBackend implements Backend {
     } catch (_) {
       throw BackendError(AppLang.l10n.errEngineUnreachable);
     }
-    return _decode(res);
+    return _decode(res, path);
   }
 
-  Map<String, dynamic> _decode(http.Response res) {
-    final body = utf8.decode(res.bodyBytes);
-    if (res.statusCode >= 400) {
-      String msg = body;
-      try {
-        final d = jsonDecode(body);
-        if (d is Map && d['detail'] != null) msg = '${d['detail']}';
-      } catch (_) {}
-      final l = AppLang.l10n;
-      throw BackendError(switch (res.statusCode) {
-        401 => l.errSessionExpired,
-        403 => l.errManagerOnly,
-        // The service's own limits, said in the app's words.
-        429 => msg.contains('solve') ? l.errSolveLimit : l.errLlmLimit,
-        _ => l.errEngine(res.statusCode, msg),
-      }, status: res.statusCode);
+  Map<String, dynamic> _decode(http.Response res, String path) {
+    Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(res.bodyBytes));
+    } on FormatException {
+      // The engine or a proxy can return an empty or non-JSON response.
     }
-    return (jsonDecode(body) as Map).cast<String, dynamic>();
+    if (res.statusCode < 400 && decoded is Map<String, dynamic>) return decoded;
+    final detail = decoded is Map ? decoded['detail'] : null;
+    final message = detail is String ? detail : '';
+    final l = AppLang.l10n;
+    final fallback = switch (path) {
+      'solve' => l.errSolve,
+      'parse-request' => l.errParseRequest,
+      'validate' || 'repair' => l.errCheckPlan,
+      _ => l.errEngine,
+    };
+    throw BackendError(switch (res.statusCode) {
+      401 => l.errSessionExpired,
+      403 => l.errManagerOnly,
+      422 when message.startsWith('invalid business data: duplicate employee name ') =>
+        l.errDuplicateStaffName,
+      429 => message.contains('solve') ? l.errSolveLimit : l.errLlmLimit,
+      _ => fallback,
+    }, status: res.statusCode);
   }
 
   @override
@@ -572,7 +579,7 @@ class PbBackend implements Backend {
       400 => l.errBadRequest,
       403 => l.errForbidden,
       404 => l.errNotFound,
-      _ => l.errServer(e.statusCode),
+      _ => l.errServer,
     }, status: e.statusCode);
   }
 }
