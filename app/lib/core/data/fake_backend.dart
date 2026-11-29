@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
+import '../util/lang.dart';
 import 'backend.dart';
 import 'local_rules.dart';
 
@@ -88,7 +89,7 @@ class FakeBackend implements Backend {
           intent: ReqIntent.swap,
           employee: 'Kaan',
           counterpart: 'İrem',
-          dateExpressions: const ['cumartesi akşam'],
+          dateExpressions: const ['Cumartesi akşam'],
           resolvedDates: [ws.add(const Duration(days: 5))],
           shift: 'EVENING',
           reason: 'family',
@@ -107,6 +108,8 @@ class FakeBackend implements Backend {
         ),
         explanation:
             'Kaan cumartesi sabah, İrem akşam çalışır. İkisinin de haftası 45 saatte kalıyor, izin günleri yerinde; 15 kuralın hepsi sağlanıyor.',
+        explanationEn:
+            'Kaan works Saturday morning and İrem works Saturday evening. Both stay at 45 hours and keep their days off. All 15 rules hold.',
         created: ws.add(const Duration(days: 4, hours: 10, minutes: 42)),
       ),
       ShiftRequest(
@@ -185,7 +188,7 @@ class FakeBackend implements Backend {
     await _seed();
     final local = email.split('@').first.trim();
     if (local.isEmpty || password.isEmpty) {
-      throw const BackendError('E-posta ve parola gerekli.');
+      throw BackendError(AppLang.l10n.credentialsRequired);
     }
     final emp = _club!.employees
         .where((e) => !e.isOwner && foldTr(e.name) == foldTr(local))
@@ -267,21 +270,21 @@ class FakeBackend implements Backend {
 
   @override
   Future<ShiftRequest> saveRequest(ShiftRequest r, {bool asNew = false}) async {
-    final out = asNew
-        ? ShiftRequest(
-            id: _id('r'),
-            employeeId: r.employeeId,
-            counterpartId: r.counterpartId,
-            rawText: r.rawText,
-            source: r.source,
-            parsed: r.parsed,
-            status: r.status,
-            check: r.check,
-            explanation: r.explanation,
-            created: r.created,
-          )
-        : r;
+    var out = asNew ? r.copyWith(id: _id('r')) : r;
     final i = _requests.indexWhere((x) => x.id == out.id);
+    final check = r.check;
+    // Keep both versions of the explanation so an existing request follows
+    // the account's language switch. A decision alone leaves its text intact.
+    if (check != null && (r.explanation?.isNotEmpty ?? false) &&
+        (i < 0 || _requests[i].check != check)) {
+      final who = _club?.byId(r.employeeId)?.name;
+      final changes = check.diff.length;
+      final violations = check.violations.length;
+      out = out.copyWith(
+        explanation: _explain(who, changes, violations, english: false),
+        explanationEn: _explain(who, changes, violations, english: true),
+      );
+    }
     if (i >= 0) {
       _requests[i] = out;
     } else {
@@ -299,7 +302,7 @@ class FakeBackend implements Backend {
   }
 
   void _syncClub() {
-    _club = Club(id: _club!.id, name: _club!.name, config: _club!.config, employees: [for (final e in _staff) if (e.active) e]);
+    _club = Club(id: _club!.id, name: _club!.storedName, config: _club!.config, employees: [for (final e in _staff) if (e.active) e]);
   }
 
   @override
@@ -330,7 +333,7 @@ class FakeBackend implements Backend {
 
   @override
   Future<void> createEmployeeAccount(Employee e, String email, String password) async {
-    if (password.length < 8) throw const BackendError('Parola en az 8 karakter olmalı.');
+    if (password.length < 8) throw BackendError(AppLang.l10n.passwordShort);
     _accounts[e.id] = email;
     _changes.add('employees');
   }
@@ -434,12 +437,28 @@ class FakeBackend implements Backend {
 
   @override
   Future<String> explain(Map<String, dynamic> facts) async {
-    final diff = (facts['diff'] as List?) ?? const [];
-    final n = (facts['n_violations'] as num?)?.toInt() ?? 0;
-    final who = facts['employee'] ?? 'Çalışan';
-    if (diff.isEmpty) return '$who için planda değişiklik gerekmiyor.';
-    return '$who için ${diff.length} hücre değişiyor. '
-        '${n == 0 ? '15 kuralın hepsi sağlanıyor.' : '$n kural ihlali var, onaydan önce düzeltilmeli.'}';
+    final request = facts['request'] as Map?;
+    final changes = (facts['changes'] as List?)?.length ?? 0;
+    final violations = (facts['violations'] as List?)?.length ?? 0;
+    return _explain(request?['employee'] as String?, changes, violations, english: AppLang.en);
+  }
+
+  String _explain(String? employee, int changes, int violations, {required bool english}) {
+    if (english) {
+      final who = employee ?? 'the employee';
+      if (changes == 0) return 'No change to the plan is needed for $who.';
+      final assignments = changes == 1 ? 'one assignment' : '$changes assignments';
+      final result = switch (violations) {
+        0 => 'All 15 rules hold.',
+        1 => 'Fix the rule violation before approval.',
+        _ => 'Fix the $violations rule violations before approval.',
+      };
+      return 'The proposal changes $assignments to address the request from $who. $result';
+    }
+    final who = employee ?? 'Çalışan';
+    if (changes == 0) return '$who için planda değişiklik gerekmiyor.';
+    return '$who için $changes hücre değişiyor. '
+        '${violations == 0 ? '15 kuralın hepsi sağlanıyor.' : '$violations kural ihlali var, onaydan önce düzeltilmeli.'}';
   }
 }
 

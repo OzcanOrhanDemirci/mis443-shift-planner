@@ -369,6 +369,7 @@
   "composerHintAndroid": "WhatsApp'ta mesaja uzun bas, Paylaş'a dokun ve Vardiya'yı seç; metin buraya gelir. Ya da yaz.",
   "composerHintDesktop": "WhatsApp'taki mesajı kopyalayıp buraya yapıştır ya da yaz.",
   "composerPlaceholder": "ör. abi yarın gelemiyorum annem hastanede",
+  "sampleComposerPlaceholder": "ör. abi yarın gelemiyorum annem hastanede",
   "paste": "Yapıştır",
   "send": "Gönder",
   "sender": "Gönderen",
@@ -478,6 +479,7 @@
   "checkAndChange": "Kontrol ve önerilen değişiklik",
   "approvedChange": "Onaylanan değişiklik",
   "checkNeedsDate": "Kontrol için tarih gerekli; yukarıdan gün seç.",
+  "checkNeedsDateEmployee": "Yöneticinin talebi kontrol edebilmesi için tarih gerekli.",
   "checkNoChange": "Plan değişmiyor; kurallar sağlanıyor.",
   "checkCleanN": "{n} hücre değişiyor, 15 kuralın hepsi sağlanıyor.",
   "@checkCleanN": {
@@ -765,6 +767,7 @@
   },
   "errServerUnreachable": "Sunucuya ulaşılamadı. Bağlantını kontrol et.",
   "errWrongLogin": "E-posta ya da parola yanlış.",
+  "credentialsRequired": "E-posta ve parola gerekli.",
   "errBadRequest": "İstek reddedildi. Girdiğin bilgileri kontrol et.",
   "errForbidden": "Bu işlem için yetkin yok.",
   "errNotFound": "Kayıt bulunamadı.",

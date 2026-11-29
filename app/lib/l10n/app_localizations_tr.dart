@@ -643,6 +643,10 @@ class L10nTr extends L10n {
   String get composerPlaceholder => 'ör. abi yarın gelemiyorum annem hastanede';
 
   @override
+  String get sampleComposerPlaceholder =>
+      'ör. abi yarın gelemiyorum annem hastanede';
+
+  @override
   String get paste => 'Yapıştır';
 
   @override
@@ -820,6 +824,10 @@ class L10nTr extends L10n {
 
   @override
   String get checkNeedsDate => 'Kontrol için tarih gerekli; yukarıdan gün seç.';
+
+  @override
+  String get checkNeedsDateEmployee =>
+      'Yöneticinin talebi kontrol edebilmesi için tarih gerekli.';
 
   @override
   String get checkNoChange => 'Plan değişmiyor; kurallar sağlanıyor.';
@@ -1292,6 +1300,9 @@ class L10nTr extends L10n {
 
   @override
   String get errWrongLogin => 'E-posta ya da parola yanlış.';
+
+  @override
+  String get credentialsRequired => 'E-posta ve parola gerekli.';
 
   @override
   String get errBadRequest =>

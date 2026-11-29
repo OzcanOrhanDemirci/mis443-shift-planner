@@ -3,8 +3,13 @@
 /// real checks live in engine/src/shiftplanner (rules.py, llm/).
 library;
 
+import 'dart:ui' show Locale;
+
+import '../../features/club/domain/club.dart';
 import '../../features/requests/domain/request.dart';
 import '../../features/schedule/domain/plan.dart';
+import '../../l10n/app_localizations.dart';
+import '../util/format.dart';
 import 'backend.dart';
 import 'fake_backend.dart' show foldTr;
 
@@ -12,7 +17,8 @@ class LocalRules {
   LocalRules(this.club);
   final Club club;
 
-  static const _days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  static final _daysTr = dayShort(lookupL10n(const Locale('tr')));
+  static final _daysEn = dayShort(lookupL10n(const Locale('en')));
 
   List<Violation> check(WeekPlan plan) {
     final out = <Violation>[];
@@ -30,17 +36,20 @@ class LocalRules {
         final a = row[d];
         if (a.shift == Shift.off) offs++;
         ot += a.overtimeH;
-        if (a.shift.works && a.position != null && !e.positions.contains(a.position)) {
-          add('H1', 'business', e.id, d, '${e.name}, ${_days[d]}: ${club.config.label(a.position)} pozisyonunda çalışamaz.',
-              '${e.name}, day ${d + 1}: not eligible for ${a.position}.');
+        final position = a.position;
+        if (a.shift.works && position != null && !e.positions.contains(position)) {
+          final labelTr = club.config.positions[position]?.labelTr ?? position;
+          final labelEn = ClubConfig.positionNamesEn[position] ?? position;
+          add('H1', 'business', e.id, d, '${e.name}, ${_daysTr[d]}: $labelTr pozisyonunda çalışamaz.',
+              '${e.name}, ${_daysEn[d]}: cannot work the $labelEn position.');
         }
         if (e.role == 'HR' && a.shift == Shift.evening) {
-          add('H15', 'business', e.id, d, '${e.name}, ${_days[d]}: İK yalnız sabah çalışır.',
-              '${e.name}, day ${d + 1}: HR works mornings only.');
+          add('H15', 'business', e.id, d, '${e.name}, ${_daysTr[d]}: İK yalnız sabah çalışır.',
+              '${e.name}, ${_daysEn[d]}: HR works mornings only.');
         }
         if (d > 0 && row[d - 1].shift == Shift.night && a.shift != Shift.off) {
-          add('H9', 'business', e.id, d, '${e.name}, ${_days[d]}: gece vardiyasından sonraki gün izin olmalı.',
-              '${e.name}, day ${d + 1}: the day after a night must be off.');
+          add('H9', 'business', e.id, d, '${e.name}, ${_daysTr[d]}: gece vardiyasından sonraki gün izin olmalı.',
+              '${e.name}, ${_daysEn[d]}: a day off must follow a night shift.');
         }
       }
       if (offs != 1) {
@@ -57,7 +66,7 @@ class LocalRules {
       for (var d = 0; d < 7; d++) {
         final off = people.where((e) => plan.at(e.id, d)?.shift == Shift.off).toList();
         if (off.length >= 2) {
-          add(rule, 'business', off.first.id, d, '${_days[d]}: $tr', en);
+          add(rule, 'business', off.first.id, d, '${_daysTr[d]}: $tr', '${_daysEn[d]}: $en');
         }
       }
     }
@@ -99,22 +108,20 @@ class LocalParser {
     final exprs = <String>[];
     final dates = <DateTime>[];
     final base = dateOnly(sentAt);
-    if (m.contains('yarin')) {
-      exprs.add('yarın');
-      dates.add(base.add(const Duration(days: 1)));
-    } else if (m.contains('bugun')) {
-      exprs.add('bugün');
-      dates.add(base);
+    final relativeDay = RegExp(r'yarin|bugun').firstMatch(m);
+    if (relativeDay != null) {
+      exprs.add(message.substring(relativeDay.start, relativeDay.end));
+      dates.add(relativeDay.group(0) == 'yarin' ? base.add(const Duration(days: 1)) : base);
     } else {
       // longest names first so "cumartesi" wins over "cuma"
       final words = _dayWords.keys.toList()..sort((a, b) => b.length - a.length);
       for (final w in words) {
-        if (!m.contains(w)) continue;
+        final match = RegExp('(?:haftaya\\s+)?$w').firstMatch(m);
+        if (match == null) continue;
         final target = _dayWords[w]!;
-        var delta = (target - base.weekday) % 7;
-        if (delta == 0) delta = 7;
-        if (m.contains('haftaya')) delta += delta < 7 ? 7 : 0;
-        exprs.add(w);
+        final nextWeek = m.contains('haftaya');
+        final delta = nextWeek ? 7 - base.weekday + target : (target - base.weekday - 1) % 7 + 1;
+        exprs.add(message.substring(match.start, match.end));
         dates.add(base.add(Duration(days: delta)));
         break;
       }
@@ -144,6 +151,7 @@ class LocalParser {
       confidence: clarify ? .48 : .82,
       needsClarification: clarify,
       clarificationQuestion: clarify ? 'Hangi gün ve vardiya için?' : null,
+      clarificationQuestionEn: clarify ? 'Which day and shift do you mean?' : null,
     );
   }
 }

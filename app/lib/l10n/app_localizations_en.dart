@@ -702,6 +702,10 @@ class L10nEn extends L10n {
       'e.g. can\'t come tomorrow, my mother is in hospital';
 
   @override
+  String get sampleComposerPlaceholder =>
+      'e.g. “abi yarın gelemiyorum annem hastanede”';
+
+  @override
   String get paste => 'Paste';
 
   @override
@@ -880,6 +884,10 @@ class L10nEn extends L10n {
   @override
   String get checkNeedsDate =>
       'A date is needed for the check; pick a day above.';
+
+  @override
+  String get checkNeedsDateEmployee =>
+      'The manager needs a date to check this request.';
 
   @override
   String get checkNoChange => 'The plan does not change; the rules hold.';
@@ -1339,7 +1347,7 @@ class L10nEn extends L10n {
 
   @override
   String get sampleModeBody =>
-      'No server address given; the app runs on the sample beach club. To sign in as an employee, use their name as the email (e.g. kaan@sample).';
+      'Explore the sample beach club offline. Choose a role to get started.';
 
   @override
   String get tryAsManager => 'Try as manager';
@@ -1388,6 +1396,9 @@ class L10nEn extends L10n {
 
   @override
   String get errWrongLogin => 'Wrong email or password.';
+
+  @override
+  String get credentialsRequired => 'Enter your email and password.';
 
   @override
   String get errBadRequest =>
