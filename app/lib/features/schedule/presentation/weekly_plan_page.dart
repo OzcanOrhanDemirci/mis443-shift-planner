@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -264,51 +266,70 @@ class _DesktopHero extends ConsumerWidget {
     final sameMonth = ws.month == we.month;
     return Padding(
       padding: const EdgeInsets.only(top: 44),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              _WeekKicker(view: view),
-              const SizedBox(width: 16),
-              _WeekArrows(week: ws),
-            ]),
-            const SizedBox(height: 22),
-            Text.rich(
-              TextSpan(children: [
-                TextSpan(text: '${ws.day}'),
-                TextSpan(text: '–', style: Ht.serif(118, weight: 300, color: Hc.muted, height: .9, spacing: -4.1)),
-                TextSpan(text: '${we.day}\n'),
-                TextSpan(
-                  text: sameMonth ? monthName(context, ws) : '${monthName(context, ws)}–${monthName(context, we)}',
-                  style: Ht.serif(sameMonth ? 118 : 84, weight: 340, italic: true, color: Hc.navy, height: .9, spacing: -4.1),
-                ),
-              ]),
-              style: Ht.serif(118, weight: 380, height: .9, spacing: -4.1),
-            ),
-            const SizedBox(height: 26),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: '${f.lead(l)} ', style: Ht.sans(19, weight: 650, height: 1.5)),
-                  TextSpan(text: f.rest(l)),
-                ]),
-                style: Ht.sans(19, color: Hc.ink2, height: 1.5),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Row(children: [_StatusBadge(view: view)]),
-            const SizedBox(height: 18),
-            _Ctas(view: view),
-            const SizedBox(height: 46),
-            _Stats(facts: f),
+      child: _DesktopPlanSplit(
+        scene: _Arch(view: view),
+        summary: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            _WeekKicker(view: view),
+            const SizedBox(width: 16),
+            _WeekArrows(week: ws),
           ]),
-        ),
-        const SizedBox(width: 36),
-        SizedBox(width: 660, height: 640, child: _Arch(view: view)),
-      ]),
+          const SizedBox(height: 22),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: '${ws.day}'),
+              TextSpan(text: '–', style: Ht.serif(118, weight: 300, color: Hc.muted, height: .9, spacing: -4.1)),
+              TextSpan(text: '${we.day}\n'),
+              TextSpan(
+                text: sameMonth ? monthName(context, ws) : '${monthName(context, ws)}–${monthName(context, we)}',
+                style: Ht.serif(sameMonth ? 118 : 84, weight: 340, italic: true, color: Hc.navy, height: .9, spacing: -4.1),
+              ),
+            ]),
+            style: Ht.serif(118, weight: 380, height: .9, spacing: -4.1),
+          ),
+          const SizedBox(height: 26),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${f.lead(l)} ', style: Ht.sans(19, weight: 650, height: 1.5)),
+                TextSpan(text: f.rest(l)),
+              ]),
+              style: Ht.sans(19, color: Hc.ink2, height: 1.5),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(children: [_StatusBadge(view: view)]),
+          const SizedBox(height: 18),
+          _Ctas(view: view),
+          const SizedBox(height: 46),
+          _Stats(facts: f),
+        ]),
+      ),
     );
   }
+}
+
+class _DesktopPlanSplit extends StatelessWidget {
+  const _DesktopPlanSplit({required this.summary, required this.scene});
+
+  final Widget summary;
+  final Widget scene;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        const gap = 36.0;
+        const sceneWidth = 660.0;
+        final width = math.min(sceneWidth, (box.maxWidth - gap) / 2);
+        return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(child: summary),
+          const SizedBox(width: gap),
+          SizedBox(
+            width: width,
+            child: FittedBox(child: SizedBox(width: sceneWidth, height: 640, child: scene)),
+          ),
+        ]);
+      });
 }
 
 class _Stats extends StatelessWidget {
@@ -351,7 +372,12 @@ class _Stats extends StatelessWidget {
           SizedBox(height: compact ? 8 : 10),
           Text(it.$3, style: Ht.sans(compact ? 13.5 : 14.5, weight: 650)),
           const SizedBox(height: 3),
-          Text(it.$4, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ht.sans(13, color: Hc.muted, height: 1.3)),
+          Text(
+            it.$4,
+            maxLines: compact ? 2 : null,
+            overflow: compact ? TextOverflow.ellipsis : null,
+            style: Ht.sans(13, color: Hc.muted, height: 1.3),
+          ),
         ]),
       );
     }
@@ -556,28 +582,23 @@ class _EmptyWeek extends ConsumerWidget {
     if (!wide) return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 6), child: text);
     return Padding(
       padding: const EdgeInsets.only(top: 44),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: text),
-        const SizedBox(width: 36),
-        const SizedBox(
-          width: 660,
-          height: 640,
-          child: Stack(clipBehavior: Clip.none, children: [
-            Positioned.fill(child: WickerArch()),
-            Positioned.fill(
-              child: DioramaScene(
-                image: 'assets/img/diorama-web.png',
-                anchors: 'assets/img/diorama-web.json',
-                naturalWidth: 1600,
-                imageLeft: -18,
-                imageWidth: 700,
-                imageBottom: -112,
-                tags: [],
-              ),
+      child: _DesktopPlanSplit(
+        summary: text,
+        scene: const Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: WickerArch()),
+          Positioned.fill(
+            child: DioramaScene(
+              image: 'assets/img/diorama-web.png',
+              anchors: 'assets/img/diorama-web.json',
+              naturalWidth: 1600,
+              imageLeft: -18,
+              imageWidth: 700,
+              imageBottom: -112,
+              tags: [],
             ),
-          ]),
-        ),
-      ]),
+          ),
+        ]),
+      ),
     );
   }
 }
