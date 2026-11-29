@@ -992,6 +992,10 @@ class L10nEn extends L10n {
   String get noPublishedPlan => 'No published plan for this week.';
 
   @override
+  String get notOnPublishedRoster =>
+      'This week\'s published plan has no shifts for you yet.';
+
+  @override
   String get noPlanYet => 'No plan yet.';
 
   @override

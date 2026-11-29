@@ -276,6 +276,7 @@
   "reasonPersonal": "personal",
   "reasonOther": "other",
   "noPublishedPlan": "No published plan for this week.",
+  "notOnPublishedRoster": "This week's published plan has no shifts for you yet.",
   "noPlanYet": "No plan yet.",
   "allPositionsFilled": "Every position filled",
   "ownerAtRegisterNow": "Owner at the register",

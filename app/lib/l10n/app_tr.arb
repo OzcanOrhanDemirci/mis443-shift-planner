@@ -532,6 +532,7 @@
   "reasonPersonal": "kişisel",
   "reasonOther": "diğer",
   "noPublishedPlan": "Bu hafta için yayınlanmış plan yok.",
+  "notOnPublishedRoster": "Bu haftanın yayımlanan planında henüz vardiyan yok.",
   "noPlanYet": "Henüz plan yok.",
   "allPositionsFilled": "Tüm pozisyonlar dolu",
   "ownerAtRegisterNow": "Patron kasada",

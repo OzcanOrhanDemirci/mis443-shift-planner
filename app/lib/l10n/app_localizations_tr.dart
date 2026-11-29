@@ -921,6 +921,10 @@ class L10nTr extends L10n {
   String get noPublishedPlan => 'Bu hafta için yayınlanmış plan yok.';
 
   @override
+  String get notOnPublishedRoster =>
+      'Bu haftanın yayımlanan planında henüz vardiyan yok.';
+
+  @override
   String get noPlanYet => 'Henüz plan yok.';
 
   @override
