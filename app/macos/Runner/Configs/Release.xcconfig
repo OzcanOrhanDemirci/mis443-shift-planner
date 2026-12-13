@@ -1,0 +1,6 @@
+#include "../../Flutter/Flutter-Release.xcconfig"
+#include "Warnings.xcconfig"
+
+// Apple silicon only: the presenter's Mac is arm64, and Xcode 27 with
+// Flutter 3.41 fails the universal framework check.
+ARCHS = arm64
