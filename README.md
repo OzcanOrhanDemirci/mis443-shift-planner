@@ -24,10 +24,10 @@ The term project of Özcan Orhan Demirci for MIS443 Applied AI in Business, İzm
 </div>
 
 <p align="center">
-  <img src="app/screenshots/phone/03-weekly-plan.png" width="190" alt="The weekly plan on a phone, checked against all 15 rules">
-  <img src="app/screenshots/phone/14-request-pending-absence.png" width="190" alt="Oğuz's WhatsApp message read by the language model: absence, Saturday 25 July, illness; four cells change and all 15 rules hold">
-  <img src="app/screenshots/phone/08-floors.png" width="190" alt="Who is where: the three floors of the club at 14:00, with the open posts">
-  <img src="app/screenshots/phone/19-team-weekly-hours.png" width="190" alt="Weekly hours per person with the fuzzy fatigue badges">
+  <img src="app/screenshots/phone/03-weekly-plan.png" width="160" alt="The weekly plan on a phone, checked against all 15 rules">
+  <img src="app/screenshots/phone/14-request-pending-absence.png" width="160" alt="Oğuz's WhatsApp message read by the language model: absence, Saturday 25 July, illness; four cells change and all 15 rules hold">
+  <img src="app/screenshots/phone/08-floors.png" width="160" alt="Who is where: the three floors of the club at 14:00, with the open posts">
+  <img src="app/screenshots/phone/19-team-weekly-hours.png" width="160" alt="Weekly hours per person with the fuzzy fatigue badges">
 </p>
 
 ## A course project
@@ -95,16 +95,14 @@ A swap request (Tolga and Ece trade their Saturday shifts) is already a complete
 
 ## Which AI for which part, and why
 
-| Part of the problem | Technique | Why this one |
-|---|---|---|
-| Understanding casual Turkish WhatsApp messages | Large language model (Claude Haiku 5.5) | Language is messy; the model reads it far better than keyword rules (all fields right in 76.7% against 46.7%, below) |
-| Turning "yarın" into a date, checking names | Ordinary code | Calendar arithmetic and list lookups are exact tasks |
-| Building the week and repairing it | Genetic algorithm with local search (memetic GA) | A huge space with an irregular cost (fairness, fatigue, key people, preferences) and a need for fast, minimum-change repairs; a new rule is one more term in the cost |
-| Guaranteeing legal and business rules | Rule checker in code, not AI | A rule must be guaranteed by something that cannot hallucinate |
-| Explaining a change | Large language model, checked by code | Turning a list of cell changes into two readable sentences is a language task |
-| Spotting heavy weeks | Small fuzzy-logic score | Fatigue has no sharp border; similar weeks should get similar scores |
-| Comparing methods without real records | Simulation, 200 seeded weeks | Every method faces exactly the same weeks and disruptions |
-| The final decision | The manager | Responsibility, trust, and knowledge the system does not have |
+- **Understanding casual Turkish WhatsApp messages: a large language model** (Claude Haiku 5.5). Language is messy; the model reads it far better than keyword rules (all fields right in 76.7% of messages against 46.7%, below).
+- **Turning "yarın" into a date and checking names: ordinary code.** Calendar arithmetic and list lookups are exact tasks.
+- **Building the week and repairing it: a genetic algorithm with local search** (memetic GA). A huge space with an irregular cost (fairness, fatigue, key people, preferences) and a need for fast, minimum-change repairs; a new rule is one more term in the cost.
+- **Guaranteeing the legal and business rules: a rule checker in code, not AI.** A rule must be guaranteed by something that cannot hallucinate.
+- **Explaining a change: the language model, checked by code.** Turning a list of cell changes into two readable sentences is a language task.
+- **Spotting heavy weeks: a small fuzzy-logic score.** Fatigue has no sharp border, and similar weeks should get similar scores.
+- **Comparing methods without real records: simulation,** 200 seeded weeks in which every method faces exactly the same weeks and disruptions.
+- **The final decision: the manager.** Responsibility, trust, and knowledge the system does not have.
 
 **The genetic algorithm.** A week is a 25 × 7 table whose cells hold a shift, a position and overtime hours. A population of 40 candidate weeks is scored by the evaluator; parents are picked by tournament, children take whole people's weeks or whole days from each parent (so a person's week and a day's team stay coherent), mutation moves a day off or changes a position, and the two best candidates pass on unchanged. The **memetic GA**, the main solver, adds a local search aimed at the coverage gaps: every five generations the best plan is improved with targeted moves and goes back into the population. The GA explores widely, the local search fixes the details. A plan takes about 4 seconds.
 
@@ -124,25 +122,25 @@ Measured on 200 simulated weeks (seeds 10000-10199); every method got the same w
 
 **The planner's own quality, the week-start plan:**
 
-| Planner | Cost, TRY/week | Gap to CP-SAT | Solve time |
+| Planner | TRY/week | vs CP-SAT | Time |
 |---|---|---|---|
 | Greedy | 172,054 | +457% | instant |
 | Hill climbing | 63,779 | +106% | 1.7 s |
 | Simulated annealing | 84,068 | +172% | 1.7 s |
 | Plain GA | 56,978 | +84% | 3.6 s |
-| **Memetic GA** (main solver) | **38,677** | **+25%** | 3.8 s |
-| CP-SAT (exact reference) | 30,894 | 0 | 9.6 s |
+| **Memetic GA** | **38,677** | **+25%** | 3.8 s |
+| CP-SAT | 30,894 | 0 | 9.6 s |
 
-The plain GA does not come close to the reference; the memetic GA closes most of that gap, but it is not on par with CP-SAT. No planner published a week-start plan with a hard violation.
+Costs are on the full evaluator, and CP-SAT is the exact reference. The plain GA does not come close to it; the memetic GA closes most of that gap, but it is not on par with CP-SAT. No planner published a week-start plan with a hard violation.
 
-**The week as it was worked, against today's practice:**
+**The week as it was worked, after its disruptions, against today's practice** (the simulated Excel rotation with fixes over WhatsApp; the soft cost leaves out the penalty for hard violations, which are counted on their own):
 
-| | Today (Excel + WhatsApp) | Memetic GA | CP-SAT |
+| | Today | Memetic GA | CP-SAT |
 |---|---|---|---|
 | Soft cost, TRY/week | 306,948 | **61,101** | 52,678 |
-| Weeks ending with a hard violation | 70.5% | 2.5% | 1.0% |
-| Understaffed peak hours a week | 72.0 | **32.8** | 26.6 |
-| Owner at the till, hours a week | 21.1 | 17.1 | 16.3 |
+| Weeks with a hard violation | 70.5% | 2.5% | 1.0% |
+| Empty peak hours a week | 72.0 | **32.8** | 26.6 |
+| Owner at the till, h/week | 21.1 | 17.1 | 16.3 |
 
 - The memetic GA's week is the cheaper one in **200 of 200 weeks**, about 80% less in the study's TRY terms. Every planner, even greedy, beats today's practice: most of the gain comes from moving from "who is free?" to a checked process.
 - **The saving is not cash.** The money that actually leaves the till is about 1,900 TRY a week *higher* (6,144 against 4,272), because the planner's overtime is recorded and paid: 13.8 hours a week, all recorded, against today's 6.8 hours, none recorded. The saving is in assumed costs, posts left empty and the owner's time, and whoever does not accept those assumptions should not accept the 80% either.
