@@ -172,28 +172,35 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
     );
   }
 
+  // The handle stays above the list, so a scrolled sheet keeps its rounded
+  // top and its content passes under the handle instead of up to the edge.
+  // It opens at its full height: a taller state only left a sliver of the
+  // page showing above it.
   Widget _sheet(ShiftRequest r) => DraggableScrollableSheet(
         initialChildSize: .92,
-        maxChildSize: .96,
+        maxChildSize: .92,
         minChildSize: .5,
         expand: false,
         builder: (context, ctl) => Container(
+          clipBehavior: Clip.antiAlias,
           decoration: const BoxDecoration(color: Hc.plaster, borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
-          child: Consumer(builder: (context, ref, _) {
-            final club = ref.watch(clubProvider).value!;
-            final cur = (ref.watch(requestsProvider).value ?? const []).where((x) => x.id == r.id).firstOrNull ?? r;
-            return ListView(controller: ctl, padding: const EdgeInsets.fromLTRB(10, 10, 10, 40), children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 5,
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(color: const Color(0xFFD9CCB8), borderRadius: BorderRadius.circular(3)),
-                ),
-              ),
-              RequestDetail(request: cur, club: club, compact: true),
-            ]);
-          }),
+          child: Column(children: [
+            Container(
+              width: 40,
+              height: 5,
+              margin: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(color: const Color(0xFFD9CCB8), borderRadius: BorderRadius.circular(3)),
+            ),
+            Expanded(
+              child: Consumer(builder: (context, ref, _) {
+                final club = ref.watch(clubProvider).value!;
+                final cur = (ref.watch(requestsProvider).value ?? const []).where((x) => x.id == r.id).firstOrNull ?? r;
+                return ListView(controller: ctl, padding: const EdgeInsets.fromLTRB(10, 0, 10, 40), children: [
+                  RequestDetail(request: cur, club: club, compact: true),
+                ]);
+              }),
+            ),
+          ]),
         ),
       );
 }
