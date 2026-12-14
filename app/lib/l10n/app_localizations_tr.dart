@@ -1277,10 +1277,10 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get signInTitleA => 'Hafta';
+  String get signInTitleA => 'Plaj kulübünün';
 
   @override
-  String get signInTitleB => 'kendini kursun';
+  String get signInTitleB => 'vardiya planı';
 
   @override
   String get signInLede =>

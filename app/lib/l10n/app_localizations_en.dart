@@ -1371,10 +1371,10 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get signInTitleA => 'The week,';
+  String get signInTitleA => 'Shift planning';
 
   @override
-  String get signInTitleB => 'built for you';
+  String get signInTitleB => 'for a beach club';
 
   @override
   String get signInLede =>

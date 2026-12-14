@@ -2386,13 +2386,13 @@ abstract class L10n {
   /// No description provided for @signInTitleA.
   ///
   /// In tr, this message translates to:
-  /// **'Hafta'**
+  /// **'Plaj kulübünün'**
   String get signInTitleA;
 
   /// No description provided for @signInTitleB.
   ///
   /// In tr, this message translates to:
-  /// **'kendini kursun'**
+  /// **'vardiya planı'**
   String get signInTitleB;
 
   /// No description provided for @signInLede.

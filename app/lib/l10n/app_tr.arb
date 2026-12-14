@@ -750,8 +750,8 @@
       }
     }
   },
-  "signInTitleA": "Hafta",
-  "signInTitleB": "kendini kursun",
+  "signInTitleA": "Plaj kulübünün",
+  "signInTitleB": "vardiya planı",
   "signInLede": "Ekipten gelen mesajları dil modeli anlar, genetik algoritma haftayı kurar, kural denetçisi her vardiyayı kontrol eder. Onay her zaman yöneticide.",
   "errEngineUnreachable": "Planlama motoruna ulaşılamadı.",
   "errSessionExpired": "Oturumun süresi dolmuş, yeniden giriş yap.",
