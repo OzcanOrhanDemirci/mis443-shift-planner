@@ -143,7 +143,7 @@ class HourSlider extends StatelessWidget {
                 for (final (m, label, gold) in [
                   (9 * 60, '09', false),
                   (12 * 60, '12', false),
-                  (15 * 60, '13:30–16:30', true),
+                  (15 * 60, '13:30-16:30', true),
                   (18 * 60, '18', false),
                   (21 * 60, '21', false),
                   (hi, '23:30', false),

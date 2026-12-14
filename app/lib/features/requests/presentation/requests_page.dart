@@ -103,7 +103,7 @@ class _RequestsPageState extends ConsumerState<RequestsPage> {
     final head = Padding(
       padding: EdgeInsets.fromLTRB(wide ? 0 : 20, wide ? 44 : 18, wide ? 0 : 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Kicker([l.navRequests, l.openCount(open.length)], size: wide ? 12 : 11, rule: wide ? 44 : 20),
+        Kicker([l.navRequests, l.openCount(open.length)], size: wide ? 12 : 11),
         SizedBox(height: wide ? 22 : 8),
         Text.rich(TextSpan(children: [
           TextSpan(text: '${l.requestsTitleA} '),
@@ -786,14 +786,14 @@ class _ParsedEditor extends ConsumerWidget {
     final base = date != null ? mondayOf(date) : (week ?? mondayOf(DateTime.now()));
     return Column(children: [
       field(l.fieldIntent, pick<ReqIntent>(intentName(l, p.intent), [for (final i in ReqIntent.values) (i, intentName(l, i))], (v) => update(p.copyWith(intent: v)))),
-      field(l.fieldEmployee, pick<String>(p.employee ?? '–', [for (final e in club.planned) (e.name, e.name)], (v) => update(p.copyWith(employee: v)))),
+      field(l.fieldEmployee, pick<String>(p.employee ?? '-', [for (final e in club.planned) (e.name, e.name)], (v) => update(p.copyWith(employee: v)))),
       if (p.intent == ReqIntent.swap)
         field(l.fieldCounterpart,
-            pick<String>(p.counterpart ?? '–', [for (final e in club.planned) (e.name, e.name)], (v) => update(p.copyWith(counterpart: v)))),
+            pick<String>(p.counterpart ?? '-', [for (final e in club.planned) (e.name, e.name)], (v) => update(p.copyWith(counterpart: v)))),
       field(
         l.fieldDate,
         pick<int>(
-          date == null ? '–' : '${dayLong(l)[date.weekday - 1]} ${date.day} ${monthName(context, date)}',
+          date == null ? '-' : '${dayLong(l)[date.weekday - 1]} ${date.day} ${monthName(context, date)}',
           [for (var i = 0; i < 14; i++) (i, '${dayLong(l)[i % 7]} ${base.add(Duration(days: i)).day} ${monthName(context, base.add(Duration(days: i)))}')],
           (i) => update(p.copyWith(resolvedDates: [base.add(Duration(days: i))])),
         ),

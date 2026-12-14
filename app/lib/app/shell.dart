@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../core/config.dart';
 import '../core/data/backend.dart';
@@ -157,7 +158,7 @@ class _TabItem extends StatelessWidget {
 }
 
 /// Scrolling page body with the concept's header (desktop: brand, nav pill,
-/// live clock, bell, avatar; phone: mark, live pill, avatar) and footer.
+/// clock, bell, avatar; phone: mark, clock, avatar) and footer.
 ///
 /// The header and the page's [hero] (kicker, big title, intro line, hero
 /// figures) stand on the [Masthead], a clean sheet; [children] are the cards
@@ -292,7 +293,7 @@ class DesktopHeader extends ConsumerWidget {
         const SizedBox(width: 46),
         _NavPill(items: items, location: location),
         const Spacer(),
-        const _LiveClock(),
+        const _HeaderClock(),
         const SizedBox(width: 12),
         RoundIconButton(HIcon.bell, tooltip: l.notifications, onTap: () => context.go('/talepler')),
         const SizedBox(width: 12),
@@ -346,22 +347,21 @@ class _NavPill extends StatelessWidget {
   }
 }
 
-class _LiveClock extends ConsumerWidget {
-  const _LiveClock({this.height = 40, this.short = false});
+class _HeaderClock extends ConsumerWidget {
+  const _HeaderClock({this.height = 40, this.short = false});
   final double height;
   final bool short;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final now = ref.watch(clockProvider);
     final week = ref.watch(activeWeekProvider);
-    final sample = ref.watch(backendProvider).isFake;
-    final live = !sample && week != null && !now.isBefore(week) && now.isBefore(week.add(const Duration(days: 7)));
-    final t = hm(now);
-    if (!live) {
-      return LivePill(short ? l.liveSample : '${l.liveSample} · ${weekRangeShort(l, week)}', live: false, height: height);
+    if (ref.watch(backendProvider).isFake) {
+      return ClockPill(short ? l.liveSample : '${l.liveSample} · ${weekRangeShort(l, week)}', height: height);
     }
-    return LivePill(short ? l.live : '${l.live} · $t', height: height);
+    final now = ref.watch(clockProvider).toLocal();
+    final day = upperOf(context, dayShort(l)[now.weekday - 1]);
+    final text = short ? '$day ${hm(now)}' : '$day ${now.day} ${upperOf(context, DateFormat.MMM(localeOf(context)).format(now))} · ${hm(now)}';
+    return ClockPill(text, height: height);
   }
 }
 
@@ -440,7 +440,7 @@ class PhoneHeader extends ConsumerWidget {
     return Row(children: [
       const BrandMark(size: 38),
       const Spacer(),
-      const _LiveClock(height: 34, short: true),
+      const _HeaderClock(height: 34, short: true),
       const SizedBox(width: 10),
       _AccountMenu(session: ref.watch(authProvider), size: 38),
     ]);

@@ -39,9 +39,9 @@ String weekRangeShort(L10n l, DateTime? w) {
   final e = w.add(const Duration(days: 6));
   if (AppLang.en) {
     final m = DateFormat.MMM('en');
-    return w.month == e.month ? '${w.day}–${e.day} ${m.format(e)}' : '${w.day} ${m.format(w)}–${e.day} ${m.format(e)}';
+    return w.month == e.month ? '${w.day}-${e.day} ${m.format(e)}' : '${w.day} ${m.format(w)}-${e.day} ${m.format(e)}';
   }
-  return '${w.day}.${two(w.month)}–${e.day}.${two(e.month)}';
+  return '${w.day}.${two(w.month)}-${e.day}.${two(e.month)}';
 }
 
 /// A day on a chart axis: "20.07" in Turkish, "20 Jul" in English.

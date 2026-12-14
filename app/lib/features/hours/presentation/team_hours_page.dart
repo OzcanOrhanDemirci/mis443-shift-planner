@@ -48,7 +48,7 @@ class TeamHoursPage extends ConsumerWidget {
     final head = Padding(
       padding: EdgeInsets.fromLTRB(wide ? 0 : 20, wide ? 44 : 18, wide ? 0 : 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Kicker([l.navTeam, weekRangeShort(l, view.plan.weekStart), l.staffN(staff.length)], size: wide ? 12 : 10.5, rule: wide ? 44 : 16),
+        Kicker([l.navTeam, weekRangeShort(l, view.plan.weekStart), l.staffN(staff.length)], size: wide ? 12 : 10.5),
         SizedBox(height: wide ? 22 : 8),
         Text.rich(TextSpan(children: [
           TextSpan(text: '45 '),

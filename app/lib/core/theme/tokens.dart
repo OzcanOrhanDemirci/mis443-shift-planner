@@ -27,7 +27,6 @@ abstract final class Hc {
   static const terraInk = Color(0xFF8A3A10);
   static const ok = Color(0xFF2F5E3A);
   static const okTint = Color(0xFFDDEBD9);
-  static const live = Color(0xFF3E9B6A);
   static const offInk = Color(0xFF8B7F6C);
   static const chipBg = Color(0xFFEFE5D4);
   static const segBg = Color(0xFFF4EDE1);

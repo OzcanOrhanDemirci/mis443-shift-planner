@@ -75,8 +75,8 @@ String cellLabel(L10n l, ClubConfig cfg, Assignment a, bool positions, {bool sic
 
 String cellTooltip(L10n l, ClubConfig cfg, Assignment a, List<Violation> vs, {bool sick = false}) {
   final b = StringBuffer(shiftName(l, a.shift, sick: sick));
-  if (a.shift == Shift.morning) b.write(' 08:30–16:30');
-  if (a.shift == Shift.evening) b.write(' 13:30–21:30');
+  if (a.shift == Shift.morning) b.write(' 08:30-16:30');
+  if (a.shift == Shift.evening) b.write(' 13:30-21:30');
   if (a.shift.works && a.position != null) {
     b.write('\n${positionAndFloor(l, cfg, a.position!, morning: a.shift == Shift.morning)}');
   }
@@ -224,9 +224,9 @@ class RosterTable extends ConsumerWidget {
           // under the legend.
           child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
-              LegendChip(shift: Shift.morning, text: '${l.shiftMorning} 08:30–16:30'),
+              LegendChip(shift: Shift.morning, text: '${l.shiftMorning} 08:30-16:30'),
               const SizedBox(width: 8),
-              LegendChip(shift: Shift.evening, text: '${l.shiftEvening} 13:30–21:30'),
+              LegendChip(shift: Shift.evening, text: '${l.shiftEvening} 13:30-21:30'),
               const SizedBox(width: 8),
               LegendChip(shift: Shift.off, text: l.cellOffDay),
               const SizedBox(width: 8),

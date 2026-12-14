@@ -143,10 +143,9 @@ class _HeroFacts {
 }
 
 class _WeekKicker extends ConsumerWidget {
-  const _WeekKicker({required this.view, this.size = 12, this.rule = 44});
+  const _WeekKicker({required this.view, this.size = 12});
   final PlanView view;
   final double size;
-  final double rule;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
@@ -158,7 +157,7 @@ class _WeekKicker extends ConsumerWidget {
         : cfg.isPeak(mid)
             ? l.peakSeason
             : l.inSeason;
-    return Kicker([l.weekNo(isoWeek(ws)), phase, '${ws.year}'], size: size, rule: rule);
+    return Kicker([l.weekNo(isoWeek(ws)), phase, '${ws.year}'], size: size);
   }
 }
 
@@ -278,10 +277,10 @@ class _DesktopHero extends ConsumerWidget {
           Text.rich(
             TextSpan(children: [
               TextSpan(text: '${ws.day}'),
-              TextSpan(text: '–', style: Ht.serif(118, weight: 300, color: Hc.muted, height: .9, spacing: -4.1)),
+              TextSpan(text: '-', style: Ht.serif(118, weight: 300, color: Hc.muted, height: .9, spacing: -4.1)),
               TextSpan(text: '${we.day}\n'),
               TextSpan(
-                text: sameMonth ? monthName(context, ws) : '${monthName(context, ws)}–${monthName(context, we)}',
+                text: sameMonth ? monthName(context, ws) : '${monthName(context, ws)}-${monthName(context, we)}',
                 style: Ht.serif(sameMonth ? 118 : 84, weight: 340, italic: true, color: Hc.navy, height: .9, spacing: -4.1),
               ),
             ]),
@@ -480,7 +479,7 @@ class _PhoneHero extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: _WeekKicker(view: view, size: 11, rule: 18))),
+          Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: _WeekKicker(view: view, size: 11))),
           const SizedBox(width: 12),
           _WeekArrows(week: ws),
         ]),
@@ -523,7 +522,7 @@ class _EmptyWeek extends ConsumerWidget {
     final needsTeam = manager && (club?.needsTeamSetup ?? false);
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Kicker([l.weekNo(isoWeek(week)), if (offSeason) l.offSeason, '${week.year}'], size: wide ? 12 : 11, rule: wide ? 44 : 18),
+        Kicker([l.weekNo(isoWeek(week)), if (offSeason) l.offSeason, '${week.year}'], size: wide ? 12 : 11),
         const SizedBox(width: 16),
         _WeekArrows(week: week),
       ]),
@@ -534,10 +533,10 @@ class _EmptyWeek extends ConsumerWidget {
             ...phoneWeekTitle(context, week)
           else ...[
             TextSpan(text: '${week.day}'),
-            TextSpan(text: '–', style: Ht.serif(118, weight: 300, color: Hc.muted)),
+            TextSpan(text: '-', style: Ht.serif(118, weight: 300, color: Hc.muted)),
             TextSpan(text: '${we.day}\n'),
             TextSpan(
-              text: week.month == we.month ? monthName(context, we) : '${monthName(context, week)}–${monthName(context, we)}',
+              text: week.month == we.month ? monthName(context, we) : '${monthName(context, week)}-${monthName(context, we)}',
               style: Ht.serif(week.month == we.month ? 118 : 84, weight: 340, italic: true, color: Hc.navy, spacing: -4.1),
             ),
           ],
@@ -608,12 +607,12 @@ DateTime seasonSampleWeek(ClubConfig c) {
   final month = c.peakMonths.isEmpty ? c.seasonStart.month + 1 : c.peakMonths.first;
   return mondayOf(DateTime(c.seasonStart.year, month, 22));
 }
-/// The phone's week title: "20–26 Temmuz", and for a week that crosses a
-/// month "27 Tem–2 Ağu", each day with its own month.
+/// The phone's week title: "20-26 Temmuz", and for a week that crosses a
+/// month "27 Tem-2 Ağu", each day with its own month.
 List<InlineSpan> phoneWeekTitle(BuildContext context, DateTime ws) {
   final we = ws.add(const Duration(days: 6));
   final month = Ht.serif(52, weight: 340, italic: true, color: Hc.navy, spacing: -1.6);
-  final dash = TextSpan(text: '–', style: Ht.serif(52, weight: 300, color: Hc.muted));
+  final dash = TextSpan(text: '-', style: Ht.serif(52, weight: 300, color: Hc.muted));
   if (ws.month == we.month) {
     return [TextSpan(text: '${ws.day}'), dash, TextSpan(text: '${we.day} '), TextSpan(text: monthName(context, ws), style: month)];
   }

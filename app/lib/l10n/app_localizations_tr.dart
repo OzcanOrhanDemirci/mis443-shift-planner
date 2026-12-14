@@ -39,9 +39,6 @@ class L10nTr extends L10n {
   String get notifications => 'Talepler';
 
   @override
-  String get live => 'CANLI';
-
-  @override
   String get liveSample => 'ÖRNEK HAFTA';
 
   @override
@@ -357,7 +354,7 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get rosterHint => 'anahtar kişi · yoğun saat 13:30–16:30';
+  String get rosterHint => 'anahtar kişi · yoğun saat 13:30-16:30';
 
   @override
   String get showPositions => 'Pozisyonları göster';
@@ -758,7 +755,7 @@ class L10nTr extends L10n {
   String get role => 'Görev';
 
   @override
-  String get experience => 'Deneyim (1–3)';
+  String get experience => 'Deneyim (1-3)';
 
   @override
   String accountFor(String name) {
@@ -815,7 +812,7 @@ class L10nTr extends L10n {
   String get ownerTimeCost => 'kasaya bağlanma bedeli (maaş değil)';
 
   @override
-  String get nightWatch => 'Gece nöbeti 21:30–05:00';
+  String get nightWatch => 'Gece nöbeti 21:30-05:00';
 
   @override
   String clarify(String q) {

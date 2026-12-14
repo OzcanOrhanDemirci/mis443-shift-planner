@@ -38,7 +38,7 @@ class MyWeekPage extends ConsumerWidget {
     final head = Padding(
       padding: EdgeInsets.fromLTRB(wide ? 0 : 20, wide ? 44 : 18, wide ? 0 : 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Kicker([l.hello(s.name), if (view != null) weekRangeShort(l, view.plan.weekStart)], size: wide ? 12 : 11, rule: wide ? 44 : 20),
+        Kicker([l.hello(s.name), if (view != null) weekRangeShort(l, view.plan.weekStart)], size: wide ? 12 : 11),
         SizedBox(height: wide ? 22 : 8),
         Text.rich(TextSpan(children: [
           TextSpan(text: '${l.myWeekA} '),
@@ -85,7 +85,7 @@ class MyWeekPage extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             a.shift.works && a.position != null
-                ? '${cfg.label(a.position)}\n${floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning))} · ${a.shift == Shift.morning ? '08:30–16:30' : '13:30–21:30'}'
+                ? '${cfg.label(a.position)}\n${floorName(l, cfg.floorOf(a.position!, morning: a.shift == Shift.morning))} · ${a.shift == Shift.morning ? '08:30-16:30' : '13:30-21:30'}'
                 // A rest day and an approved leave both read "İzin";
                 // the line under the chip says which one it is.
                 : '${a.shift == Shift.leave ? l.leaveSub : l.dayOffSub}\n',

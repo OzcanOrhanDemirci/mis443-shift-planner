@@ -36,7 +36,7 @@ class ReportsPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Kicker([l.navReports, l.weeksN(weeks.length), l.currencyTry], size: wide ? 12 : 10.5, rule: wide ? 44 : 16),
+          Kicker([l.navReports, l.weeksN(weeks.length), l.currencyTry], size: wide ? 12 : 10.5),
           SizedBox(height: wide ? 22 : 8),
           Text.rich(
             TextSpan(

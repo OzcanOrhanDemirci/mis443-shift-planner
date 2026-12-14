@@ -170,7 +170,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     );
 
     final title = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Kicker([l.appName, l.courseLine], size: wide ? 12 : 10.5, rule: wide ? 44 : 20),
+      Kicker([l.appName, l.courseLine], size: wide ? 12 : 10.5),
       SizedBox(height: wide ? 22 : 12),
       Text.rich(
         TextSpan(children: [

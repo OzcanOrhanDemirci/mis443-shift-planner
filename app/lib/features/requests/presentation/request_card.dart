@@ -291,7 +291,7 @@ String reasonName(L10n l, String? r) => switch (r) {
       'family' => l.reasonFamily,
       'personal' => l.reasonPersonal,
       'other' => l.reasonOther,
-      _ => '–',
+      _ => '-',
     };
 
 /// An absence is the person's own sick leave ("Rapor") only when the request

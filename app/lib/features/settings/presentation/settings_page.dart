@@ -29,7 +29,7 @@ class SettingsPage extends ConsumerWidget {
     final head = Padding(
       padding: EdgeInsets.fromLTRB(wide ? 0 : 20, wide ? 44 : 18, wide ? 0 : 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Kicker([l.settings, club.name], size: wide ? 12 : 11, rule: wide ? 44 : 20),
+        Kicker([l.settings, club.name], size: wide ? 12 : 11),
         SizedBox(height: wide ? 22 : 8),
         Text.rich(TextSpan(children: [
           TextSpan(text: '${l.settingsTitleA} '),
@@ -157,7 +157,7 @@ class _ShiftsCard extends StatelessWidget {
             decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Hc.line2))),
             child: Row(children: [
               Expanded(child: Text(name(e.key), style: Ht.sans(14.5, weight: 650))),
-              Text('${(e.value as Map)['start']}–${(e.value as Map)['end']}', style: Ht.mono(13, spacing: 0, color: Hc.ink2)),
+              Text('${(e.value as Map)['start']}-${(e.value as Map)['end']}', style: Ht.mono(13, spacing: 0, color: Hc.ink2)),
             ]),
           ),
         const SizedBox(height: 10),

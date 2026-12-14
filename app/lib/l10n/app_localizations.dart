@@ -157,12 +157,6 @@ abstract class L10n {
   /// **'Talepler'**
   String get notifications;
 
-  /// No description provided for @live.
-  ///
-  /// In tr, this message translates to:
-  /// **'CANLI'**
-  String get live;
-
   /// No description provided for @liveSample.
   ///
   /// In tr, this message translates to:
@@ -748,7 +742,7 @@ abstract class L10n {
   /// No description provided for @rosterHint.
   ///
   /// In tr, this message translates to:
-  /// **'anahtar kişi · yoğun saat 13:30–16:30'**
+  /// **'anahtar kişi · yoğun saat 13:30-16:30'**
   String get rosterHint;
 
   /// No description provided for @showPositions.
@@ -1456,7 +1450,7 @@ abstract class L10n {
   /// No description provided for @experience.
   ///
   /// In tr, this message translates to:
-  /// **'Deneyim (1–3)'**
+  /// **'Deneyim (1-3)'**
   String get experience;
 
   /// No description provided for @accountFor.
@@ -1564,7 +1558,7 @@ abstract class L10n {
   /// No description provided for @nightWatch.
   ///
   /// In tr, this message translates to:
-  /// **'Gece nöbeti 21:30–05:00'**
+  /// **'Gece nöbeti 21:30-05:00'**
   String get nightWatch;
 
   /// No description provided for @clarify.

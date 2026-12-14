@@ -10,7 +10,6 @@
   "navReports": "Raporlar",
   "navMyWeek": "Haftam",
   "notifications": "Talepler",
-  "live": "CANLI",
   "liveSample": "ÖRNEK HAFTA",
   "roleManager": "Yönetici",
   "roleEmployee": "Çalışan",
@@ -181,7 +180,7 @@
       }
     }
   },
-  "rosterHint": "anahtar kişi · yoğun saat 13:30–16:30",
+  "rosterHint": "anahtar kişi · yoğun saat 13:30-16:30",
   "showPositions": "Pozisyonları göster",
   "filterAll": "Tüm ekip",
   "filterKitchen": "Mutfak",
@@ -444,7 +443,7 @@
   "activate": "Planlamaya al",
   "yourNamePerson": "Ad",
   "role": "Görev",
-  "experience": "Deneyim (1–3)",
+  "experience": "Deneyim (1-3)",
   "accountFor": "{name} için hesap",
   "@accountFor": {
     "placeholders": {
@@ -469,7 +468,7 @@
   "jumpToSeason": "Sezondan bir hafta aç",
   "switchLanguage": "English",
   "ownerTimeCost": "kasaya bağlanma bedeli (maaş değil)",
-  "nightWatch": "Gece nöbeti 21:30–05:00",
+  "nightWatch": "Gece nöbeti 21:30-05:00",
   "clarify": "Netleştirme sorusu: {q}",
   "confirmClarification": "Netleştir ve denetle",
   "checkNeedsClarification": "Talebi denetlemek için netleştirmeyi onayla.",

@@ -219,17 +219,18 @@ class _ParasolPainter extends CustomPainter {
 
 /// Mono uppercase kicker with rules: HAFTA 30 —— SEZONUN ZİRVESİ —— 2026.
 class Kicker extends StatelessWidget {
-  const Kicker(this.parts, {super.key, this.size = 12, this.rule = 44});
+  const Kicker(this.parts, {super.key, this.size = 12});
   final List<String> parts;
   final double size;
-  final double rule;
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[];
     for (final (i, p) in parts.indexed) {
       if (i > 0) {
-        children.add(Container(
-            width: rule, height: 1, margin: EdgeInsets.symmetric(horizontal: size), color: Hc.muted.withValues(alpha: .5)));
+        children.add(Padding(
+          padding: EdgeInsets.symmetric(horizontal: size * .7),
+          child: Text('·', style: Ht.mono(size, weight: 600, color: Hc.muted)),
+        ));
       }
       children.add(Text(upperOf(context, p),
           style: Ht.mono(size, spacing: .18, weight: i == 0 ? 600 : 450, color: i == 0 ? Hc.terra : Hc.muted)));
@@ -502,34 +503,22 @@ class OwnerAvatar extends StatelessWidget {
       );
 }
 
-/// "CANLI · 14:00" pill.
-class LivePill extends StatelessWidget {
-  const LivePill(this.text, {super.key, this.live = true, this.height = 40});
+/// Header pill with the app's clock ("Fri 24 Jul · 14:00") or the sample week.
+class ClockPill extends StatelessWidget {
+  const ClockPill(this.text, {super.key, this.height = 40});
   final String text;
-  final bool live;
   final double height;
   @override
   Widget build(BuildContext context) => Container(
         height: height,
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: Hc.surface,
           borderRadius: BorderRadius.circular(height),
           border: Border.all(color: const Color(0x1214212F)),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: live ? Hc.live : Hc.sun,
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: (live ? Hc.live : Hc.sun).withValues(alpha: .18), spreadRadius: 4)],
-            ),
-          ),
-          const SizedBox(width: 9),
-          Text(text, style: Ht.mono(12, spacing: .06, color: Hc.ink2)),
-        ]),
+        child: Text(text, style: Ht.mono(12, spacing: .06, color: Hc.ink2)),
       );
 }
 

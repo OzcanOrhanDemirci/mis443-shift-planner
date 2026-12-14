@@ -39,9 +39,6 @@ class L10nEn extends L10n {
   String get notifications => 'Requests';
 
   @override
-  String get live => 'LIVE';
-
-  @override
   String get liveSample => 'SAMPLE WEEK';
 
   @override
@@ -399,7 +396,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get rosterHint => 'key person · peak 13:30–16:30';
+  String get rosterHint => 'key person · peak 13:30-16:30';
 
   @override
   String get showPositions => 'Show positions';
@@ -817,7 +814,7 @@ class L10nEn extends L10n {
   String get role => 'Role';
 
   @override
-  String get experience => 'Experience (1–3)';
+  String get experience => 'Experience (1-3)';
 
   @override
   String accountFor(String name) {
@@ -874,7 +871,7 @@ class L10nEn extends L10n {
   String get ownerTimeCost => 'cost of being tied to the till (not pay)';
 
   @override
-  String get nightWatch => 'Night watch 21:30–05:00';
+  String get nightWatch => 'Night watch 21:30-05:00';
 
   @override
   String clarify(String q) {
