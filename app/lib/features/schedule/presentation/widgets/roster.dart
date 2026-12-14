@@ -5,6 +5,7 @@ import '../../../../core/data/backend.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/util/format.dart';
 import '../../../../core/widgets/hasir.dart';
+import '../../../../core/widgets/hicons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../club/domain/club.dart';
 import '../../domain/plan.dart';
@@ -494,6 +495,23 @@ class PhoneDayRoster extends ConsumerStatefulWidget {
 class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
   late int day = widget.view.todayIndex ?? widget.view.focus.$1;
 
+  /// Groups the user opened or closed on the phone. A group starts closed,
+  /// so the first look is the day and one line per group; one with a flagged
+  /// cell that day starts open.
+  final Set<StaffGroup> _open = {};
+  final Set<StaffGroup> _closed = {};
+
+  bool _isOpen(StaffGroup g, List<Employee> staff) {
+    if (_open.contains(g)) return true;
+    if (_closed.contains(g)) return false;
+    return staff.any((e) => widget.view.violationsAt(e.id, day).isNotEmpty);
+  }
+
+  void _toggle(StaffGroup g, bool open) => setState(() {
+        (open ? _open : _closed).remove(g);
+        (open ? _closed : _open).add(g);
+      });
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
@@ -565,8 +583,16 @@ class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
               ]),
             ),
             for (final g in groups.entries) ...[
-              GroupRule(groupTitle(l, g.key), l.peopleCount(g.value.length), padding: const EdgeInsets.fromLTRB(20, 16, 20, 6)),
-              for (final e in g.value)
+              _GroupToggle(
+                title: groupTitle(l, g.key),
+                note: l.peopleCount(g.value.length),
+                morning: g.value.where((e) => v.plan.at(e.id, day)?.shift == Shift.morning).length,
+                later: g.value.where((e) => const {Shift.evening, Shift.night}.contains(v.plan.at(e.id, day)?.shift)).length,
+                open: _isOpen(g.key, g.value),
+                onTap: () => _toggle(g.key, _isOpen(g.key, g.value)),
+              ),
+              if (_isOpen(g.key, g.value))
+                for (final e in g.value)
                 Builder(builder: (context) {
                   final a = v.plan.at(e.id, day)!;
                   final vs = v.violationsAt(e.id, day);
@@ -621,5 +647,67 @@ class _PhoneDayRosterState extends ConsumerState<PhoneDayRoster> {
         ),
       ),
     ]);
+  }
+}
+
+/// A staff group's heading on the phone's day card; it opens and closes the
+/// group's list. Closed, it still says how many of the group work the
+/// morning and the evening that day.
+class _GroupToggle extends StatelessWidget {
+  const _GroupToggle({
+    required this.title,
+    required this.note,
+    required this.morning,
+    required this.later,
+    required this.open,
+    required this.onTap,
+  });
+  final String title;
+  final String note;
+  final int morning;
+  final int later;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget count(HIcon icon, int n) => Row(mainAxisSize: MainAxisSize.min, children: [
+          HIconView(icon, size: 14, color: Hc.muted, stroke: 1.8),
+          const SizedBox(width: 3),
+          Text('$n', style: Ht.sans(12.5, weight: 650, color: Hc.ink2)),
+        ]);
+    return Tap(
+      onTap: onTap,
+      child: Container(
+        height: 56,
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: open ? Hc.line : Hc.line2))),
+        child: Row(children: [
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(upperOf(context, title),
+                    maxLines: 1, style: Ht.mono(11, weight: 600, spacing: .16, color: Hc.ink2)),
+              ),
+              const SizedBox(height: 3),
+              Text(note, style: Ht.sans(12.5, color: Hc.muted)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          count(HIcon.sun, morning),
+          const SizedBox(width: 10),
+          count(HIcon.moon, later),
+          const SizedBox(width: 10),
+          AnimatedRotation(
+            turns: open ? .25 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: const HIconView(HIcon.chevronRight, size: 16, color: Hc.ink2, stroke: 2),
+          ),
+        ]),
+      ),
+    );
   }
 }

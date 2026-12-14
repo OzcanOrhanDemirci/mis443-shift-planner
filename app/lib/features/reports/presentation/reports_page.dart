@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -188,29 +190,51 @@ class ReportsPage extends ConsumerWidget {
                             '${weekRangeShort(l, s.weekStart)}\n${l.legendReal}: ${money(s.evaluation!.m('real_cost_try'))}\n'
                             '${l.legendAssumed}: ${money(s.evaluation!.m('assumed_cost_try'))}',
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          padding: EdgeInsets.symmetric(horizontal: wide ? 5 : 3),
+                          // Bars share one baseline: their heights come from
+                          // the room left above the date, and the date stays
+                          // on one line, so a tall week cannot push its bar
+                          // below the others on a narrow phone.
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              Text('${(s.evaluation!.objectiveTry / 1000).round()}k', style: Ht.mono(10, spacing: 0)),
-                              const SizedBox(height: 4),
-                              Container(
-                                height: 140 * s.evaluation!.m('assumed_cost_try') / maxCost,
-                                decoration: BoxDecoration(
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [Hc.sunLight, Hc.sun],
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                height: (140 * s.evaluation!.m('real_cost_try') / maxCost).clamp(2, 140),
-                                color: Hc.navy,
+                              Expanded(
+                                child: LayoutBuilder(builder: (context, box) {
+                                  final room = math.max(0.0, box.maxHeight - 20);
+                                  final real = (room * s.evaluation!.m('real_cost_try') / maxCost).clamp(2.0, room);
+                                  final assumed = math.min(room * s.evaluation!.m('assumed_cost_try') / maxCost, room - real);
+                                  return Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text('${(s.evaluation!.objectiveTry / 1000).round()}k',
+                                            maxLines: 1, style: Ht.mono(10, spacing: 0)),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Container(
+                                        height: assumed,
+                                        decoration: const BoxDecoration(
+                                          borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [Hc.sunLight, Hc.sun],
+                                          ),
+                                        ),
+                                      ),
+                                      Container(height: real, color: Hc.navy),
+                                    ],
+                                  );
+                                }),
                               ),
                               const SizedBox(height: 8),
-                              Text(dayMonthShort(s.weekStart), style: Ht.mono(10, spacing: 0)),
+                              SizedBox(
+                                height: 14,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(dayMonthShort(s.weekStart), maxLines: 1, style: Ht.mono(10, spacing: 0)),
+                                ),
+                              ),
                             ],
                           ),
                         ),

@@ -145,12 +145,19 @@ class _TabItem extends StatelessWidget {
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         HIconView(item.icon, size: 20, color: fg, stroke: on ? 2 : 1.8),
         const SizedBox(height: 3),
-        Text(
-          item.badge > 0 ? '${item.short} · ${item.badge}' : item.short,
-          maxLines: 1,
-          overflow: TextOverflow.fade,
-          softWrap: false,
-          style: Ht.sans(11, weight: on ? 750 : 600, color: fg),
+        // The label alone, no count, and it shrinks a little rather than
+        // lose its last letters on a narrow phone ("Kim nerede").
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              item.short,
+              maxLines: 1,
+              softWrap: false,
+              style: Ht.sans(11, weight: on ? 750 : 600, color: fg),
+            ),
+          ),
         ),
       ]),
     );

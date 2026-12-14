@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/config.dart';
 import '../core/data/providers.dart';
+import '../core/widgets/hasir.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/employee/presentation/my_week_page.dart';
 import '../features/floors/presentation/who_where_page.dart';
@@ -30,8 +31,15 @@ final routerProvider = Provider<GoRouter>((ref) {
   Page<void> fade(GoRouterState s, Widget child) => CustomTransitionPage<void>(
         key: ValueKey(s.matchedLocation),
         child: child,
-        transitionDuration: const Duration(milliseconds: 220),
-        transitionsBuilder: (_, a, _, c) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: c),
+        transitionDuration: const Duration(milliseconds: 180),
+        // The pages are see-through (the shell paints the plaster ground),
+        // so the page coming in carries its own ground while it fades in;
+        // otherwise the page going out showed through its gaps and then
+        // vanished at once when the switch ended.
+        transitionsBuilder: (context, a, _, c) => FadeTransition(
+          opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+          child: PlasterBackground(tile: isWide(context) ? 820 : 520, child: c),
+        ),
       );
 
   return GoRouter(
