@@ -148,11 +148,12 @@ reported alongside.
 ## 6. Repair problem (when disruptions arrive)
 
 Given the current plan and an event (absence, swap request, …) at time
-$\tau$: all days before $\tau$ and already-started shifts are **frozen**;
-the remaining days are re-solved with an added change penalty
+$\tau$: whole days are **frozen**, all days before $\tau$ and the day of
+$\tau$ itself when it falls at 12:00 or later (`repair.py`); the remaining
+days are re-solved with an added change penalty
 $400 \cdot |\{\text{changed assignments}\}|$ (minimum-change principle);
-the rule checker gates publication. Output: new plan, diff list, checker
-report, explanation facts. An absence on a day the employee does not work
+the rule checker's report goes with the proposal to the manager. Output:
+new plan, diff list, checker report, explanation facts. An absence on a day the employee does not work
 (for example the protected OFF after an event night) needs no repair: the
 plan stands and the day is kept as a day-off preference.
 

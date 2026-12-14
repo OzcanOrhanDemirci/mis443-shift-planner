@@ -2,8 +2,13 @@
 
 The Flutter app of the MIS443 course project (see the [repository
 README](../README.md)): a shift planner for a fictional three-floor beach
-club, for Windows and Android. It is a course assignment concept, not a
-product, and is not published to any store.
+club, for Android, Windows and macOS. It is a course assignment concept,
+not a product, and is not published to any store. The macOS build is made
+from source on an Apple-silicon Mac for the class presentation
+(`docs/deploy.md`, "Presentation on a Mac").
+
+The app does not send event nights to the engine yet: they are part of the
+engine, the study and the API, but every week the app plans has none.
 
 The app holds the product logic and talks to two servers: PocketBase (sign-in
 and all data) and the stateless engine service (planning, rule check,

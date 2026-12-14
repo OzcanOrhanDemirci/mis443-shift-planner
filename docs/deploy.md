@@ -252,8 +252,9 @@ in Finder):
 
 `start.sh` checks that the model's API is reachable before it starts the
 engine; if it is not, it starts on the MockLLM and says so. If the network
-drops after a live start, reading a message fails with "LLM unavailable":
-`stop.sh`, then `start.sh --offline`. Logs are in `server/logs/mac/`.
+drops after a live start, reading a message can hang until the app gives up
+after 90 seconds (the engine would fall back to its keyword reader only
+after its own longer limit): `stop.sh`, then `start.sh --offline`. Logs are in `server/logs/mac/`.
 
 **What the macOS runner changes against Flutter's template:**
 
