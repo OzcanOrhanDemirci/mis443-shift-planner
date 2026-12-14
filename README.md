@@ -246,6 +246,6 @@ The interface concept was made for this assignment. Its beach club is fictional 
 
 Özcan Orhan Demirci · MIS443 Applied AI in Business · İzmir Bakırçay University (Fall 2026).
 
-Built the way he works: **I decide, AI implements, I review.** He chose the problem from his own season at a beach club, defined the business and the limits of the scenario, decided which decisions stay with the manager, chose the techniques and what not to use, and checked the results; the code was written with AI coding assistants, as the commit history shows.
+Built the way he works, as his principle says: **"I decide, AI builds, I verify."** He chose the problem from his own season at a beach club, defined the business and the limits of the scenario, decided which decisions stay with the manager, chose the techniques and what not to use, and checked the results; the code was written with AI coding assistants, as the commit history shows.
 
 Licence: [MIT](LICENSE).
