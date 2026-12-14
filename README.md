@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="design/icon/app-icon-256.png" alt="Beach Shift Planner app icon: a straw parasol on navy" width="112" height="112">
+
 # Beach Shift Planner
 
 **A hybrid LLM + genetic algorithm shift planner for a three-floor beach club: the language model reads the staff's WhatsApp messages, a genetic algorithm builds and repairs the week, code checks every rule, and the manager decides.**
