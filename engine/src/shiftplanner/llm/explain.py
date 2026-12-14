@@ -13,6 +13,15 @@ from .prompts import (EXPLAIN_SYSTEM_EN_V1, EXPLAIN_SYSTEM_V3, EXPLAIN_USER_EN_V
                       EXPLAIN_USER_V1)
 
 _NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
+_DASH_RE = re.compile(r"\s*[\u2014\u2013]\s*|\s+--\s+")
+
+
+def plain_dashes(text: str) -> str:
+    """Model text shown in the app: a long dash (em, en or " -- ") between
+    words becomes a comma, one between digits a hyphen."""
+    return _DASH_RE.sub(
+        lambda m: "-" if m.start() > 0 and text[m.start() - 1].isdigit()
+        and m.end() < len(text) and text[m.end()].isdigit() else ", ", text)
 _DETAILED_CHANGE_LIMIT = 3
 
 
@@ -120,7 +129,7 @@ def explain_facts(
                      facts=json.dumps(facts, ensure_ascii=False))}],
                 prompt_version=version, effort="low",
             )
-            text = resp.content.strip()
+            text = plain_dashes(resp.content.strip())
             if validate_explanation(text, facts, scenario):
                 return ExplanationResult(text, False, "llm")
             return ExplanationResult(template_explanation(facts, lang), True, "template")
